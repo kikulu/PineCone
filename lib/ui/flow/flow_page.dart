@@ -1,0 +1,419 @@
+import 'package:flutter/material.dart';
+
+import '../../logic/dates.dart';
+import '../../logic/ledger_math.dart';
+import '../../models/models.dart';
+import '../../state/ledger_store.dart';
+import '../../state/ui_prefs.dart';
+import '../../theme/app_theme.dart';
+import '../common/widgets.dart';
+import '../record/event_editor.dart';
+import '../record/record_page.dart';
+import '../shell.dart';
+
+enum FlowMode { list, calendar }
+
+class FlowPage extends StatefulWidget {
+  const FlowPage({super.key});
+  @override
+  State<FlowPage> createState() => _FlowPageState();
+}
+
+class _FlowPageState extends State<FlowPage> {
+  DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime selectedDay = dateOnly(DateTime.now());
+  FlowMode mode = FlowMode.list;
+  String? filterAcc;
+  String? filterTag;
+  int _seenRequest = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nav = NavScope.of(context);
+    if (nav.flowRequest != _seenRequest) {
+      _seenRequest = nav.flowRequest;
+      filterAcc = nav.flowAccount;
+      filterTag = null;
+      final now = DateTime.now();
+      month = DateTime(now.year, now.month);
+      selectedDay = dateOnly(now);
+    }
+  }
+
+  void _shiftMonth(int d) => setState(() {
+        month = DateTime(month.year, month.month + d);
+        final now = DateTime.now();
+        selectedDay = (month.year == now.year && month.month == now.month) ? dateOnly(now) : month;
+      });
+
+  void _onSwipe(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    if (v.abs() >= 300) _shiftMonth(v < 0 ? 1 : -1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final prefs = UiPrefsScope.of(context);
+    final all = store.eventsIn(monthSpan(month));
+    final m = sumAccount('money', all);
+    var events = all;
+    if (filterAcc != null) events = events.where((e) => e.lines.any((l) => l.acc == filterAcc)).toList();
+    if (filterTag != null) events = events.where((e) => e.effectiveTags.contains(filterTag)).toList();
+
+    final tagCount = <String, int>{};
+    for (final e in all) {
+      for (final t in e.effectiveTags) {
+        tagCount[t] = (tagCount[t] ?? 0) + 1;
+      }
+    }
+    final usedTags = tagCount.keys.toList()..sort((a, b) => tagCount[b]!.compareTo(tagCount[a]!));
+
+    final list = ListView(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 90),
+      children: [
+        const Text('流水', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 10),
+        _MonthHero(month: month, sum: m, onShift: _shiftMonth),
+        const SizedBox(height: 12),
+        _Segmented(
+          value: mode,
+          onChanged: (v) => setState(() => mode = v),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 36,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            _Chip(label: '全部', on: filterAcc == null, onTap: () => setState(() => filterAcc = null)),
+            for (final a in store.accounts)
+              _Chip(label: '${a.icon} ${a.name}', on: filterAcc == a.id, onTap: () => setState(() => filterAcc = a.id)),
+          ]),
+        ),
+        if (usedTags.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 36,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final t in usedTags)
+                _Chip(
+                  label: '#$t ${tagCount[t]}',
+                  on: filterTag == t,
+                  onTap: () => setState(() => filterTag = filterTag == t ? null : t),
+                ),
+            ]),
+          ),
+        ],
+        if (filterAcc != null && store.account(filterAcc!) != null)
+          _AccSummary(acc: store.account(filterAcc!)!, sum: sumAccount(filterAcc!, events), tag: filterTag)
+        else if (filterTag != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: AppCard(
+              child: Text(
+                '#$filterTag　本月 ${events.length} 筆 · 支出 ${fmt(sumAccount('money', events).outflow)} 元',
+                style: const TextStyle(fontSize: 14),
+              ),
+            ),
+          ),
+        if (mode == FlowMode.calendar)
+          ..._calendar(context, events)
+        else if (events.isEmpty)
+          const Padding(padding: EdgeInsets.all(24), child: Center(child: MuteText('這個月沒有符合的紀錄', size: 13)))
+        else
+          ..._dayGroups(context, events),
+      ],
+    );
+
+    return Stack(children: [
+      GestureDetector(behavior: HitTestBehavior.translucent, onHorizontalDragEnd: _onSwipe, child: list),
+      if (prefs.oneHand)
+        Positioned(
+          bottom: 16,
+          right: prefs.hand == Hand.right ? 14 : null,
+          left: prefs.hand == Hand.left ? 14 : null,
+          child: Material(
+            elevation: 4,
+            color: p.card,
+            shape: const StadiumBorder(),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(onPressed: () => _shiftMonth(-1), icon: Icon(Icons.chevron_left, color: p.accentDeep)),
+              Text('${month.year}年${month.month}月', style: const TextStyle(fontSize: 13)),
+              IconButton(onPressed: () => _shiftMonth(1), icon: Icon(Icons.chevron_right, color: p.accentDeep)),
+            ]),
+          ),
+        ),
+    ]);
+  }
+
+  List<Widget> _dayGroups(BuildContext context, List<LedgerEvent> events) {
+    final by = <String, List<LedgerEvent>>{};
+    for (final e in events) {
+      by.putIfAbsent(dayKey(e.time), () => []).add(e);
+    }
+    final keys = by.keys.toList()..sort((a, b) => b.compareTo(a));
+    return [
+      for (final k in keys) ..._day(context, by[k]!..sort((a, b) => b.time.compareTo(a.time))),
+    ];
+  }
+
+  List<Widget> _day(BuildContext context, List<LedgerEvent> list) {
+    final m = sumAccount('money', list);
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 16, 4, 6),
+        child: Row(children: [
+          MuteText(dayLabel(list.first.time)),
+          const Spacer(),
+          MuteText('${m.inflow > 0 ? '收 ${fmt(m.inflow)}　' : ''}${m.outflow > 0 ? '支 ${fmt(m.outflow)}' : ''}'),
+        ]),
+      ),
+      AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        child: Column(children: [
+          for (final e in list) FlowTile(event: e, onTap: () => openEventEditor(context, event: e)),
+        ]),
+      ),
+    ];
+  }
+
+  List<Widget> _calendar(BuildContext context, List<LedgerEvent> events) {
+    final p = Palette.of(context);
+    final by = <String, List<LedgerEvent>>{};
+    for (final e in events) {
+      by.putIfAbsent(dayKey(e.time), () => []).add(e);
+    }
+    final first = DateTime(month.year, month.month);
+    final start = first.subtract(Duration(days: first.weekday % 7)); // 週日起
+    final today = dateOnly(DateTime.now());
+    final cells = <DateTime>[];
+    for (var i = 0; i < 42; i++) {
+      final d = DateTime(start.year, start.month, start.day + i);
+      if (i >= 35 && d.month != month.month) break;
+      cells.add(d);
+    }
+    final dayEvents = (by[dayKey(selectedDay)] ?? [])..sort((a, b) => b.time.compareTo(a.time));
+    final dayOut = sumAccount('money', dayEvents).outflow;
+    final isToday = sameDay(selectedDay, today);
+
+    return [
+      const SizedBox(height: 12),
+      AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        child: Column(children: [
+          Row(children: [
+            for (final w in const ['日', '一', '二', '三', '四', '五', '六'])
+              Expanded(child: Center(child: MuteText(w, size: 11))),
+          ]),
+          const SizedBox(height: 4),
+          GridView.count(
+            crossAxisCount: 7,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            childAspectRatio: .8,
+            children: [
+              for (final d in cells)
+                Builder(builder: (_) {
+                  final list = by[dayKey(d)] ?? const <LedgerEvent>[];
+                  final out = sumAccount('money', list).outflow;
+                  final sel = sameDay(d, selectedDay);
+                  final inMonth = d.month == month.month;
+                  return GestureDetector(
+                    onTap: () => setState(() => selectedDay = d),
+                    child: Opacity(
+                      opacity: inMonth ? 1 : .25,
+                      child: Container(
+                        margin: const EdgeInsets.all(1),
+                        decoration: BoxDecoration(
+                          color: sel ? p.hero1 : null,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Container(
+                            width: 26,
+                            height: 26,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: sel ? p.accent : null, shape: BoxShape.circle),
+                            child: Text('${d.day}',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: sel ? Colors.white : sameDay(d, today) ? p.accentDeep : p.ink,
+                                  fontWeight: sameDay(d, today) ? FontWeight.w700 : FontWeight.w400,
+                                )),
+                          ),
+                          const SizedBox(height: 2),
+                          if (out > 0)
+                            Text('−${fmt(out)}', style: TextStyle(fontSize: 9.5, color: p.outflow), maxLines: 1)
+                          else if (list.isNotEmpty)
+                            Container(width: 4, height: 4, decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle))
+                          else
+                            const SizedBox(height: 4),
+                        ]),
+                      ),
+                    ),
+                  );
+                }),
+            ],
+          ),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 14, 0, 6),
+        child: Row(children: [
+          MuteText('${dayLabel(selectedDay)}${dayOut > 0 ? '　支 ${fmt(dayOut)}' : ''}'),
+          const Spacer(),
+          FilledButton.icon(
+            onPressed: () => openRecordPage(context, day: selectedDay),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(isToday ? '記一筆' : '補記這天'),
+            style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, shape: const StadiumBorder()),
+          ),
+        ]),
+      ),
+      AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        child: dayEvents.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Center(
+                  child: MuteText(
+                    selectedDay.isBefore(today) ? '這天沒有紀錄，忘了記的話點「補記這天」' : '這天沒有紀錄',
+                    size: 13,
+                  ),
+                ),
+              )
+            : Column(children: [
+                for (final e in dayEvents) FlowTile(event: e, onTap: () => openEventEditor(context, event: e)),
+              ]),
+      ),
+    ];
+  }
+}
+
+class _MonthHero extends StatelessWidget {
+  const _MonthHero({required this.month, required this.sum, required this.onShift});
+  final DateTime month;
+  final FlowSum sum;
+  final ValueChanged<int> onShift;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    Widget cell(String label, double v) => Expanded(
+          child: Column(children: [
+            MuteText(label),
+            Text(fmt(v), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: p.ink)),
+          ]),
+        );
+    Widget arrow(IconData i, int d) => Material(
+          color: p.card,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => onShift(d),
+            child: Padding(padding: const EdgeInsets.all(6), child: Icon(i, size: 20, color: p.ink)),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: BoxDecoration(gradient: p.heroGradient, borderRadius: BorderRadius.circular(22)),
+      child: Column(children: [
+        Row(children: [
+          arrow(Icons.chevron_left, -1),
+          Expanded(
+            child: Center(
+              child: Text('${month.year}年${month.month}月', style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ),
+          arrow(Icons.chevron_right, 1),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [cell('收入', sum.inflow), cell('支出', sum.outflow), cell('結餘', sum.net)]),
+      ]),
+    );
+  }
+}
+
+class _Segmented extends StatelessWidget {
+  const _Segmented({required this.value, required this.onChanged});
+  final FlowMode value;
+  final ValueChanged<FlowMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    Widget b(FlowMode m, String label) => Expanded(
+          child: GestureDetector(
+            onTap: () => onChanged(m),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: value == m ? p.hero1 : null, borderRadius: BorderRadius.circular(9)),
+              child: Text(label,
+                  style: TextStyle(
+                    color: value == m ? p.accentDeep : p.mute,
+                    fontWeight: value == m ? FontWeight.w500 : FontWeight.w400,
+                  )),
+            ),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [b(FlowMode.list, '列表'), b(FlowMode.calendar, '日曆')]),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({required this.label, required this.on, required this.onTap});
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(color: on ? p.accent : p.card, borderRadius: BorderRadius.circular(99)),
+          child: Text(label, style: TextStyle(fontSize: 13, color: on ? Colors.white : p.ink)),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccSummary extends StatelessWidget {
+  const _AccSummary({required this.acc, required this.sum, this.tag});
+  final Account acc;
+  final FlowSum sum;
+  final String? tag;
+
+  @override
+  Widget build(BuildContext context) {
+    TableRow row(List<String> cells, {bool head = false}) => TableRow(children: [
+          for (final (i, c) in cells.indexed)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: head
+                  ? MuteText(c, align: i == 0 ? TextAlign.left : TextAlign.right)
+                  : Text(c, textAlign: i == 0 ? TextAlign.left : TextAlign.right, style: const TextStyle(fontSize: 13)),
+            ),
+        ]);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: AppCard(
+        child: Table(columnWidths: const {0: FlexColumnWidth(2)}, children: [
+          row(['${acc.icon} ${acc.name}（本月${tag == null ? '' : ' #$tag'}）', acc.inLabel, acc.outLabel, '淨額'], head: true),
+          row([acc.unit, fmt(sum.inflow), fmt(sum.outflow), fmt(sum.net)]),
+        ]),
+      ),
+    );
+  }
+}

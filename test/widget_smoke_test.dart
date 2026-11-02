@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:life_ledger/app.dart';
+import 'package:life_ledger/data/ledger_repository.dart';
+import 'package:life_ledger/logic/dates.dart';
+import 'package:life_ledger/state/ledger_store.dart';
+import 'package:life_ledger/state/ui_prefs.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  testWidgets('記一筆：選標籤、輸入金額、完成後出現在今日流水', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final store = LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero);
+    final prefs = UiPrefs();
+    await tester.pumpWidget(LifeLedgerApp(store: store, prefs: prefs));
+    await tester.pumpAndSettle();
+
+    expect(find.text('生活總帳'), findsOneWidget);
+    await tester.tap(find.text('記一筆').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('🍜 餐飲'));
+    for (final k in ['1', '2', '0']) {
+      await tester.tap(find.text(k).last);
+    }
+    await tester.pump();
+    await tester.tap(find.text('完成'));
+    await tester.pumpAndSettle();
+
+    final today = store.eventsOnDay(DateTime.now());
+    expect(today.length, 1);
+    expect(today.single.lines.single.amt, 120);
+    expect(today.single.tags, ['餐飲']);
+    expect(store.sum('money', daySpan(DateTime.now())).outflow, 120);
+
+    // 讓提示訊息的計時器跑完
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+  });
+}

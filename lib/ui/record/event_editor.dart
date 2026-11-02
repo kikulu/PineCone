@@ -1,0 +1,262 @@
+import 'package:flutter/material.dart';
+
+import '../../logic/dates.dart';
+import '../../models/models.dart';
+import '../../state/ledger_store.dart';
+import '../../theme/app_theme.dart';
+import '../common/widgets.dart';
+
+/// 進階多筆分錄編輯器：新增（帶入 [title]/[lines]）或修改／刪除既有 [event]。
+Future<void> openEventEditor(BuildContext context, {LedgerEvent? event, String? title, List<LedgerLine>? lines}) {
+  return showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Palette.of(context).bg,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    builder: (_) => EventEditor(event: event, title: title, lines: lines),
+  );
+}
+
+class _LineDraft {
+  String acc;
+  int dir;
+  final TextEditingController amt;
+  final TextEditingController cat;
+  _LineDraft(this.acc, this.dir, String amount, String category)
+      : amt = TextEditingController(text: amount),
+        cat = TextEditingController(text: category);
+  void dispose() {
+    amt.dispose();
+    cat.dispose();
+  }
+}
+
+class EventEditor extends StatefulWidget {
+  const EventEditor({super.key, this.event, this.title, this.lines});
+  final LedgerEvent? event;
+  final String? title;
+  final List<LedgerLine>? lines;
+
+  @override
+  State<EventEditor> createState() => _EventEditorState();
+}
+
+class _EventEditorState extends State<EventEditor> {
+  late final TextEditingController titleCtl;
+  late DateTime time;
+  final drafts = <_LineDraft>[];
+  bool asTemplate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.event;
+    titleCtl = TextEditingController(text: e?.title ?? widget.title ?? '');
+    time = e?.time ?? DateTime.now();
+    final src = e?.lines ?? widget.lines ?? const <LedgerLine>[];
+    for (final l in src) {
+      drafts.add(_LineDraft(l.acc, l.dir, l.amt > 0 ? fmtPlain(l.amt) : '', l.cat));
+    }
+    if (drafts.isEmpty) drafts.add(_LineDraft('money', -1, '', ''));
+  }
+
+  static String fmtPlain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
+
+  @override
+  void dispose() {
+    titleCtl.dispose();
+    for (final d in drafts) {
+      d.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _pickTime() async {
+    final d = await showDatePicker(
+        context: context, initialDate: time, firstDate: DateTime(2000), lastDate: DateTime(2100));
+    if (d == null || !mounted) return;
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(time));
+    if (!mounted) return;
+    setState(() => time = DateTime(d.year, d.month, d.day, t?.hour ?? time.hour, t?.minute ?? time.minute));
+  }
+
+  void _save() {
+    final store = LedgerScope.read(context);
+    final lines = <LedgerLine>[];
+    for (final d in drafts) {
+      var amt = double.tryParse(d.amt.text.trim()) ?? 0;
+      var dir = d.dir;
+      if (amt < 0) {
+        amt = -amt;
+        dir = -dir;
+      }
+      if (amt > 0) lines.add(LedgerLine(acc: d.acc, dir: dir, amt: amt, cat: d.cat.text.trim()));
+    }
+    if (lines.isEmpty) {
+      showToast(context, '至少要有一行分錄，數量大於 0');
+      return;
+    }
+    final old = widget.event;
+    final title = titleCtl.text.trim().isEmpty ? '未命名' : titleCtl.text.trim();
+    final e = LedgerEvent(
+      id: old?.id ?? newId(),
+      time: time,
+      title: title,
+      icon: old?.icon,
+      tab: old?.tab,
+      tags: old?.tags,
+      lines: lines,
+    );
+    if (old != null) {
+      store.replaceEvent(e);
+    } else {
+      store.addEvent(e);
+    }
+    if (asTemplate) {
+      store.addTemplate(Template(
+        id: newId(),
+        name: title,
+        icon: e.icon ?? '',
+        tab: e.tab ?? '',
+        tags: e.tags ?? [],
+        lines: lines.map((l) => l.copy()).toList(),
+      ));
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    showToastOn(messenger, '已儲存「$title」');
+  }
+
+  void _delete() {
+    final store = LedgerScope.read(context);
+    final removed = store.removeEvent(widget.event!.id);
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    if (removed != null) {
+      showToastOn(messenger, '已刪除', actionLabel: '復原', onAction: () => store.addEvent(removed));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final editing = widget.event != null;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(editing ? '編輯紀錄' : '多筆分錄', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          const MuteText('事件'),
+          const SizedBox(height: 4),
+          TextField(controller: titleCtl, decoration: const InputDecoration(hintText: '例如：午餐牛肉麵、去健身房')),
+          const SizedBox(height: 12),
+          const MuteText('時間'),
+          const SizedBox(height: 4),
+          InkWell(
+            onTap: _pickTime,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              decoration: BoxDecoration(color: p.soft, borderRadius: BorderRadius.circular(12)),
+              child: Text('${dayLabel(time)}  ${hm(time)}'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const MuteText('分錄（同一件事影響的每種資源各一行；+ 流入、− 流出）'),
+          const SizedBox(height: 6),
+          for (final d in drafts)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(children: [
+                Expanded(
+                  flex: 5,
+                  child: DropdownButtonFormField<String>(
+                    value: store.account(d.acc) != null ? d.acc : null,
+                    isExpanded: true,
+                    items: [
+                      for (final a in store.accounts)
+                        DropdownMenuItem(value: a.id, child: Text('${a.icon} ${a.name}', overflow: TextOverflow.ellipsis)),
+                    ],
+                    onChanged: (v) => setState(() {
+                      if (v == null) return;
+                      d.acc = v;
+                      d.dir = store.account(v)?.defaultDir ?? d.dir;
+                    }),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                SizedBox(
+                  width: 40,
+                  height: 44,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, side: BorderSide(color: p.line)),
+                    onPressed: () => setState(() => d.dir = -d.dir),
+                    child: Text(d.dir > 0 ? '+' : '−',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: d.dir > 0 ? p.inflow : p.outflow)),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  flex: 3,
+                  child: TextField(
+                    controller: d.amt,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                    decoration: const InputDecoration(hintText: '數量'),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(flex: 3, child: TextField(controller: d.cat, decoration: const InputDecoration(hintText: '分類'))),
+                IconButton(
+                  onPressed: () => setState(() {
+                    drafts.remove(d);
+                    WidgetsBinding.instance.addPostFrameCallback((_) => d.dispose());
+                  }),
+                  icon: Icon(Icons.close, size: 18, color: p.mute),
+                ),
+              ]),
+            ),
+          TextButton.icon(
+            onPressed: () => setState(() {
+              final a = store.accounts.isEmpty ? null : store.accounts.first;
+              drafts.add(_LineDraft(a?.id ?? 'money', a?.defaultDir ?? -1, '', ''));
+            }),
+            icon: const Icon(Icons.add),
+            label: const Text('加一行分錄'),
+          ),
+          CheckboxListTile(
+            value: asTemplate,
+            onChanged: (v) => setState(() => asTemplate = v ?? false),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text('存成範本（下次一鍵記錄）', style: TextStyle(fontSize: 14)),
+          ),
+          const SizedBox(height: 8),
+          Row(children: [
+            if (editing)
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _delete,
+                  style: OutlinedButton.styleFrom(foregroundColor: p.outflow, minimumSize: const Size.fromHeight(46)),
+                  child: const Text('刪除'),
+                ),
+              ),
+            if (editing) const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                child: const Text('取消'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: GradientButton(label: '儲存', onTap: _save, height: 46)),
+          ]),
+        ]),
+      ),
+    );
+  }
+}

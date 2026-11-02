@@ -1,0 +1,396 @@
+import 'package:flutter/material.dart';
+
+import '../../logic/dates.dart';
+import '../../logic/quick_parser.dart';
+import '../../models/models.dart';
+import '../../state/ledger_store.dart';
+import '../../theme/app_theme.dart';
+import '../common/widgets.dart';
+import '../record/event_editor.dart';
+import '../record/record_page.dart';
+import '../shell.dart';
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final quickCtl = TextEditingController();
+
+  @override
+  void dispose() {
+    quickCtl.dispose();
+    super.dispose();
+  }
+
+  void _quick() {
+    final store = LedgerScope.read(context);
+    final text = quickCtl.text;
+    final r = parseQuick(text, settings: store.settings, recentByTitle: store.recentByTitle);
+    if (r == null) return;
+    quickCtl.clear();
+    FocusScope.of(context).unfocus();
+    if (r.needsEditor) {
+      openEventEditor(context, title: r.title);
+      return;
+    }
+    final e = LedgerEvent(
+      id: newId(),
+      time: DateTime.now(),
+      title: r.title,
+      icon: r.icon ?? (r.tags.isEmpty ? null : store.tagIcon(r.tags.first)),
+      tab: r.tab,
+      tags: r.tags.isEmpty ? null : r.tags,
+      lines: r.lines,
+    );
+    store.addEvent(e);
+    showToast(context, '已記「${e.title}」：${lineSummary(store, e.lines)}',
+        actionLabel: '復原', onAction: () => store.removeEvent(e.id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final now = DateTime.now();
+    final money = store.account('money');
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+      children: [
+        Row(children: [
+          const Text('生活總帳', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+          const Spacer(),
+          MuteText('${now.month}月${now.day}日 週${weekdayZh[now.weekday - 1]}'),
+        ]),
+        const SizedBox(height: 10),
+        if (money != null) _Hero(money: money),
+        const SizedBox(height: 14),
+        GradientButton(label: '記一筆', icon: Icons.add, onTap: () => openRecordPage(context)),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: quickCtl,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _quick(),
+              style: const TextStyle(fontSize: 14),
+              decoration: InputDecoration(
+                hintText: '一句話記：牛肉麵150 #午餐、喝水500',
+                fillColor: p.card,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: _quick,
+            style: TextButton.styleFrom(backgroundColor: p.card, foregroundColor: p.accentDeep),
+            child: const Text('記', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ]),
+        const _Rings(),
+        if (money != null) const _PeriodRows(),
+        const _Metrics(),
+        SectionHeader('今日流水',
+            trailing: GestureDetector(
+              onTap: () => NavScope.read(context).go(1),
+              child: const MuteText('全部流水 ›'),
+            )),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          child: Builder(builder: (context) {
+            final events = store.eventsOnDay(now);
+            if (events.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 18),
+                child: MuteText('今天還沒記帳。\n點「記一筆」或在上方打「牛肉麵150」，\n會同時記到金錢、熱量和蛋白質。',
+                    size: 13, align: TextAlign.center),
+              );
+            }
+            return Column(children: [
+              for (final e in events) FlowTile(event: e, onTap: () => openEventEditor(context, event: e)),
+            ]);
+          }),
+        ),
+      ],
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({required this.money});
+  final Account money;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final m = store.sum('money', monthSpan(DateTime.now()));
+    final budget = money.goal.period == Period.month && money.goal.measure == Measure.outflow ? money.goal.value : 0.0;
+    final used = budget > 0 ? m.outflow / budget : 0.0;
+    final small = TextStyle(fontSize: 12, color: p.mute);
+    final mid = TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: p.ink);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      decoration: BoxDecoration(gradient: p.heroGradient, borderRadius: BorderRadius.circular(22)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('本月支出（元）', style: TextStyle(fontSize: 13, color: p.mute)),
+        const SizedBox(height: 2),
+        Text(fmt(m.outflow), style: TextStyle(fontSize: 36, fontWeight: FontWeight.w500, color: p.accentDeep)),
+        const SizedBox(height: 8),
+        Row(children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('本月收入', style: small),
+            Text(fmt(m.inflow), style: mid),
+          ]),
+          const SizedBox(width: 28),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(budget > 0 ? '預算餘額' : '本月結餘', style: small),
+            Text(fmt(budget > 0 ? budget - m.outflow : m.net), style: mid),
+          ]),
+        ]),
+        if (budget > 0) ...[
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: Container(
+              height: 6,
+              color: Colors.white.withValues(alpha: .7),
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: used.clamp(0, 1).toDouble(),
+                child: Container(decoration: BoxDecoration(gradient: p.actionGradient)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Row(children: [
+            Text('月預算 ${fmt(budget)}', style: small),
+            const Spacer(),
+            Text('已用 ${(used * 100).round()}%', style: small),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
+
+class _Rings extends StatelessWidget {
+  const _Rings();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final now = DateTime.now();
+    final others = store.accounts.where((a) => a.id != 'money').toList();
+    if (others.isEmpty) return const SizedBox.shrink();
+    final kcal = store.account('kcal');
+    final k = store.sum('kcal', daySpan(now));
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SectionHeader('今日生活帳戶', trailing: MuteText('點圓環看明細')),
+      AppCard(
+        child: Column(children: [
+          SizedBox(
+            height: 96,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final a in others)
+                  Builder(builder: (context) {
+                    final g = store.progress(a, now);
+                    final color = g.over ? p.outflow : g.done ? p.inflow : p.accent2;
+                    return InkWell(
+                      onTap: () => NavScope.read(context).openFlow(account: a.id),
+                      child: SizedBox(
+                        width: 76,
+                        child: Column(children: [
+                          RingProgress(
+                            ratio: g.ratio,
+                            color: color,
+                            child: Text(a.icon, style: const TextStyle(fontSize: 20)),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(a.name, style: const TextStyle(fontSize: 12)),
+                          MuteText('${fmt(g.value)}${a.goal.hasTarget ? '/${fmt(a.goal.value)}' : ''}', size: 11),
+                        ]),
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ),
+          if (kcal != null && kcal.base > 0) ...[
+            const SizedBox(height: 6),
+            MuteText(
+              '熱量淨額 ${k.net - kcal.base > 0 ? '+' : ''}${fmt(k.net - kcal.base)} kcal'
+              '（攝取 ${fmt(k.inflow)} − 運動 ${fmt(k.outflow)} − 基礎代謝 ${fmt(kcal.base)}）',
+              align: TextAlign.center,
+            ),
+          ],
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _PeriodRows extends StatelessWidget {
+  const _PeriodRows();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final now = DateTime.now();
+    final w = weekSpan(now);
+    final rows = [
+      ('今天', daySpan(now), '${now.month}月${now.day}日', '${now.day}', const Color(0xFF14B8A6)),
+      ('本週', w, '${md(w.start)} - ${md(w.end.subtract(const Duration(days: 1)))}', '週', const Color(0xFFF5A524)),
+      ('本月', monthSpan(now), '${now.month}月', '${now.month}', const Color(0xFF3B9CF0)),
+      ('本年', yearSpan(now), '${now.year}年', '年', const Color(0xFF9B7CF0)),
+    ];
+    return Column(children: [
+      const SectionHeader('收支概覽'),
+      AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        child: Column(children: [
+          for (final (i, r) in rows.indexed)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              decoration: BoxDecoration(
+                border: i < rows.length - 1 ? Border(bottom: BorderSide(color: p.line)) : null,
+              ),
+              child: Row(children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: r.$5.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                  child: Text(r.$4, style: TextStyle(color: r.$5, fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(r.$1, style: const TextStyle(fontWeight: FontWeight.w500)),
+                    MuteText(r.$3),
+                  ]),
+                ),
+                Builder(builder: (_) {
+                  final s = store.sum('money', r.$2);
+                  return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text('收入 ${fmt(s.inflow)}', style: TextStyle(fontSize: 12, color: p.inflow)),
+                    Text('支出 ${fmt(s.outflow)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                  ]);
+                }),
+              ]),
+            ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _Metrics extends StatelessWidget {
+  const _Metrics();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = LedgerScope.of(context);
+    final metrics = store.settings.metrics;
+    if (metrics.isEmpty) return const SizedBox.shrink();
+    return Column(children: [
+      const SectionHeader('身體狀態', trailing: MuteText('快照，不累加')),
+      AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Column(children: [for (final m in metrics) _MetricRow(metric: m, key: ValueKey(m.id))]),
+      ),
+    ]);
+  }
+}
+
+class _MetricRow extends StatefulWidget {
+  const _MetricRow({super.key, required this.metric});
+  final Metric metric;
+  @override
+  State<_MetricRow> createState() => _MetricRowState();
+}
+
+class _MetricRowState extends State<_MetricRow> {
+  final ctl = TextEditingController();
+
+  @override
+  void dispose() {
+    ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final m = widget.metric;
+    final now = DateTime.now();
+    final today = store.snapshotOn(m.id, now);
+    final last = store.lastSnapshotBefore(m.id, now);
+    const faces = ['😣', '🙁', '😐', '🙂', '😄'];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(children: [
+        SizedBox(width: 48, child: Text(m.name)),
+        if (m.scale > 0)
+          Expanded(
+            child: Wrap(spacing: 6, children: [
+              for (var i = 1; i <= m.scale; i++)
+                GestureDetector(
+                  onTap: () => store.setSnapshot(m.id, today?.value == i ? null : i.toDouble()),
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: today?.value == i ? p.accent : p.soft,
+                    ),
+                    child: Text(m.scale == 5 ? faces[i - 1] : '$i',
+                        style: TextStyle(fontSize: m.scale == 5 ? 19 : 14, color: today?.value == i ? Colors.white : p.ink)),
+                  ),
+                ),
+            ]),
+          )
+        else ...[
+          SizedBox(
+            width: 96,
+            child: TextField(
+              controller: ctl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(hintText: today != null ? fmt(today.value) : last != null ? fmt(last.value) : ''),
+            ),
+          ),
+          const SizedBox(width: 6),
+          MuteText(m.unit),
+          const Spacer(),
+          TextButton(
+            onPressed: () {
+              final v = double.tryParse(ctl.text.trim());
+              if (v == null) {
+                showToast(context, '請輸入數字');
+                return;
+              }
+              store.setSnapshot(m.id, v);
+              ctl.clear();
+              FocusScope.of(context).unfocus();
+              showToast(context, '已記錄${m.name} ${fmt(v)} ${m.unit}');
+            },
+            style: TextButton.styleFrom(backgroundColor: p.soft),
+            child: Text(today != null ? '更新' : '記錄'),
+          ),
+        ],
+      ]),
+    );
+  }
+}

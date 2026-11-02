@@ -22,7 +22,7 @@
 
 ## 快速開始
 
-需要 Flutter 3.22 以上（Dart 3.4 以上）。
+需要 Flutter 3.27 以上（Dart 3.6 以上）。
 
 ```bash
 git clone <此 repo> life_ledger
