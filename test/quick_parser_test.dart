@@ -1,0 +1,44 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:life_ledger/data/defaults.dart';
+import 'package:life_ledger/logic/quick_parser.dart';
+
+void main() {
+  final s = defaultSettings();
+  QuickResult? p(String t) => parseQuick(t, settings: s);
+
+  test('範本名稱 + 金額：一次產生多筆分錄', () {
+    final r = p('牛肉麵180')!;
+    expect(r.title, '牛肉麵');
+    expect(r.lines.length, 3);
+    expect(r.lines.firstWhere((l) => l.acc == 'money').amt, 180);
+    expect(r.lines.firstWhere((l) => l.acc == 'kcal').amt, 650);
+    expect(r.tags, containsAll(['餐飲', '午餐']));
+  });
+
+  test('沒有範本：記成金錢支出並帶入 #標籤', () {
+    final r = p('咖啡 85 #飲料')!;
+    expect(r.title, '咖啡');
+    expect(r.lines.single.acc, 'money');
+    expect(r.lines.single.dir, -1);
+    expect(r.lines.single.amt, 85);
+    expect(r.tags, ['飲料']);
+  });
+
+  test('收入關鍵字', () {
+    final r = p('年終獎金 50000')!;
+    expect(r.lines.single.dir, 1);
+    expect(r.tab, 'in');
+  });
+
+  test('單位對應帳戶', () {
+    final r = p('游泳 40分鐘')!;
+    expect(r.lines.single.acc, 'exercise');
+    expect(r.lines.single.dir, -1);
+    expect(r.lines.single.amt, 40);
+  });
+
+  test('只有名稱時需要編輯器', () {
+    expect(p('不知道是什麼')!.needsEditor, isTrue);
+    expect(p('   '), isNull);
+  });
+}

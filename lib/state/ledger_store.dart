@@ -1,0 +1,258 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/widgets.dart';
+
+import '../data/defaults.dart';
+import '../data/ledger_repository.dart';
+import '../logic/dates.dart';
+import '../logic/ledger_math.dart';
+import '../models/models.dart';
+
+String newId() {
+  final r = Random();
+  return DateTime.now().microsecondsSinceEpoch.toRadixString(36) + r.nextInt(1 << 30).toRadixString(36);
+}
+
+/// App 的資料中心：查詢、增刪改、存檔。UI 只透過這裡改資料。
+class LedgerStore extends ChangeNotifier {
+  LedgerStore(this._repo, {Duration saveDelay = const Duration(milliseconds: 400)}) : _saveDelay = saveDelay;
+
+  final LedgerRepository _repo;
+  final Duration _saveDelay;
+  Timer? _saveTimer;
+  bool loaded = false;
+
+  LedgerData data = LedgerData(settings: defaultSettings());
+
+  LedgerSettings get settings => data.settings;
+  List<Account> get accounts => settings.accounts;
+
+  Future<void> load() async {
+    final d = await _repo.load();
+    if (d != null) data = d;
+    loaded = true;
+    notifyListeners();
+  }
+
+  // ---------- 存檔 ----------
+  void _changed() {
+    notifyListeners();
+    _saveTimer?.cancel();
+    _saveTimer = Timer(_saveDelay, flush);
+  }
+
+  /// 立即寫入（App 進背景時呼叫）。
+  Future<void> flush() async {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    await _repo.save(data);
+  }
+
+  @override
+  void dispose() {
+    _saveTimer?.cancel();
+    super.dispose();
+  }
+
+  // ---------- 查詢 ----------
+  Account? account(String id) => accounts.where((a) => a.id == id).firstOrNull;
+
+  MonthBook _month(String ym) => data.months.putIfAbsent(ym, MonthBook.new);
+
+  List<LedgerEvent> eventsIn(DateSpan span) {
+    final out = <LedgerEvent>[];
+    for (final ym in span.monthKeys) {
+      final m = data.months[ym];
+      if (m == null) continue;
+      out.addAll(m.events.where((e) => span.contains(e.time)));
+    }
+    return out;
+  }
+
+  List<LedgerEvent> eventsOnDay(DateTime d) => eventsIn(daySpan(d))..sort((a, b) => b.time.compareTo(a.time));
+
+  FlowSum sum(String accId, DateSpan span) => sumAccount(accId, eventsIn(span));
+
+  /// 依帳戶目標計算某天所在週期的進度。
+  GoalProgress progress(Account a, DateTime day) {
+    final f = sum(a.id, periodSpan(a.goal.period, day));
+    return GoalProgress(f.measure(a.goal.measure), a.goal);
+  }
+
+  LedgerEvent? recentByTitle(String title) {
+    LedgerEvent? best;
+    for (final m in data.months.values) {
+      for (final e in m.events) {
+        if (e.title == title && (best == null || e.time.isAfter(best.time))) best = e;
+      }
+    }
+    return best;
+  }
+
+  String? tagIcon(String name) {
+    for (final list in settings.tags.values) {
+      for (final t in list) {
+        if (t.name == name && t.icon.isNotEmpty) return t.icon;
+      }
+    }
+    return null;
+  }
+
+  List<TagDef> tagsOf(String tab) => settings.tags.putIfAbsent(tab, () => []);
+
+  Snapshot? snapshotOn(String metricId, DateTime day) =>
+      data.months[monthKey(day)]?.snaps.where((s) => s.metric == metricId && sameDay(s.time, day)).firstOrNull;
+
+  List<Snapshot> snapshots(String metricId) {
+    final out = <Snapshot>[];
+    for (final m in data.months.values) {
+      out.addAll(m.snaps.where((s) => s.metric == metricId));
+    }
+    return out..sort((a, b) => a.time.compareTo(b.time));
+  }
+
+  Snapshot? lastSnapshotBefore(String metricId, DateTime day) {
+    final end = daySpan(day).end;
+    return snapshots(metricId).where((s) => s.time.isBefore(end)).lastOrNull;
+  }
+
+  // ---------- 事件 ----------
+  void addEvent(LedgerEvent e) {
+    _month(monthKey(e.time)).events.add(e);
+    _changed();
+  }
+
+  /// 移除並回傳被移除的事件，供「復原」使用。
+  LedgerEvent? removeEvent(String id) {
+    for (final m in data.months.values) {
+      final i = m.events.indexWhere((e) => e.id == id);
+      if (i >= 0) {
+        final e = m.events.removeAt(i);
+        _changed();
+        return e;
+      }
+    }
+    return null;
+  }
+
+  void replaceEvent(LedgerEvent e) {
+    removeEvent(e.id);
+    addEvent(e);
+  }
+
+  LedgerEvent addFromTemplate(Template t, {DateTime? at}) {
+    final e = LedgerEvent(
+      id: newId(),
+      time: at ?? DateTime.now(),
+      title: t.name,
+      icon: t.icon.isEmpty ? null : t.icon,
+      tab: t.tab.isEmpty ? null : t.tab,
+      tags: t.tags.isEmpty ? null : List.of(t.tags),
+      lines: t.lines.map((l) => l.copy()).toList(),
+    );
+    addEvent(e);
+    return e;
+  }
+
+  // ---------- 快照 ----------
+  /// 同一指標同一天只保留一筆；value 為 null 表示清除。
+  void setSnapshot(String metricId, double? value, {DateTime? day}) {
+    final d = day ?? DateTime.now();
+    final m = _month(monthKey(d));
+    m.snaps.removeWhere((s) => s.metric == metricId && sameDay(s.time, d));
+    if (value != null) {
+      final t = sameDay(d, DateTime.now()) ? DateTime.now() : DateTime(d.year, d.month, d.day, 12);
+      m.snaps.add(Snapshot(id: newId(), time: t, metric: metricId, value: value));
+    }
+    _changed();
+  }
+
+  // ---------- 設定 ----------
+  /// 在設定頁直接修改物件欄位後呼叫。
+  void settingsChanged() => _changed();
+
+  void addAccount() {
+    accounts.add(Account(id: 'a${newId()}', name: '新帳戶', unit: '次', icon: '⭐'));
+    _changed();
+  }
+
+  void removeAccount(Account a) {
+    accounts.remove(a);
+    _changed();
+  }
+
+  void addMetric() {
+    settings.metrics.add(Metric(id: 'm${newId()}', name: '新指標'));
+    _changed();
+  }
+
+  void removeMetric(Metric m) {
+    settings.metrics.remove(m);
+    _changed();
+  }
+
+  void addTemplate(Template t) {
+    settings.templates.add(t);
+    _changed();
+  }
+
+  void removeTemplate(Template t) {
+    settings.templates.remove(t);
+    _changed();
+  }
+
+  /// 新增標籤；同名則不重複。回傳標籤名稱。
+  String addTag(String tab, TagDef tag) {
+    final list = tagsOf(tab);
+    if (!list.any((t) => t.name == tag.name)) list.add(tag);
+    _changed();
+    return tag.name;
+  }
+
+  /// 刪除標籤（舊紀錄不受影響），回傳 index 供復原。
+  int removeTag(String tab, TagDef tag) {
+    final list = tagsOf(tab);
+    final i = list.indexOf(tag);
+    if (i >= 0) list.removeAt(i);
+    _changed();
+    return i;
+  }
+
+  void restoreTag(String tab, int index, TagDef tag) {
+    final list = tagsOf(tab);
+    list.insert(index.clamp(0, list.length), tag);
+    _changed();
+  }
+
+  // ---------- 匯入匯出 ----------
+  String exportJson() => jsonEncode(data.toJson());
+
+  /// 匯入網頁原型或本 App 匯出的 JSON；格式錯誤時丟出 [FormatException]。
+  void importJson(String raw) {
+    final j = jsonDecode(raw);
+    if (j is! Map || j['settings'] is! Map || j['months'] is! Map) {
+      throw const FormatException('缺少 settings 或 months');
+    }
+    data = LedgerData.fromJson(j.cast<String, dynamic>(), defaultSettings());
+    _changed();
+  }
+
+  void clearAll() {
+    data = LedgerData(settings: defaultSettings());
+    _changed();
+  }
+}
+
+/// 讓子元件以 LedgerScope.of(context) 取得 store，並在變更時重繪。
+class LedgerScope extends InheritedNotifier<LedgerStore> {
+  const LedgerScope({super.key, required LedgerStore store, required super.child}) : super(notifier: store);
+
+  static LedgerStore of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LedgerScope>()!.notifier!;
+
+  /// 只取用、不訂閱（用於事件處理）。
+  static LedgerStore read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<LedgerScope>()!.notifier!;
+}

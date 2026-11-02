@@ -1,0 +1,375 @@
+/// 生活總帳的資料模型。JSON 格式與網頁原型相同，見 docs/02-資料模型.md。
+library;
+
+enum Measure { inflow, outflow, net }
+
+enum GoalKind { max, min }
+
+enum Period { day, month }
+
+double _d(Object? v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+int _dir(Object? v) => (v is num && v < 0) ? -1 : 1;
+String _s(Object? v, [String fallback = '']) => v == null ? fallback : '$v';
+
+class Goal {
+  Measure measure;
+  GoalKind kind;
+  double value;
+  Period period;
+
+  Goal({
+    this.measure = Measure.inflow,
+    this.kind = GoalKind.min,
+    this.value = 0,
+    this.period = Period.day,
+  });
+
+  factory Goal.fromJson(Map<String, dynamic>? j) {
+    if (j == null) return Goal();
+    return Goal(
+      measure: switch (j['measure']) {
+        'out' => Measure.outflow,
+        'net' => Measure.net,
+        _ => Measure.inflow,
+      },
+      kind: j['kind'] == 'max' ? GoalKind.max : GoalKind.min,
+      value: _d(j['value']),
+      period: j['period'] == 'month' ? Period.month : Period.day,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'measure': switch (measure) {
+          Measure.inflow => 'in',
+          Measure.outflow => 'out',
+          Measure.net => 'net',
+        },
+        'kind': kind == GoalKind.max ? 'max' : 'min',
+        'value': value,
+        'period': period == Period.month ? 'month' : 'day',
+      };
+
+  bool get hasTarget => value > 0;
+}
+
+/// 帳戶：一種資源，例如金錢、熱量、喝水。
+class Account {
+  final String id;
+  String name;
+  String unit;
+  String icon;
+  String inLabel;
+  String outLabel;
+
+  /// 快速記帳的預設方向：1 流入、-1 流出。
+  int defaultDir;
+
+  /// 每日基礎流出（熱量的基礎代謝）。
+  double base;
+  Goal goal;
+
+  Account({
+    required this.id,
+    required this.name,
+    required this.unit,
+    required this.icon,
+    this.inLabel = '流入',
+    this.outLabel = '流出',
+    this.defaultDir = 1,
+    this.base = 0,
+    Goal? goal,
+  }) : goal = goal ?? Goal();
+
+  factory Account.fromJson(Map<String, dynamic> j) => Account(
+        id: _s(j['id']),
+        name: _s(j['name']),
+        unit: _s(j['unit']),
+        icon: _s(j['icon'], '•'),
+        inLabel: _s(j['inL'], '流入'),
+        outLabel: _s(j['outL'], '流出'),
+        defaultDir: _dir(j['dq']),
+        base: _d(j['base']),
+        goal: Goal.fromJson((j['goal'] as Map?)?.cast<String, dynamic>()),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'unit': unit,
+        'icon': icon,
+        'inL': inLabel,
+        'outL': outLabel,
+        'dq': defaultDir,
+        'base': base,
+        'goal': goal.toJson(),
+      };
+
+  /// 依目標的 measure 回傳卡片用語，例如「支出」「攝取」。
+  String measureLabel() => switch (goal.measure) {
+        Measure.inflow => inLabel,
+        Measure.outflow => outLabel,
+        Measure.net => '淨額',
+      };
+}
+
+/// 分錄：事件對某帳戶的影響。
+class LedgerLine {
+  String acc;
+  int dir;
+  double amt;
+  String cat;
+
+  LedgerLine({required this.acc, required this.dir, required this.amt, this.cat = ''});
+
+  factory LedgerLine.fromJson(Map<String, dynamic> j) => LedgerLine(
+        acc: _s(j['acc']),
+        dir: _dir(j['dir']),
+        amt: _d(j['amt']).abs(),
+        cat: _s(j['cat']),
+      );
+
+  Map<String, dynamic> toJson() => {'acc': acc, 'dir': dir, 'amt': amt, 'cat': cat};
+
+  LedgerLine copy() => LedgerLine(acc: acc, dir: dir, amt: amt, cat: cat);
+}
+
+/// 事件：生活中的一件事，包含一或多筆分錄。第一筆為主分錄。
+class LedgerEvent {
+  final String id;
+  DateTime time;
+  String title;
+  String? icon;
+  String? tab;
+  List<String>? tags;
+  List<LedgerLine> lines;
+
+  LedgerEvent({
+    required this.id,
+    required this.time,
+    required this.title,
+    required this.lines,
+    this.icon,
+    this.tab,
+    this.tags,
+  });
+
+  factory LedgerEvent.fromJson(Map<String, dynamic> j) => LedgerEvent(
+        id: _s(j['id']),
+        time: DateTime.fromMillisecondsSinceEpoch(_d(j['t']).round()),
+        title: _s(j['title'], '未命名'),
+        icon: j['icon'] as String?,
+        tab: j['tab'] as String?,
+        tags: (j['tags'] as List?)?.map((e) => '$e').toList(),
+        lines: ((j['lines'] as List?) ?? const [])
+            .map((e) => LedgerLine.fromJson((e as Map).cast<String, dynamic>()))
+            .toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        't': time.millisecondsSinceEpoch,
+        'title': title,
+        if (icon != null && icon!.isNotEmpty) 'icon': icon,
+        if (tab != null && tab!.isNotEmpty) 'tab': tab,
+        if (tags != null && tags!.isNotEmpty) 'tags': tags,
+        'lines': lines.map((l) => l.toJson()).toList(),
+      };
+
+  /// 舊資料沒有 tags 時，以主分錄的 cat 當作標籤。
+  List<String> get effectiveTags {
+    if (tags != null) return tags!;
+    final c = lines.isEmpty ? '' : lines.first.cat;
+    return c.isEmpty ? const [] : [c];
+  }
+
+  LedgerLine? get mainLine => lines.isEmpty ? null : lines.first;
+}
+
+class TagDef {
+  String name;
+  String icon;
+  TagDef(this.name, [this.icon = '']);
+
+  factory TagDef.fromJson(Map<String, dynamic> j) => TagDef(_s(j['name']), _s(j['icon']));
+  Map<String, dynamic> toJson() => {'name': name, 'icon': icon};
+
+  String get display => icon.isEmpty ? '#$name' : '$icon $name';
+
+  /// 解析「🍣 壽司」或「#壽司」之類的輸入。
+  static TagDef? parse(String input) {
+    var v = input.trim();
+    if (v.startsWith('#')) v = v.substring(1).trim();
+    if (v.isEmpty) return null;
+    final m = RegExp(r'^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*(.+)$',
+            unicode: true)
+        .firstMatch(v);
+    if (m != null) return TagDef(m.group(2)!.trim(), m.group(1)!);
+    return TagDef(v);
+  }
+}
+
+class Metric {
+  final String id;
+  String name;
+  String unit;
+
+  /// 大於 0 表示評分制（例如 1–5），0 表示數值。
+  int scale;
+
+  Metric({required this.id, required this.name, this.unit = '', this.scale = 0});
+
+  factory Metric.fromJson(Map<String, dynamic> j) =>
+      Metric(id: _s(j['id']), name: _s(j['name']), unit: _s(j['unit']), scale: _d(j['scale']).round());
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'unit': unit, 'scale': scale};
+}
+
+class Snapshot {
+  final String id;
+  final DateTime time;
+  final String metric;
+  final double value;
+
+  Snapshot({required this.id, required this.time, required this.metric, required this.value});
+
+  factory Snapshot.fromJson(Map<String, dynamic> j) => Snapshot(
+        id: _s(j['id']),
+        time: DateTime.fromMillisecondsSinceEpoch(_d(j['t']).round()),
+        metric: _s(j['metric']),
+        value: _d(j['value']),
+      );
+  Map<String, dynamic> toJson() =>
+      {'id': id, 't': time.millisecondsSinceEpoch, 'metric': metric, 'value': value};
+}
+
+class Template {
+  final String id;
+  String name;
+  String icon;
+  String tab;
+  List<String> tags;
+  List<LedgerLine> lines;
+
+  Template({
+    required this.id,
+    required this.name,
+    required this.lines,
+    this.icon = '',
+    this.tab = '',
+    List<String>? tags,
+  }) : tags = tags ?? [];
+
+  factory Template.fromJson(Map<String, dynamic> j) => Template(
+        id: _s(j['id']),
+        name: _s(j['name']),
+        icon: _s(j['icon']),
+        tab: _s(j['tab']),
+        tags: (j['tags'] as List?)?.map((e) => '$e').toList(),
+        lines: ((j['lines'] as List?) ?? const [])
+            .map((e) => LedgerLine.fromJson((e as Map).cast<String, dynamic>()))
+            .toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'icon': icon,
+        'tab': tab,
+        'tags': tags,
+        'lines': lines.map((l) => l.toJson()).toList(),
+      };
+}
+
+class LedgerSettings {
+  List<Account> accounts;
+  List<Metric> metrics;
+  List<Template> templates;
+  Map<String, List<TagDef>> tags;
+
+  LedgerSettings({
+    required this.accounts,
+    required this.metrics,
+    required this.templates,
+    required this.tags,
+  });
+
+  /// 缺少的欄位以 [fallback] 補上，確保舊資料也能讀。
+  factory LedgerSettings.fromJson(Map<String, dynamic> j, LedgerSettings fallback) {
+    List<T> list<T>(String key, T Function(Map<String, dynamic>) f, List<T> fb) {
+      final v = j[key];
+      if (v is! List) return fb;
+      return v.map((e) => f((e as Map).cast<String, dynamic>())).toList();
+    }
+
+    final tags = <String, List<TagDef>>{};
+    final rawTags = j['tags'];
+    for (final key in fallback.tags.keys) {
+      final v = rawTags is Map ? rawTags[key] : null;
+      tags[key] = v is List
+          ? v.map((e) => TagDef.fromJson((e as Map).cast<String, dynamic>())).toList()
+          : fallback.tags[key]!;
+    }
+    return LedgerSettings(
+      accounts: list('accounts', Account.fromJson, fallback.accounts),
+      metrics: list('metrics', Metric.fromJson, fallback.metrics),
+      templates: list('templates', Template.fromJson, fallback.templates),
+      tags: tags,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'accounts': accounts.map((e) => e.toJson()).toList(),
+        'metrics': metrics.map((e) => e.toJson()).toList(),
+        'templates': templates.map((e) => e.toJson()).toList(),
+        'tags': tags.map((k, v) => MapEntry(k, v.map((t) => t.toJson()).toList())),
+      };
+}
+
+/// 一個月的資料桶。
+class MonthBook {
+  List<LedgerEvent> events;
+  List<Snapshot> snaps;
+  MonthBook({List<LedgerEvent>? events, List<Snapshot>? snaps})
+      : events = events ?? [],
+        snaps = snaps ?? [];
+
+  factory MonthBook.fromJson(Map<String, dynamic> j) => MonthBook(
+        events: ((j['events'] as List?) ?? const [])
+            .map((e) => LedgerEvent.fromJson((e as Map).cast<String, dynamic>()))
+            .toList(),
+        snaps: ((j['snaps'] as List?) ?? const [])
+            .map((e) => Snapshot.fromJson((e as Map).cast<String, dynamic>()))
+            .toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'events': events.map((e) => e.toJson()).toList(),
+        'snaps': snaps.map((e) => e.toJson()).toList(),
+      };
+}
+
+class LedgerData {
+  LedgerSettings settings;
+  Map<String, MonthBook> months;
+
+  LedgerData({required this.settings, Map<String, MonthBook>? months}) : months = months ?? {};
+
+  factory LedgerData.fromJson(Map<String, dynamic> j, LedgerSettings fallback) {
+    final rawMonths = j['months'];
+    final months = <String, MonthBook>{};
+    if (rawMonths is Map) {
+      rawMonths.forEach((k, v) {
+        if (v is Map) months['$k'] = MonthBook.fromJson(v.cast<String, dynamic>());
+      });
+    }
+    final s = j['settings'];
+    return LedgerData(
+      settings: s is Map ? LedgerSettings.fromJson(s.cast<String, dynamic>(), fallback) : fallback,
+      months: months,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'settings': settings.toJson(),
+        'months': months.map((k, v) => MapEntry(k, v.toJson())),
+      };
+}
