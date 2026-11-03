@@ -8,7 +8,7 @@ import 'package:life_ledger/state/ui_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('記一筆：選標籤、輸入金額、完成後出現在今日流水', (tester) async {
+  testWidgets('記一筆：輸入金額、從標籤面板選標籤、保存後出現在今日流水', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
@@ -23,12 +23,17 @@ void main() {
     await tester.tap(find.text('記一筆').first);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('🍜 餐飲'));
+    // 預設在輸入金額
     for (final k in ['1', '2', '0']) {
       await tester.tap(find.text(k).last);
     }
     await tester.pump();
-    await tester.tap(find.text('完成'));
+    // 點「標籤」欄位，下方面板換成標籤選擇器
+    await tester.tap(find.text('標籤'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('餐飲'));
+    await tester.pump();
+    await tester.tap(find.text('✓ 保存'));
     await tester.pumpAndSettle();
 
     final today = store.eventsOnDay(DateTime.now());

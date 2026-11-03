@@ -2,6 +2,16 @@
 
 格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本採[語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [Unreleased]
+
+### 變更
+- 記一筆改為隨手記式版面：頂列「✓ 保存」、範本分頁、大金額、欄位清單（標籤、項目、時間、附加分錄、備註）
+- 標籤改由下方兩欄選擇器挑選（最近使用／本分頁／全部），可新增與管理
+
+### 修正
+- TagDef.parse 改用字元判斷，DropdownButtonFormField 改用 initialValue
+- 最低版本 Flutter 3.35 / Dart 3.9；文件註明 Windows 路徑不可含中文
+
 ## [0.1.0] - 2026-11-02
 
 ### 新增

@@ -19,6 +19,10 @@ Future<void> openRecordPage(BuildContext context, {String? tab, DateTime? day}) 
   ));
 }
 
+/// 「範本」分頁的 id（不是 RecordTab）。
+const _tplTab = 'tpl';
+
+/// 記一筆：上方分頁、大金額、欄位清單；下方面板依目前欄位切換成鍵盤或選擇器。
 class RecordPage extends StatefulWidget {
   const RecordPage({super.key, this.initialTab, this.day});
   final String? initialTab;
@@ -29,17 +33,29 @@ class RecordPage extends StatefulWidget {
 }
 
 class _RecordPageState extends State<RecordPage> {
-  late RecordTab tab;
+  late String tabId;
   String? healthAcc;
   final selected = <String>[];
   final vals = <String, String>{'main': ''};
-  String active = 'main';
+
+  /// 目前編輯的欄位：main、x0…（附加分錄）、tags、acc；null 表示收起面板。
+  String? field = 'main';
   late DateTime time;
-  bool manage = false;
-  bool adding = false;
+  String tagGroup = 'recent';
+  bool manageTags = false;
+  bool addingTag = false;
   final noteCtl = TextEditingController();
   final tagCtl = TextEditingController();
+  final noteFocus = FocusNode();
   bool _inited = false;
+
+  @override
+  void initState() {
+    super.initState();
+    noteFocus.addListener(() {
+      if (noteFocus.hasFocus && field != null) setState(() => field = null);
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -47,22 +63,26 @@ class _RecordPageState extends State<RecordPage> {
     if (_inited) return;
     _inited = true;
     final tabs = _liveTabs();
-    tab = tabs.firstWhere((t) => t.id == widget.initialTab, orElse: () => tabs.first);
+    tabId = tabs.any((t) => t.id == widget.initialTab) ? widget.initialTab! : tabs.first.id;
     final ha = _healthAccounts();
     healthAcc = ha.isEmpty ? null : ha.first.id;
     final now = DateTime.now();
     final d = widget.day;
     time = (d == null || sameDay(d, now)) ? now : DateTime(d.year, d.month, d.day, now.hour, now.minute);
+    if (_recentTags().isEmpty) tagGroup = 'tab';
   }
 
   @override
   void dispose() {
     noteCtl.dispose();
     tagCtl.dispose();
+    noteFocus.dispose();
     super.dispose();
   }
 
   LedgerStore get store => LedgerScope.read(context);
+  bool get isTpl => tabId == _tplTab;
+  RecordTab get tab => tabById(isTpl ? 'out' : tabId);
 
   List<Account> _healthAccounts() =>
       LedgerScope.read(context).accounts.where((a) => !coreAccountIds.contains(a.id)).toList();
@@ -73,31 +93,66 @@ class _RecordPageState extends State<RecordPage> {
     return tabs.isEmpty ? [recordTabs.first] : tabs;
   }
 
-  /// 主分錄的帳戶與方向。
+  /// 分頁列：範本 + 各記錄分頁。
+  List<(String, String)> _tabItems() => [(_tplTab, '範本'), for (final t in _liveTabs()) (t.id, t.name)];
+
   (Account?, int) _target() {
     if (tab.acc != null) return (store.account(tab.acc!), tab.dir);
-    final a = store.account(healthAcc ?? '') ?? (_healthAccounts().isEmpty ? null : _healthAccounts().first);
+    final ha = _healthAccounts();
+    final a = store.account(healthAcc ?? '') ?? (ha.isEmpty ? null : ha.first);
     return (a, a?.defaultDir ?? 1);
   }
 
   List<ExtraLine> _extras(String? mainAcc) =>
       tab.extras.where((x) => store.account(x.acc) != null && x.acc != mainAcc).toList();
 
-  void _switchTab(RecordTab t) => setState(() {
-        tab = t;
+  /// 這個分頁最近用過的標籤（新到舊，最多 12 個）。
+  List<TagDef> _recentTags() {
+    final s = LedgerScope.read(context);
+    final events = <LedgerEvent>[for (final m in s.data.months.values) ...m.events]
+      ..sort((a, b) => b.time.compareTo(a.time));
+    final seen = <String>{};
+    final out = <TagDef>[];
+    for (final e in events) {
+      if (tabOfEvent(e).id != tabId) continue;
+      for (final t in e.effectiveTags) {
+        if (seen.add(t)) out.add(TagDef(t, s.tagIcon(t) ?? ''));
+      }
+      if (out.length >= 12) break;
+    }
+    return out;
+  }
+
+  List<TagDef> _allTags() {
+    final seen = <String>{};
+    return [
+      for (final list in store.settings.tags.values)
+        for (final t in list)
+          if (seen.add(t.name)) t,
+    ];
+  }
+
+  void _switchTab(String id) => setState(() {
+        tabId = id;
         selected.clear();
         vals.removeWhere((k, _) => k != 'main');
-        active = 'main';
-        manage = false;
-        adding = false;
+        field = id == _tplTab ? null : 'main';
+        manageTags = false;
+        addingTag = false;
+        tagGroup = _recentTags().isEmpty ? 'tab' : 'recent';
       });
 
   void _onSwipe(DragEndDetails d) {
     final v = d.primaryVelocity ?? 0;
     if (v.abs() < 300) return;
-    final tabs = _liveTabs();
-    final i = tabs.indexWhere((t) => t.id == tab.id) + (v < 0 ? 1 : -1);
-    if (i >= 0 && i < tabs.length) _switchTab(tabs[i]);
+    final items = _tabItems();
+    final i = items.indexWhere((t) => t.$1 == tabId) + (v < 0 ? 1 : -1);
+    if (i >= 0 && i < items.length) _switchTab(items[i].$1);
+  }
+
+  void _focus(String? f) {
+    noteFocus.unfocus();
+    setState(() => field = f);
   }
 
   void _onKey(String k) {
@@ -106,7 +161,8 @@ class _RecordPageState extends State<RecordPage> {
     } else if (k == '再記') {
       _save(again: true);
     } else {
-      setState(() => vals[active] = applyKey(vals[active] ?? '', k));
+      final f = field ?? 'main';
+      setState(() => vals[f] = applyKey(vals[f] ?? '', k));
     }
   }
 
@@ -136,8 +192,13 @@ class _RecordPageState extends State<RecordPage> {
   }
 
   void _save({required bool again}) {
+    if (isTpl) {
+      showToast(context, '請點選一個範本，或切換到支出、收入等分頁');
+      return;
+    }
     final e = _build();
     if (e == null) {
+      setState(() => field = 'main');
       showToast(context, '請先輸入金額或數量');
       return;
     }
@@ -149,7 +210,7 @@ class _RecordPageState extends State<RecordPage> {
         vals
           ..clear()
           ..['main'] = '';
-        active = 'main';
+        field = 'main';
         noteCtl.clear();
       });
       showToast(context, '已記「${e.title}」：$summary', actionLabel: '復原', onAction: () => s.removeEvent(e.id));
@@ -175,7 +236,6 @@ class _RecordPageState extends State<RecordPage> {
       lines: e.lines,
     ));
     showToast(context, '已存成範本「${e.title}」');
-    setState(() {});
   }
 
   void _useTemplate(Template t) {
@@ -183,10 +243,12 @@ class _RecordPageState extends State<RecordPage> {
     final e = s.addFromTemplate(t, at: time);
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
-    showToastOn(messenger, '已記「${t.name}」：${lineSummary(s, e.lines)}', actionLabel: '復原', onAction: () => s.removeEvent(e.id));
+    showToastOn(messenger, '已記「${t.name}」：${lineSummary(s, e.lines)}',
+        actionLabel: '復原', onAction: () => s.removeEvent(e.id));
   }
 
   Future<void> _pickTime() async {
+    _focus(null);
     final d = await showDatePicker(
       context: context,
       initialDate: time,
@@ -205,18 +267,19 @@ class _RecordPageState extends State<RecordPage> {
     store.addTag(tab.id, t);
     setState(() {
       if (!selected.contains(t.name)) selected.add(t.name);
-      adding = false;
+      addingTag = false;
       tagCtl.clear();
     });
   }
 
   void _deleteTag(TagDef t) {
     final s = store;
-    final tabId = tab.id;
-    final i = s.removeTag(tabId, t);
+    // 找出標籤所屬的分頁（「全部」群組可能來自其他分頁）。
+    final owner = s.settings.tags.entries.where((e) => e.value.contains(t)).firstOrNull?.key ?? tab.id;
+    final i = s.removeTag(owner, t);
     setState(() => selected.remove(t.name));
     showToast(context, '已刪除標籤「${t.name}」（舊紀錄不受影響）', actionLabel: '復原', onAction: () {
-      s.restoreTag(tabId, i, t);
+      s.restoreTag(owner, i, t);
       if (mounted) setState(() {});
     });
   }
@@ -237,375 +300,592 @@ class _RecordPageState extends State<RecordPage> {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final s = LedgerScope.of(context);
+    LedgerScope.of(context); // 資料變動時重繪
     final prefs = UiPrefsScope.of(context);
     final oneHand = prefs.oneHand;
-    final left = prefs.leftHanded;
 
-    final header = _Header(
-      tabs: _liveTabs(),
-      current: tab,
-      leftHand: left,
-      oneHand: oneHand,
-      onTab: _switchTab,
-      onClose: () => Navigator.of(context).pop(),
-      onAdvanced: _advanced,
-      onToggleOneHand: () => prefs.setOneHand(!prefs.oneHand),
+    final tabsBar = _TabsBar(
+      items: _tabItems(),
+      current: tabId,
+      colorOf: (id) => id == _tplTab ? p.accentDeep : tabById(id).color,
+      onTap: _switchTab,
+      bottomBorder: !oneHand,
     );
 
     final body = GestureDetector(
       behavior: HitTestBehavior.translucent,
       onHorizontalDragEnd: _onSwipe,
-      child: LayoutBuilder(
-        builder: (context, box) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: (box.maxHeight - 22).clamp(0.0, double.infinity)),
-            child: Column(
-              mainAxisAlignment: oneHand ? MainAxisAlignment.end : MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: _bodyChildren(s, p),
-            ),
-          ),
-        ),
-      ),
+      child: isTpl ? _templateList(p) : _form(p, oneHand),
     );
-
-    final panel = _panel(s, p, oneHand, left);
 
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.card,
       body: SafeArea(
-        child: Column(
-          children: oneHand ? [Expanded(child: body), header, panel] : [header, Expanded(child: body), panel],
-        ),
+        child: Column(children: [
+          _TopBar(onBack: () => Navigator.of(context).pop(), onSave: () => _save(again: false), title: '記一筆'),
+          if (!oneHand) tabsBar,
+          Expanded(child: body),
+          if (oneHand) tabsBar,
+          if (!isTpl) _panel(p, prefs),
+        ]),
       ),
     );
   }
 
-  List<Widget> _bodyChildren(LedgerStore s, Palette p) {
-    final now = DateTime.now();
-    final templates = s.settings.templates.where((t) => (t.tab.isEmpty ? 'out' : t.tab) == tab.id).toList();
-    final tags = s.tagsOf(tab.id);
-    final (acc, _) = _target();
-    return [
-      if (!sameDay(time, now))
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: AppCard(
-            color: p.hero1,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Text('📅 補記：${dayLabel(time)}', style: const TextStyle(fontSize: 13)),
-          ),
-        ),
-      if (templates.isNotEmpty) ...[
-        const MuteText('常用（點一下直接記）'),
-        const SizedBox(height: 6),
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final t in templates)
-            ActionChip(
-              label: Text('${t.icon} ${t.name}'.trim()),
-              onPressed: () => _useTemplate(t),
-              backgroundColor: p.card,
-            ),
-        ]),
-        const SizedBox(height: 14),
-      ],
-      if (tab.acc == null) ...[
-        const MuteText('記錄項目'),
-        const SizedBox(height: 6),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final a in _healthAccounts())
-            _TagPill(
-              label: '${a.icon} ${a.name}',
-              on: a.id == acc?.id,
-              color: tab.color,
-              big: UiPrefsScope.of(context).oneHand,
-              onTap: () => setState(() {
-                healthAcc = a.id;
-                vals.removeWhere((k, _) => k != 'main');
-                active = 'main';
-              }),
-            ),
-        ]),
-        const SizedBox(height: 14),
-      ],
-      Row(children: [
-        const MuteText('標籤（可多選）'),
-        const Spacer(),
-        GestureDetector(
-          onTap: () => setState(() {
-            manage = !manage;
-            adding = false;
-          }),
-          child: Text(manage ? '完成' : '管理標籤', style: TextStyle(fontSize: 12, color: p.accentDeep)),
-        ),
-      ]),
-      const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final t in List.of(tags))
-          _TagPill(
-            label: t.display,
-            on: !manage && selected.contains(t.name),
-            color: tab.color,
-            big: UiPrefsScope.of(context).oneHand,
-            trailing: manage ? Text(' ×', style: TextStyle(color: p.outflow, fontWeight: FontWeight.w700)) : null,
-            onTap: () => manage
-                ? _deleteTag(t)
-                : setState(() {
-                    if (!selected.remove(t.name)) selected.add(t.name);
-                  }),
-          ),
-        if (!manage)
-          _TagPill(
-            label: '＋ 新標籤',
-            on: false,
-            color: tab.color,
-            dashed: true,
-            big: UiPrefsScope.of(context).oneHand,
-            onTap: () => setState(() => adding = !adding),
-          ),
-      ]),
-      if (adding)
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Row(children: [
-            Expanded(
-              child: TextField(
-                controller: tagCtl,
-                autofocus: true,
-                maxLength: 20,
-                decoration: const InputDecoration(hintText: '標籤名稱，可在前面放表情，如「🍣 壽司」', counterText: ''),
-                onSubmitted: (_) => _addTag(),
-              ),
-            ),
-            const SizedBox(width: 6),
-            FilledButton(onPressed: _addTag, child: const Text('加入')),
-          ]),
-        ),
-    ];
-  }
-
-  Widget _panel(LedgerStore s, Palette p, bool oneHand, bool left) {
+  Widget _form(Palette p, bool oneHand) {
     final (acc, dir) = _target();
     final xs = _extras(acc?.id);
-    final icon = (selected.isEmpty ? null : s.tagIcon(selected.first)) ?? (tab.acc != null ? tab.icon : acc?.icon ?? '•');
-    final title = selected.isEmpty ? (tab.acc != null ? tab.name : acc?.name ?? '') : selected.map((e) => '#$e').join(' ');
     final expr = vals['main'] ?? '';
-    final shown = expr.isEmpty ? '0' : expr.replaceAll('-', '−');
-    final mainActive = active == 'main';
+    final color = tab.color;
+    final now = DateTime.now();
+    final tagText = selected.isEmpty
+        ? null
+        : selected.map((t) {
+            final i = store.tagIcon(t);
+            return i == null ? '#$t' : '$i $t';
+          }).join('  ');
 
-    return Container(
-      decoration: BoxDecoration(
-        color: p.card,
-        borderRadius: oneHand ? null : const BorderRadius.vertical(top: Radius.circular(18)),
-        boxShadow: oneHand ? null : const [BoxShadow(color: Color(0x0D000000), blurRadius: 16, offset: Offset(0, -4))],
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        InkWell(
-          onTap: () => setState(() => active = 'main'),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-            child: Row(children: [
-              EmojiCircle(icon, color: tab.color, size: 36),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w500)),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(children: [
+    final rows = <Widget>[
+      // 金額
+      InkWell(
+        onTap: () => _focus('main'),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 14, 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${acc?.icon ?? ''} ${tab.acc != null ? (dir > 0 ? acc?.inLabel : acc?.outLabel) ?? '' : acc?.name ?? ''}'
+                    .trim(), style: TextStyle(fontSize: 12, color: p.mute)),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text.rich(TextSpan(children: [
                     TextSpan(
-                      text: hasOperator(expr) ? shown : '${dir > 0 ? '' : '−'}$shown',
-                      style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500, color: mainActive ? p.accentDeep : p.ink),
+                      text: expr.isEmpty ? '0.00' : expr.replaceAll('-', '−'),
+                      style: TextStyle(
+                        fontSize: 50,
+                        fontWeight: FontWeight.w500,
+                        color: expr.isEmpty ? color.withValues(alpha: .35) : color,
+                        height: 1.1,
+                      ),
                     ),
                     if (hasOperator(expr))
-                      TextSpan(text: ' = ${fmt(evalExpression(expr))}', style: TextStyle(fontSize: 13, color: p.mute)),
-                    TextSpan(text: ' ${acc?.unit ?? ''}', style: TextStyle(fontSize: 13, color: p.mute)),
-                  ]),
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                      TextSpan(text: '  = ${fmt(evalExpression(expr))}', style: TextStyle(fontSize: 16, color: p.mute)),
+                    TextSpan(text: '  ${acc?.unit ?? ''}', style: TextStyle(fontSize: 15, color: p.mute)),
+                  ])),
                 ),
-              ),
-            ]),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
-          child: Row(children: [
-            Expanded(
-              child: TextField(
-                controller: noteCtl,
-                style: const TextStyle(fontSize: 13),
-                decoration: const InputDecoration(hintText: '✎ 備註／品名'),
-              ),
+              ]),
             ),
-            const SizedBox(width: 6),
-            _Capsule(text: '🕐 ${md(time)} ${hm(time)}', onTap: _pickTime),
+            _SquareButton(icon: Icons.list_alt, label: '多筆', onTap: _advanced),
           ]),
         ),
-        SizedBox(
-          height: 44,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
-            children: [
-              for (var i = 0; i < xs.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: _Capsule(
-                    active: active == 'x$i',
-                    text: () {
-                      final xa = s.account(xs[i].acc)!;
-                      final v = vals['x$i'] ?? '';
-                      return '${xa.icon} ${xs[i].label} ${v.isEmpty ? '＋' : '${xs[i].dir > 0 ? '+' : '−'}${v.replaceAll('-', '−')} ${xa.unit}'}';
-                    }(),
-                    onTap: () => setState(() => active = 'x$i'),
-                  ),
-                ),
-              _Capsule(text: '☆ 存範本', onTap: _saveTemplate),
-            ],
+      ),
+      Container(
+        height: field == 'main' ? 2 : 1,
+        margin: const EdgeInsets.only(left: 20),
+        color: color.withValues(alpha: field == 'main' ? .7 : .25),
+      ),
+      const SizedBox(height: 8),
+      if (!sameDay(time, now))
+        Container(
+          margin: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(color: p.hero1, borderRadius: BorderRadius.circular(10)),
+          child: Text('📅 補記：${dayLabel(time)}', style: const TextStyle(fontSize: 13)),
+        ),
+      _FieldRow(
+        icon: Icons.sell_outlined,
+        iconColor: const Color(0xFFF0694F),
+        label: '標籤',
+        value: tagText,
+        placeholder: '選擇標籤（可多選）',
+        active: field == 'tags',
+        onTap: () => _focus(field == 'tags' ? null : 'tags'),
+        onClear: selected.isEmpty ? null : () => setState(selected.clear),
+      ),
+      if (tab.acc == null)
+        _FieldRow(
+          icon: Icons.category_outlined,
+          iconColor: const Color(0xFF9B7CF0),
+          label: '項目',
+          value: acc == null ? null : '${acc.icon} ${acc.name}',
+          placeholder: '選擇記錄項目',
+          active: field == 'acc',
+          onTap: () => _focus(field == 'acc' ? null : 'acc'),
+        ),
+      _FieldRow(
+        icon: Icons.schedule,
+        iconColor: const Color(0xFFF5A524),
+        label: '時間',
+        value: '${dayLabel(time)} ${hm(time)}',
+        active: false,
+        onTap: _pickTime,
+        onClear: sameDay(time, now) ? null : () => setState(() => time = DateTime.now()),
+      ),
+      for (var i = 0; i < xs.length; i++)
+        Builder(builder: (_) {
+          final xa = store.account(xs[i].acc)!;
+          final v = vals['x$i'] ?? '';
+          return _FieldRow(
+            emoji: xa.icon,
+            label: xs[i].label,
+            value: v.isEmpty
+                ? null
+                : '${xs[i].dir > 0 ? '+' : '−'}${hasOperator(v) ? fmt(evalExpression(v)) : v.replaceAll('-', '−')} ${xa.unit}',
+            placeholder: '順便記${xa.name}',
+            active: field == 'x$i',
+            onTap: () => _focus('x$i'),
+            onClear: v.isEmpty ? null : () => setState(() => vals.remove('x$i')),
+          );
+        }),
+      _FieldRow(
+        icon: Icons.bookmark_border,
+        iconColor: const Color(0xFF3B9CF0),
+        label: '備註',
+        active: noteFocus.hasFocus,
+        input: TextField(
+          controller: noteCtl,
+          focusNode: noteFocus,
+          style: const TextStyle(fontSize: 16),
+          decoration: const InputDecoration(
+            hintText: '品名、說明（也會當作標題）',
+            filled: false,
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: EdgeInsets.zero,
           ),
         ),
-        Keypad(onKey: _onKey, oneHand: oneHand, leftHand: left),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _saveTemplate,
+            icon: const Icon(Icons.star_border, size: 18),
+            label: const Text('存成範本'),
+          ),
+        ),
+      ),
+    ];
+
+    if (!oneHand) return ListView(padding: EdgeInsets.zero, children: rows);
+    // 單手模式：欄位靠下，貼近拇指
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Column(mainAxisAlignment: MainAxisAlignment.end, children: rows),
+        ),
+      ),
+    );
+  }
+
+  Widget _templateList(Palette p) {
+    final s = LedgerScope.of(context);
+    final templates = s.settings.templates;
+    if (templates.isEmpty) {
+      return const Center(child: MuteText('還沒有範本。記一筆時按「存成範本」就會出現在這裡。', size: 13, align: TextAlign.center));
+    }
+    final groups = <String, List<Template>>{};
+    for (final t in templates) {
+      groups.putIfAbsent(t.tab.isEmpty ? 'out' : t.tab, () => []).add(t);
+    }
+    return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+        child: MuteText(sameDay(time, DateTime.now()) ? '點一下直接記錄' : '點一下記到 ${dayLabel(time)}'),
+      ),
+      for (final rt in recordTabs)
+        if (groups[rt.id] case final list?) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+            child: Text(rt.name, style: TextStyle(fontSize: 12, color: rt.color, fontWeight: FontWeight.w600)),
+          ),
+          for (final t in list)
+            InkWell(
+              onTap: () => _useTemplate(t),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                child: Row(children: [
+                  EmojiCircle(t.icon.isEmpty ? rt.icon : t.icon, color: rt.color, size: 38),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(t.name, style: const TextStyle(fontWeight: FontWeight.w500)),
+                      MuteText(lineSummary(s, t.lines)),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_right, color: p.mute),
+                ]),
+              ),
+            ),
+        ],
+    ]);
+  }
+
+  Widget _panel(Palette p, UiPrefs prefs) {
+    final f = field;
+    if (f == null) {
+      return Container(
+        decoration: BoxDecoration(color: p.card, border: Border(top: BorderSide(color: p.line))),
+        child: Row(children: [
+          const SizedBox(width: 8),
+          TextButton.icon(
+            onPressed: () => _focus('main'),
+            icon: const Icon(Icons.dialpad, size: 18),
+            label: const Text('數字鍵盤'),
+          ),
+          const Spacer(),
+          FilledButton(onPressed: () => _save(again: false), child: const Text('完成')),
+          const SizedBox(width: 12),
+        ]),
+      );
+    }
+
+    final String title;
+    final Widget content;
+    final List<Widget> tools = [];
+    if (f == 'tags') {
+      title = '標籤';
+      tools.add(TextButton(
+        onPressed: () => setState(() {
+          manageTags = !manageTags;
+          addingTag = false;
+        }),
+        child: Text(manageTags ? '完成管理' : '管理'),
+      ));
+      content = _tagPicker(p);
+    } else if (f == 'acc') {
+      title = '記錄項目';
+      content = _accPicker(p);
+    } else {
+      final (acc, _) = _target();
+      final xs = _extras(acc?.id);
+      final i = f.startsWith('x') ? int.tryParse(f.substring(1)) : null;
+      title = i != null && i < xs.length ? '輸入：${xs[i].label}（${store.account(xs[i].acc)?.unit ?? ''}）' : '輸入：金額';
+      content = Keypad(onKey: _onKey, oneHand: prefs.oneHand, leftHand: prefs.leftHanded);
+    }
+
+    return Container(
+      decoration: BoxDecoration(color: p.card, border: Border(top: BorderSide(color: p.line))),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(
+          height: 42,
+          child: Row(children: [
+            const SizedBox(width: 16),
+            Text(title, style: TextStyle(fontSize: 13, color: p.mute)),
+            const Spacer(),
+            ...tools,
+            IconButton(
+              tooltip: '收起',
+              onPressed: () => _focus(null),
+              icon: Icon(Icons.keyboard_arrow_down, color: p.ink),
+            ),
+          ]),
+        ),
+        content,
       ]),
     );
   }
-}
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.tabs,
-    required this.current,
-    required this.leftHand,
-    required this.oneHand,
-    required this.onTab,
-    required this.onClose,
-    required this.onAdvanced,
-    required this.onToggleOneHand,
-  });
-  final List<RecordTab> tabs;
-  final RecordTab current;
-  final bool leftHand, oneHand;
-  final ValueChanged<RecordTab> onTab;
-  final VoidCallback onClose, onAdvanced, onToggleOneHand;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final seg = Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: p.soft, borderRadius: BorderRadius.circular(10)),
-        child: Row(children: [
-          for (final t in tabs)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onTab(t),
+  Widget _tagPicker(Palette p) {
+    final groups = <(String, String)>[('recent', '最近使用'), ('tab', tab.name), ('all', '全部')];
+    final List<TagDef> tags = switch (tagGroup) {
+      'recent' => _recentTags(),
+      'all' => _allTags(),
+      _ => List.of(store.tagsOf(tab.id)),
+    };
+    return SizedBox(
+      height: 260,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          width: 104,
+          color: p.soft,
+          child: ListView(children: [
+            for (final g in groups)
+              InkWell(
+                onTap: () => setState(() => tagGroup = g.$1),
                 child: Container(
-                  padding: EdgeInsets.symmetric(vertical: oneHand ? 9 : 6),
+                  height: 52,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: t.id == current.id ? p.card : null,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(t.name,
+                  color: tagGroup == g.$1 ? p.card : null,
+                  child: Text(g.$2,
                       style: TextStyle(
-                        fontSize: 14,
-                        color: t.id == current.id ? p.ink : p.mute,
-                        fontWeight: t.id == current.id ? FontWeight.w600 : FontWeight.w400,
+                        fontSize: 15,
+                        color: tagGroup == g.$1 ? p.ink : p.mute,
+                        fontWeight: tagGroup == g.$1 ? FontWeight.w600 : FontWeight.w400,
                       )),
                 ),
               ),
-            ),
-        ]),
-      ),
+          ]),
+        ),
+        Expanded(
+          child: ListView(padding: EdgeInsets.zero, children: [
+            if (tags.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: MuteText(tagGroup == 'recent' ? '這個分頁還沒用過標籤' : '沒有標籤', size: 13),
+              ),
+            for (final t in tags)
+              InkWell(
+                onTap: () => manageTags
+                    ? _deleteTag(t)
+                    : setState(() {
+                        if (!selected.remove(t.name)) selected.add(t.name);
+                      }),
+                child: Container(
+                  height: 50,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  color: selected.contains(t.name) && !manageTags ? tab.color.withValues(alpha: .08) : null,
+                  child: Row(children: [
+                    Text(t.icon.isEmpty ? '#' : t.icon, style: const TextStyle(fontSize: 18)),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(t.name, style: const TextStyle(fontSize: 16))),
+                    if (manageTags)
+                      Icon(Icons.remove_circle_outline, color: p.outflow, size: 20)
+                    else if (selected.contains(t.name))
+                      Icon(Icons.check, color: tab.color, size: 20),
+                  ]),
+                ),
+              ),
+            if (!manageTags && tagGroup != 'recent')
+              addingTag
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+                      child: Row(children: [
+                        Expanded(
+                          child: TextField(
+                            controller: tagCtl,
+                            autofocus: true,
+                            maxLength: 20,
+                            decoration: const InputDecoration(hintText: '如「🍣 壽司」', counterText: ''),
+                            onSubmitted: (_) => _addTag(),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        FilledButton(onPressed: _addTag, child: const Text('加入')),
+                      ]),
+                    )
+                  : InkWell(
+                      onTap: () => setState(() => addingTag = true),
+                      child: Container(
+                        height: 50,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        alignment: Alignment.centerLeft,
+                        child: Text('＋ 新增標籤', style: TextStyle(fontSize: 15, color: p.accentDeep)),
+                      ),
+                    ),
+          ]),
+        ),
+      ]),
     );
-    final close = IconButton(onPressed: onClose, icon: Icon(Icons.close, color: p.mute));
-    final tools = Row(mainAxisSize: MainAxisSize.min, children: [
-      TextButton(onPressed: onAdvanced, child: const Text('多筆', style: TextStyle(fontSize: 12))),
-      IconButton(
-        tooltip: '單手模式',
-        onPressed: onToggleOneHand,
-        icon: Opacity(opacity: oneHand ? 1 : .45, child: const Text('✋', style: TextStyle(fontSize: 18))),
-      ),
-    ]);
-    final children = [close, seg, tools];
+  }
+
+  Widget _accPicker(Palette p) {
+    final (acc, _) = _target();
+    return SizedBox(
+      height: 220,
+      child: ListView(children: [
+        for (final a in _healthAccounts())
+          InkWell(
+            onTap: () => setState(() {
+              healthAcc = a.id;
+              vals.removeWhere((k, _) => k != 'main');
+              field = 'main';
+            }),
+            child: Container(
+              height: 50,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(children: [
+                Text(a.icon, style: const TextStyle(fontSize: 18)),
+                const SizedBox(width: 10),
+                Expanded(child: Text('${a.name}（${a.unit}）', style: const TextStyle(fontSize: 16))),
+                if (a.id == acc?.id) Icon(Icons.check, color: tab.color, size: 20),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.onBack, required this.onSave, required this.title});
+  final VoidCallback onBack, onSave;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return SizedBox(
+      height: 52,
+      child: Stack(alignment: Alignment.center, children: [
+        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
+        Positioned(
+          left: 4,
+          child: IconButton(onPressed: onBack, icon: Icon(Icons.arrow_back_ios_new, size: 20, color: p.ink)),
+        ),
+        Positioned(
+          right: 8,
+          child: TextButton(
+            onPressed: onSave,
+            child: Text('✓ 保存', style: TextStyle(fontSize: 16, color: p.accentDeep, fontWeight: FontWeight.w600)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _TabsBar extends StatelessWidget {
+  const _TabsBar({
+    required this.items,
+    required this.current,
+    required this.colorOf,
+    required this.onTap,
+    required this.bottomBorder,
+  });
+  final List<(String, String)> items;
+  final String current;
+  final Color Function(String) colorOf;
+  final ValueChanged<String> onTap;
+  final bool bottomBorder;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      height: 46,
       decoration: BoxDecoration(
         color: p.card,
-        border: oneHand ? Border(top: BorderSide(color: p.line)) : null,
+        border: Border(
+          bottom: bottomBorder ? BorderSide(color: p.line) : BorderSide.none,
+          top: bottomBorder ? BorderSide.none : BorderSide(color: p.line),
+        ),
       ),
-      child: Row(children: leftHand ? children.reversed.toList() : children),
+      child: Row(children: [
+        for (final (id, name) in items)
+          Expanded(
+            child: InkWell(
+              onTap: () => onTap(id),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(name,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: id == current ? colorOf(id) : p.mute,
+                      fontWeight: id == current ? FontWeight.w600 : FontWeight.w400,
+                    )),
+                const SizedBox(height: 4),
+                Container(
+                  width: 18,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: id == current ? colorOf(id) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+      ]),
     );
   }
 }
 
-class _TagPill extends StatelessWidget {
-  const _TagPill({
+/// 欄位列：圖示、名稱、值（或輸入框）、清除鈕；目前編輯中的欄位底色加深。
+class _FieldRow extends StatelessWidget {
+  const _FieldRow({
     required this.label,
-    required this.on,
-    required this.color,
-    required this.onTap,
-    this.trailing,
-    this.dashed = false,
-    this.big = false,
+    required this.active,
+    this.icon,
+    this.iconColor,
+    this.emoji,
+    this.value,
+    this.placeholder = '',
+    this.onTap,
+    this.onClear,
+    this.input,
   });
+  final IconData? icon;
+  final Color? iconColor;
+  final String? emoji;
   final String label;
-  final bool on, dashed, big;
-  final Color color;
-  final VoidCallback onTap;
-  final Widget? trailing;
+  final String? value;
+  final String placeholder;
+  final bool active;
+  final VoidCallback? onTap;
+  final VoidCallback? onClear;
+  final Widget? input;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: big ? 14 : 12, vertical: big ? 9 : 7),
-        decoration: BoxDecoration(
-          color: on ? color : p.card,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: dashed ? p.accent : Colors.transparent, width: 1.5),
+    return Material(
+      color: active ? p.soft : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
+          child: SizedBox(
+            height: 52,
+            child: Row(children: [
+              SizedBox(
+                width: 26,
+                child: emoji != null
+                    ? Text(emoji!, style: const TextStyle(fontSize: 18))
+                    : Icon(icon, size: 22, color: iconColor ?? p.mute),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(width: 56, child: Text(label, style: TextStyle(fontSize: 15, color: p.mute))),
+              Expanded(
+                child: input ??
+                    Text(
+                      value ?? placeholder,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 16, color: value == null ? p.mute.withValues(alpha: .7) : p.ink),
+                    ),
+              ),
+              if (onClear != null)
+                IconButton(onPressed: onClear, icon: Icon(Icons.close, size: 18, color: p.mute))
+              else
+                const SizedBox(width: 12),
+            ]),
+          ),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(label,
-              style: TextStyle(
-                fontSize: 14,
-                color: on ? Colors.white : dashed ? p.accentDeep : p.ink,
-                fontWeight: on ? FontWeight.w500 : FontWeight.w400,
-              )),
-          if (trailing != null) trailing!,
-        ]),
       ),
     );
   }
 }
 
-class _Capsule extends StatelessWidget {
-  const _Capsule({required this.text, required this.onTap, this.active = false});
-  final String text;
+class _SquareButton extends StatelessWidget {
+  const _SquareButton({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
   final VoidCallback onTap;
-  final bool active;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? p.card : p.soft,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: active ? p.accent : Colors.transparent, width: 1.5),
+    return Material(
+      color: p.card,
+      elevation: 1.5,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: SizedBox(
+          width: 64,
+          height: 64,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, color: p.outflow, size: 26),
+            const SizedBox(height: 4),
+            Text(label, style: TextStyle(fontSize: 12, color: p.mute)),
+          ]),
         ),
-        child: Text(text, style: TextStyle(fontSize: 13, color: active ? p.accentDeep : p.ink)),
       ),
     );
   }
