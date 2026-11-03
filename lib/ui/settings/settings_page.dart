@@ -114,7 +114,7 @@ Widget _text(String initial, ValueChanged<String> onChanged, {bool number = fals
     );
 
 Widget _drop<T>(T value, Map<T, String> items, ValueChanged<T> onChanged) => DropdownButtonFormField<T>(
-      value: value,
+      initialValue: value,
       isExpanded: true,
       items: [for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
       onChanged: (v) {

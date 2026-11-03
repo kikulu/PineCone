@@ -175,7 +175,7 @@ class _EventEditorState extends State<EventEditor> {
                 Expanded(
                   flex: 5,
                   child: DropdownButtonFormField<String>(
-                    value: store.account(d.acc) != null ? d.acc : null,
+                    initialValue: store.account(d.acc) != null ? d.acc : null,
                     isExpanded: true,
                     items: [
                       for (final a in store.accounts)

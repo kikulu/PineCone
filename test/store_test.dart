@@ -67,5 +67,7 @@ void main() {
     expect(back.settings.accounts.first.goal.period, Period.month);
     expect(TagDef.parse('🍣 壽司')!.icon, '🍣');
     expect(TagDef.parse('#宵夜')!.name, '宵夜');
+    expect(TagDef.parse('🍣壽司')!.name, '壽司');
+    expect(TagDef.parse('午餐')!.icon, '');
   });
 }

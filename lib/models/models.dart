@@ -195,17 +195,32 @@ class TagDef {
 
   String get display => icon.isEmpty ? '#$name' : '$icon $name';
 
-  /// 解析「🍣 壽司」或「#壽司」之類的輸入。
+  /// 解析「🍣 壽司」「🍣壽司」或「#壽司」之類的輸入：開頭的表情符號當圖示，其餘當名稱。
   static TagDef? parse(String input) {
     var v = input.trim();
     if (v.startsWith('#')) v = v.substring(1).trim();
     if (v.isEmpty) return null;
-    final m = RegExp(r'^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*(.+)$',
-            unicode: true)
-        .firstMatch(v);
-    if (m != null) return TagDef(m.group(2)!.trim(), m.group(1)!);
-    return TagDef(v);
+    final runes = v.runes.toList();
+    var i = 0;
+    while (i < runes.length && runes[i] >= 0x2000 && runes[i] != 0x3000 && !_isWordRune(runes[i])) {
+      i++;
+    }
+    if (i == 0 || i == runes.length) return TagDef(v);
+    final name = String.fromCharCodes(runes.sublist(i)).trim();
+    if (name.isEmpty) return TagDef(v);
+    return TagDef(name, String.fromCharCodes(runes.sublist(0, i)));
   }
+
+  /// 文字（英數、中日韓文字）而非符號。
+  static bool _isWordRune(int r) =>
+      (r >= 0x30 && r <= 0x39) ||
+      (r >= 0x41 && r <= 0x5A) ||
+      (r >= 0x61 && r <= 0x7A) ||
+      (r >= 0xC0 && r <= 0x24F) ||
+      (r >= 0x3040 && r <= 0x30FF) ||
+      (r >= 0x3400 && r <= 0x9FFF) ||
+      (r >= 0xAC00 && r <= 0xD7AF) ||
+      (r >= 0xF900 && r <= 0xFAFF);
 }
 
 class Metric {
