@@ -126,9 +126,12 @@ class _DisclaimerPageState extends State<DisclaimerPage> {
       body: SafeArea(
         child: Column(children: [
           Expanded(child: content),
-          Container(
+          // 底色用 Material，CheckboxListTile 的點擊效果才不會被蓋住
+          Material(
+            color: p.card,
+            child: Container(
             padding: const EdgeInsets.fromLTRB(12, 8, 20, 16),
-            decoration: BoxDecoration(color: p.card, border: Border(top: BorderSide(color: p.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
             child: Column(children: [
               CheckboxListTile(
                 value: agreed,
@@ -149,6 +152,7 @@ class _DisclaimerPageState extends State<DisclaimerPage> {
                 ),
               ),
             ]),
+          ),
           ),
         ]),
       ),

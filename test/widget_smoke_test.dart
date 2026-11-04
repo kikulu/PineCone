@@ -90,8 +90,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('我已閱讀並同意以上說明'), findsOneWidget);
 
-    // 未勾選時按「開始使用」沒有作用
-    await tester.tap(find.text('開始使用'));
+    // 未勾選時按「開始使用」沒有作用（按鈕被 IgnorePointer 擋住）
+    await tester.tap(find.text('開始使用'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.text('我已閱讀並同意以上說明'), findsOneWidget);
 
