@@ -28,6 +28,9 @@ void main() {
     expect(parseDateTime('2026-11-03', '23:45'), DateTime(2026, 11, 3, 23, 45));
     expect(parseDateTime('2026/11/3 08:05:30'), DateTime(2026, 11, 3, 8, 5));
     expect(parseDateTime('2026年11月3日'), DateTime(2026, 11, 3, 12));
+    expect(parseDateTime('2026-11-03 23:45'), DateTime(2026, 11, 3, 23, 45));
+    expect(parseDateTime('2026-11-03T07:30:00'), DateTime(2026, 11, 3, 7, 30));
+    expect(parseDateTime('2026年11月3日 08:05'), DateTime(2026, 11, 3, 8, 5));
     expect(parseDateTime('11/03'), isNull);
   });
 

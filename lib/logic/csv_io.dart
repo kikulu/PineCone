@@ -132,7 +132,8 @@ List<String> _splitList(String s) => s.split('|').map((e) => e.trim()).where((e)
 
 DateTime? parseDateTime(String date, [String time = '']) {
   final s = '${date.trim()} ${time.trim()}'.trim();
-  final m = RegExp(r'(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?').firstMatch(s);
+  // 注意：日與時間之間的空白要放在可選的時間群組內，否則 \s* 會先吃掉空白、時間就被略過
+  final m = RegExp(r'(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})日?(?:\s*T?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?)?').firstMatch(s);
   if (m == null) return null;
   final y = int.parse(m.group(1)!), mo = int.parse(m.group(2)!), d = int.parse(m.group(3)!);
   if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;

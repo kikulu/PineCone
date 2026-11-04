@@ -1,0 +1,87 @@
+# 接手說明（給新對話的 AI 助手）
+
+最後更新：2026-11-04。這份檔案讓新的對話能接著開發，不必重看舊對話。
+
+## 1. 專案是什麼
+
+「生活總帳」（暫定新名稱：**囤囤 Stashy**）：用「收支」概念把記帳、飲食、運動、喝水、睡眠合在一個 App。
+
+- 每種資源是一個**帳戶**（金錢、熱量、蛋白質、運動、喝水…），有流入／流出與目標
+- 每件事是一個**事件**（LedgerEvent），可拆成多筆**分錄**（LedgerLine）
+  例：牛肉麵 → 金錢 −150、熱量 +650
+- 事件有標籤、性質（必要／非必要／可降低）、多張圖片
+- 詳見 `docs/01-產品概念.md`、`docs/02-資料模型.md`、`docs/03-架構.md`
+
+## 2. 技術與結構
+
+- Flutter 3.47.9（使用者以 **fvm** 管理，指令都用 `fvm flutter …`），Dart 3.13；最低 Flutter 3.41
+- 狀態：ChangeNotifier + InheritedNotifier（`LedgerScope`、`UiPrefsScope`、`NavScope`）
+- 儲存：shared_preferences（JSON），圖片存 app 文件夾
+- 套件：shared_preferences、flutter_localizations、path_provider、image_picker、file_picker、share_plus
+- 圖表全部自繪（CustomPainter）：長條、折線、環狀圓餅、生活關聯圖
+
+```
+lib/
+  models/   models.dart（Account、LedgerEvent、LedgerLine、Need、TagDef…）、record_tab.dart
+  logic/    純 Dart，必須有單元測試：dates、ledger_math、expression、quick_parser、insights、csv、csv_io
+  data/     defaults、ledger_repository、photo_store
+  state/    ledger_store.dart、ui_prefs.dart（單手、首頁區塊、免責聲明、主題）
+  theme/    app_theme.dart（Palette 色票、AppTheme 主題列舉、buildTheme）
+  ui/       shell、home、record、flow、report、settings、startup、common
+test/       logic、quick_parser、store、insights、csv、widget_smoke
+docs/       01–09 規格與流程、store-listing、privacy-policy
+tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
+```
+
+## 3. 已完成功能（摘要，完整見 CHANGELOG.md）
+
+- 記一筆（隨手記風格）：分頁 支出／收入／飲食／運動／健康、計算機鍵盤、標籤、性質、時間、圖片、備註；可取消（有未存變更會確認）
+- 一句話記帳（首頁醒目卡片）：「牛肉麵150 #午餐」「咖啡 85 #可降低」自動拆分錄
+- 首頁區塊可配置（排序、隱藏）；流水固定上方區塊，列表／河道時間軸／日曆三種模式，性質與標籤篩選
+- 報表：長條、折線、圓餅（支出／支出性質／熱量／運動時間）、生活關聯圖
+- 設定多層頁面：**主題**、單手模式、首頁區塊、帳戶與目標、身體指標、標籤、範本、備份匯入匯出、關於、免責聲明、授權
+- CSV 匯出／匯入（原生 15 欄格式）、其他 App（隨手記、CWMoney…）通用 CSV 匯入（自動欄位對應＋預覽）、JSON 備份
+- 啟動載入頁、首次免責聲明、MIT 授權
+- **主題**：預設「跟隨系統」→ 囤囤淺色／深色；另有薄荷淺色／深色。蜂蜜橘底上一律用 `p.onAccent`，不要用白字
+- GitHub Actions、Google Play 上架文件
+
+## 4. 交付與工作流程（重要）
+
+- AI 的沙箱**無法執行 Flutter**；改完用 `python3 tool/dartcheck.py <檔案…>` 檢查括號與字串，再請使用者在 Windows 跑 `fvm flutter analyze` 與 `fvm flutter test`
+- 變更以 **git bundle** 交付（patch 常套用失敗）。使用者合併方式：
+  ```
+  git fetch .\life_ledger-updates.bundle main:update-main -f
+  git merge update-main
+  fvm flutter analyze
+  fvm flutter test
+  ```
+- 新對話開始時：使用者會附上 `life_ledger-updates.bundle`，用 `git clone life_ledger-updates.bundle life_ledger` 取得完整歷史，在 `main` 上繼續 commit，再 `git bundle create life_ledger-updates.bundle main` 交回
+- Commit：Conventional Commits，繁體中文描述，作者 `kikulu <kikulu@gmail.com>`
+- 畫面變動同步更新 `docs/04-UI規格.md` 與 `CHANGELOG.md`；新邏輯附測試
+- 使用者回報錯誤會貼截圖或 `test_log.txt`
+
+### 曾踩過的坑
+
+- ListTile 放在有底色的 DecoratedBox 裡會報錯 → 外層用 `Material`（AppCard 已改）
+- `onReorder` 已棄用 → `onReorderItem`；`DropdownButtonFormField.value` → `initialValue`
+- 正規表示式 `\p{…}` 不支援 → 用 rune 判斷
+- 可選群組前的 `\s*` 會吃掉空白、讓可選群組失效（parseDateTime 的時間曾被略過）
+- 疊在 Stack 上的按鈕可能點不到 → 用 Row
+- 迭代中修改集合 → 先 `List.of(...)`
+- 中文路徑會讓 analysis server 當掉；Android 需 `kotlin.incremental=false`（跨磁碟）
+
+## 5. 品牌與研究（線上文件）
+
+- 品牌提案（名稱 5 組、Logo 3 方向、色票、首頁示意）：（見專案擁有者保存的連結）
+  推薦「囤囤 Stashy」＋ Logo A（倉鼠頰囊裡藏一枚 ＋ 硬幣）；**名稱尚未定案、未做商標檢索**
+- 記帳 App 市場與競品分析：（見專案擁有者保存的連結）
+  結論：台灣記帳 App 都只記錢；跨生活領域＋自動輸入是空位。建議追平：雲端發票匯入、桌面 Widget、連續記帳天數
+
+## 6. 建議的下一步（依優先順序）
+
+1. 定案名稱後：替換 App 名稱（`legal.dart` 的 appName、MaterialApp title、AndroidManifest label、商店文案），用倉鼠 Logo 做 App 圖示（flutter_launcher_icons）與載入頁 `AppLogo`
+2. 連續記帳天數與每日提醒
+3. 財政部雲端發票 CSV 匯入
+4. 桌面 Widget 快速記帳（home_widget）
+5. 多幣別
+6. 雲端同步、共享帳本（需後端，放最後）
