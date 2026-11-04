@@ -231,11 +231,13 @@ class HomeLayoutPage extends StatelessWidget {
             onReorder: prefs.reorderHome,
             children: [
               for (final (i, id) in prefs.homeOrder.indexed)
-                Container(
+                Padding(
                   key: ValueKey(id),
-                  margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(14)),
-                  child: ListTile(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: p.card,
+                    borderRadius: BorderRadius.circular(14),
+                    child: ListTile(
                     leading: Switch(
                       value: !prefs.homeHidden.contains(id),
                       onChanged: (v) => prefs.setHomeVisible(id, v),
@@ -243,6 +245,7 @@ class HomeLayoutPage extends StatelessWidget {
                     title: Text(byId[id]?.name ?? id),
                     subtitle: Text(byId[id]?.hint ?? '', style: const TextStyle(fontSize: 12)),
                     trailing: ReorderableDragStartListener(index: i, child: Icon(Icons.drag_handle, color: p.mute)),
+                    ),
                   ),
                 ),
             ],

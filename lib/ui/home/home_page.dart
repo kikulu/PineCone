@@ -229,7 +229,7 @@ class _Rings extends StatelessWidget {
       AppCard(
         child: Column(children: [
           SizedBox(
-            height: 96,
+            height: 112,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -241,15 +241,18 @@ class _Rings extends StatelessWidget {
                       onTap: () => NavScope.read(context).openFlow(account: a.id),
                       child: SizedBox(
                         width: 76,
-                        child: Column(children: [
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
                           RingProgress(
                             ratio: g.ratio,
                             color: color,
                             child: Text(a.icon, style: const TextStyle(fontSize: 20)),
                           ),
                           const SizedBox(height: 4),
-                          Text(a.name, style: const TextStyle(fontSize: 12)),
-                          MuteText('${fmt(g.value)}${a.goal.hasTarget ? '/${fmt(a.goal.value)}' : ''}', size: 11),
+                          Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                          Text('${fmt(g.value)}${a.goal.hasTarget ? '/${fmt(a.goal.value)}' : ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11, color: p.mute)),
                         ]),
                       ),
                     );

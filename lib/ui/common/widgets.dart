@@ -28,14 +28,18 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return Container(
-      padding: padding,
+    // 用 Material 當卡片底色，裡面的 ListTile 漣漪效果才看得到（DecoratedBox 底色會蓋住）。
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: color ?? p.card,
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [BoxShadow(color: Color(0x0A1E2A32), blurRadius: 3, offset: Offset(0, 1))],
       ),
-      child: child,
+      child: Material(
+        color: color ?? p.card,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(padding: padding, child: child),
+      ),
     );
   }
 }
