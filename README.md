@@ -37,6 +37,7 @@ flutter test
 flutter run
 ```
 
+> `flutter create .` 會另外產生範例測試 `test/widget_test.dart`（引用不存在的 `MyApp`），請直接刪除。
 > `flutter create .` 不會覆蓋已存在的 `lib/`、`test/`、`pubspec.yaml`，只會補上平台資料夾。
 > 如果它改動了 `pubspec.yaml` 或 `analysis_options.yaml`，用 `git checkout -- pubspec.yaml analysis_options.yaml` 還原即可。
 
