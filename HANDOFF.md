@@ -26,6 +26,7 @@ lib/
   logic/    純 Dart，必須有單元測試：dates、ledger_math、expression、quick_parser、insights、csv、csv_io
   data/     defaults、ledger_repository、photo_store
   state/    ledger_store.dart、ui_prefs.dart（單手、首頁區塊、免責聲明、主題）
+  l10n/     l10n.dart（AppLanguage、L10n、tr）、strings.dart（產生檔）
   theme/    app_theme.dart（Palette 色票、AppTheme 主題列舉、buildTheme）
   ui/       shell、home、record、flow、report、settings、startup、common
 test/       logic、quick_parser、store、insights、csv、widget_smoke
@@ -42,6 +43,7 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 - 設定多層頁面：**主題**、單手模式、首頁區塊、帳戶與目標、身體指標、標籤、範本、備份匯入匯出、關於、免責聲明、授權
 - CSV 匯出／匯入（原生 15 欄格式）、其他 App（隨手記、CWMoney…）通用 CSV 匯入（自動欄位對應＋預覽）、JSON 備份
 - 啟動載入頁、首次免責聲明、MIT 授權
+- **多國語言**：繁中／English／한국어／日本語，設定 › 語言；文字在 `tool/l10n_strings.py`，`python3 tool/gen_l10n.py` 產生 `lib/l10n/strings.dart`，程式用 `tr.key`；**新文字不可寫死**
 - **主題**：預設「跟隨系統」→ 松果淺色／深色；另有薄荷淺色／深色。蜂蜜橘底上一律用 `p.onAccent`，不要用白字
 - GitHub Actions、Google Play 上架文件
 
@@ -57,7 +59,7 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
   ```
 - 新對話開始時：使用者會附上 `life_ledger-updates.bundle`，用 `git clone life_ledger-updates.bundle pinecone` 取得完整歷史，在 `main` 上繼續 commit，再 `git bundle create life_ledger-updates.bundle main` 交回
 - Commit：Conventional Commits，繁體中文描述，作者 `kikulu <kikulu@gmail.com>`
-- 畫面變動同步更新 `docs/04-UI規格.md` 與 `CHANGELOG.md`；新邏輯附測試
+- 畫面變動同步更新 `docs/04-UI規格.md` 與 `CHANGELOG.md`；新邏輯附測試；新介面文字加到 `tool/l10n_strings.py`（四語）
 - 使用者回報錯誤會貼截圖或 `test_log.txt`
 
 ### 曾踩過的坑

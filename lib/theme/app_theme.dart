@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// 主題色票。預設為「松果」淺色／深色（倉鼠 × 松鼠的森林儲糧色系），
@@ -178,10 +179,30 @@ enum AppTheme {
   mintLight('mint_light', '薄荷・淺色', '原本的薄荷綠 + 天空藍', Palette.mintLight, null),
   mintDark('mint_dark', '薄荷・深色', '原本色系的深色版', Palette.mintDark, null);
 
-  const AppTheme(this.id, this.label, this.hint, this.palette, this.darkPalette);
+  const AppTheme(this.id, this._zh, this._zhHint, this.palette, this.darkPalette);
   final String id;
-  final String label;
-  final String hint;
+  final String _zh;
+  final String _zhHint;
+
+  /// 介面顯示名稱（依目前語言）。
+  String get label => switch (this) {
+        AppTheme.system => tr.followSystem,
+        AppTheme.pineconeLight => tr.themePineconeLight,
+        AppTheme.pineconeDark => tr.themePineconeDark,
+        AppTheme.mintLight => tr.themeMintLight,
+        AppTheme.mintDark => tr.themeMintDark,
+      };
+
+  String get hint => switch (this) {
+        AppTheme.system => tr.themeSystemHint,
+        AppTheme.pineconeLight => tr.themePineconeLightHint,
+        AppTheme.pineconeDark => tr.themePineconeDarkHint,
+        AppTheme.mintLight => tr.themeMintLightHint,
+        AppTheme.mintDark => tr.themeMintDarkHint,
+      };
+
+  /// 繁中名稱（除錯用）。
+  String get zhLabel => '$_zh（$_zhHint）';
 
   /// 固定主題的色票；[system] 時為淺色那組。
   final Palette palette;

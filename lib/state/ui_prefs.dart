@@ -2,15 +2,37 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
+import '../l10n/l10n.dart';
 
 enum Hand { left, right }
 
 /// 首頁可配置的區塊。
 class HomeSection {
   final String id;
-  final String name;
-  final String hint;
-  const HomeSection(this.id, this.name, this.hint);
+  final String _zh;
+  final String _zhHint;
+  const HomeSection(this.id, this._zh, this._zhHint);
+
+  /// 介面顯示名稱（依目前語言）。
+  String get name => switch (id) {
+        'hero' => tr.secHero,
+        'record' => tr.secRecord,
+        'rings' => tr.secRings,
+        'period' => tr.secPeriod,
+        'metrics' => tr.secMetrics,
+        'today' => tr.secToday,
+        _ => _zh,
+      };
+
+  String get hint => switch (id) {
+        'hero' => tr.secHeroHint,
+        'record' => tr.secRecordHint,
+        'rings' => tr.secRingsHint,
+        'period' => tr.secPeriodHint,
+        'metrics' => tr.secMetricsHint,
+        'today' => tr.secTodayHint,
+        _ => _zhHint,
+      };
 }
 
 const homeSections = <HomeSection>[
@@ -30,6 +52,10 @@ class UiPrefs extends ChangeNotifier {
   static const _kHidden = 'home_hidden';
   static const _kDisclaimer = 'disclaimer_version';
   static const _kTheme = 'app_theme';
+  static const _kLang = 'app_language';
+
+  /// 介面語言，預設跟隨系統。
+  AppLanguage language = AppLanguage.system;
 
   /// 目前主題，預設跟隨系統（松果淺色／深色）。
   AppTheme theme = AppTheme.fallback;
@@ -54,6 +80,8 @@ class UiPrefs extends ChangeNotifier {
     homeHidden = (p.getStringList(_kHidden) ?? const []).toSet();
     disclaimerAccepted = p.getInt(_kDisclaimer) ?? 0;
     theme = AppTheme.fromId(p.getString(_kTheme));
+    language = AppLanguage.fromId(p.getString(_kLang));
+    L10n.current = language.strings;
     notifyListeners();
   }
 
@@ -83,6 +111,22 @@ class UiPrefs extends ChangeNotifier {
     theme = t;
     notifyListeners();
     (await SharedPreferences.getInstance()).setString(_kTheme, t.id);
+  }
+
+  Future<void> setLanguage(AppLanguage l) async {
+    language = l;
+    L10n.current = l.strings;
+    notifyListeners();
+    L10n.rebuildAll();
+    (await SharedPreferences.getInstance()).setString(_kLang, l.id);
+  }
+
+  /// 裝置語言改變時（只在跟隨系統時有影響）。
+  void systemLocaleChanged() {
+    if (language != AppLanguage.system) return;
+    L10n.current = language.strings;
+    notifyListeners();
+    L10n.rebuildAll();
   }
 
   bool get leftHanded => oneHand && hand == Hand.left;

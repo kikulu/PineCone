@@ -5,13 +5,14 @@ import 'package:flutter/material.dart';
 import '../../logic/insights.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import '../../l10n/l10n.dart';
 
 /// 環狀圓餅圖 + 圖例。點圖例或切片可凸顯。
 class DonutChart extends StatefulWidget {
-  const DonutChart({super.key, required this.slices, required this.unit, this.centerLabel = '合計'});
+  const DonutChart({super.key, required this.slices, required this.unit, this.centerLabel});
   final List<(String, double)> slices;
   final String unit;
-  final String centerLabel;
+  final String? centerLabel;
 
   @override
   State<DonutChart> createState() => _DonutChartState();
@@ -38,7 +39,7 @@ class _DonutChartState extends State<DonutChart> {
             painter: _DonutPainter(widget.slices, total, f, p.soft, p.chart),
             child: Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                MuteText(f == null ? widget.centerLabel : widget.slices[f].$1, size: 11),
+                MuteText(f == null ? (widget.centerLabel ?? tr.total) : widget.slices[f].$1, size: 11),
                 Text(fmt(f == null ? total : widget.slices[f].$2),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 MuteText(f == null ? widget.unit : '${(widget.slices[f].$2 / total * 100).round()}%', size: 11),

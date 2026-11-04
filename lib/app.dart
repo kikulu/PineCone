@@ -6,6 +6,7 @@ import 'state/ui_prefs.dart';
 import 'legal.dart';
 import 'ui/shell.dart';
 import 'ui/startup/startup_pages.dart';
+import 'l10n/l10n.dart';
 
 class PineConeApp extends StatefulWidget {
   const PineConeApp({super.key, required this.store, required this.prefs, this.loading});
@@ -41,6 +42,9 @@ class _PineConeAppState extends State<PineConeApp> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeLocales(List<Locale>? locales) => widget.prefs.systemLocaleChanged();
+
+  @override
   Widget build(BuildContext context) {
     return LedgerScope(
       store: widget.store,
@@ -54,8 +58,8 @@ class _PineConeAppState extends State<PineConeApp> with WidgetsBindingObserver {
           theme: widget.prefs.theme.light,
           darkTheme: widget.prefs.theme.dark,
           themeMode: widget.prefs.theme.mode,
-          locale: const Locale('zh', 'TW'),
-          supportedLocales: const [Locale('zh', 'TW'), Locale('en')],
+          locale: L10n.locale,
+          supportedLocales: supportedAppLocales,
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,

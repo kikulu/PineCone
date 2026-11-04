@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../legal.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import '../../l10n/l10n.dart';
 
 /// App 標誌：倉鼠抱著一顆堅果（assets/brand/logo.png，原檔 logo.svg）。
 class AppLogo extends StatelessWidget {
@@ -27,7 +28,7 @@ class AppLogo extends StatelessWidget {
         width: size,
         height: size,
         filterQuality: FilterQuality.medium,
-        semanticLabel: '$appName 標誌',
+        semanticLabel: tr.logoLabel(appName),
         // 圖檔讀取失敗時（例如資產未打包）仍顯示主色方塊，不讓畫面壞掉
         errorBuilder: (_, __, ___) => DecoratedBox(
           decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(size * .24)),
@@ -62,7 +63,7 @@ class SplashPage extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2.4, color: p.accent),
             ),
             const SizedBox(height: 10),
-            const MuteText('載入中…'),
+            MuteText(tr.loading),
             const Spacer(),
             const MuteText('v$appVersion', size: 11),
             const SizedBox(height: 16),
@@ -97,9 +98,9 @@ class _DisclaimerPageState extends State<DisclaimerPage> {
           const SizedBox(height: 16),
           const Center(child: AppLogo(size: 64)),
           const SizedBox(height: 14),
-          const Center(child: Text('歡迎使用 $appName', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+          Center(child: Text(tr.welcome(appName), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
           const SizedBox(height: 4),
-          const Center(child: MuteText('開始之前，請閱讀以下說明')),
+          Center(child: MuteText(tr.readBelowFirst)),
           const SizedBox(height: 18),
         ],
         for (final (i, item) in disclaimerItems.indexed)
@@ -126,12 +127,12 @@ class _DisclaimerPageState extends State<DisclaimerPage> {
             ),
           ),
         const SizedBox(height: 4),
-        const MuteText('本軟體以 MIT 授權釋出，全文見「設定 › 關於 › 授權條款」。', size: 12),
+        MuteText(tr.mitNotice, size: 12),
       ],
     );
 
     if (!firstRun) {
-      return Scaffold(appBar: AppBar(title: const Text('免責聲明')), body: content);
+      return Scaffold(appBar: AppBar(title: Text(tr.disclaimer)), body: content);
     }
 
     return Scaffold(
@@ -150,7 +151,7 @@ class _DisclaimerPageState extends State<DisclaimerPage> {
                 onChanged: (v) => setState(() => agreed = v ?? false),
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
-                title: const Text('我已閱讀並同意以上說明', style: TextStyle(fontSize: 14)),
+                title: Text(tr.agreeCheck, style: const TextStyle(fontSize: 14)),
               ),
               const SizedBox(height: 4),
               SizedBox(
@@ -159,7 +160,7 @@ class _DisclaimerPageState extends State<DisclaimerPage> {
                   opacity: agreed ? 1 : .4,
                   child: IgnorePointer(
                     ignoring: !agreed,
-                    child: GradientButton(label: '開始使用', onTap: widget.onAccept!),
+                    child: GradientButton(label: tr.getStarted, onTap: widget.onAccept!),
                   ),
                 ),
               ),
@@ -180,14 +181,14 @@ class LicensePageZh extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('授權條款')),
+      appBar: AppBar(title: Text(tr.license)),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
         AppCard(
           color: p.hero1,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('MIT 授權（中文摘要）', style: TextStyle(fontWeight: FontWeight.w600)),
+            Text(tr.mitSummaryTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
-            Text(mitSummaryZh, style: TextStyle(fontSize: 13, height: 1.6, color: p.ink)),
+            Text(mitSummary, style: TextStyle(fontSize: 13, height: 1.6, color: p.ink)),
           ]),
         ),
         const SizedBox(height: 12),
@@ -206,7 +207,7 @@ class LicensePageZh extends StatelessWidget {
             applicationLegalese: 'Copyright (c) 2026 kikulu · MIT License',
           ),
           icon: const Icon(Icons.inventory_2_outlined),
-          label: const Text('第三方開放原始碼套件授權'),
+          label: Text(tr.thirdPartyLicenses),
         ),
       ]),
     );
@@ -222,27 +223,27 @@ class AboutPageZh extends StatelessWidget {
     final p = Palette.of(context);
     void go(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
     return Scaffold(
-      appBar: AppBar(title: const Text('關於')),
+      appBar: AppBar(title: Text(tr.about)),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         const SizedBox(height: 12),
         const Center(child: AppLogo(size: 72)),
         const SizedBox(height: 12),
         const Center(child: Text(appName, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
-        const Center(child: MuteText('v$appVersion · $appTagline')),
+        Center(child: MuteText('v$appVersion · $appTagline')),
         const SizedBox(height: 20),
         AppCard(
           padding: EdgeInsets.zero,
           child: Column(children: [
             ListTile(
               leading: Icon(Icons.info_outline, color: p.accentDeep),
-              title: const Text('免責聲明'),
+              title: Text(tr.disclaimer),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => go(const DisclaimerPage()),
             ),
             Divider(height: 1, indent: 52, color: p.line),
             ListTile(
               leading: Icon(Icons.gavel_outlined, color: p.accentDeep),
-              title: const Text('授權條款'),
+              title: Text(tr.license),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text('MIT', style: TextStyle(color: p.mute, fontSize: 13)),
                 const Icon(Icons.chevron_right),

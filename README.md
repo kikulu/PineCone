@@ -1,82 +1,120 @@
-# PineCone Life Ledger
+<p align="center">
+  <img src="assets/brand/logo.png" width="120" alt="PineCone 標誌：倉鼠抱著一顆松果">
+</p>
 
-把記帳、飲食、運動、喝水、睡眠等生活紀錄放進**同一本帳**的 Flutter App。
+<h1 align="center">PineCone</h1>
 
-核心想法：生活中很多東西都是「收入／支出」——錢、熱量、蛋白質、水、運動時間、睡眠。
-把每種資源當成一個**帳戶**，把每件事當成一個**事件**，一個事件可以同時產生多筆**分錄**：
+<p align="center">
+  記一次，全部入帳——把記帳、飲食、運動、健康放進同一本帳的 Flutter App
+</p>
 
-> 午餐吃牛肉麵 → 金錢 −150 元、熱量 +650 kcal、蛋白質 +30 g
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-F4A340" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Flutter-3.41%2B-02569B?logo=flutter" alt="Flutter 3.41+">
+  <img src="https://img.shields.io/badge/platform-Android%20%7C%20iOS-8B5A3C" alt="Android | iOS">
+  <img src="https://img.shields.io/badge/i18n-繁中%20%7C%20English%20%7C%20한국어%20%7C%20日本語-2F7A4C" alt="繁體中文、English、한국어、日本語">
+</p>
 
-只要記一次，記帳、飲食和健康數據就都有了，還能做跨帳戶分析（例如「運動日的花費和睡眠」）。
+<p align="center">
+  <b>繁體中文</b> · <a href="README.en.md">English</a>
+</p>
 
-## 功能（v0.1.0）
+---
 
-| 區塊 | 內容 |
+## 為什麼做 PineCone
+
+記帳要一個 App、記飲食要一個、記運動又要一個。可是生活裡很多東西本來就是「收入／支出」：錢、熱量、蛋白質、水、運動時間、睡眠。
+
+PineCone 把每種資源當成一個**帳戶**，每件事當成一個**事件**，一個事件可以同時產生多筆**分錄**：
+
+> 午餐吃牛肉麵 → 金錢 −150、熱量 +650 kcal、蛋白質 +30 g
+
+只要記一次，記帳、飲食和健康數據就都有了，還能做跨帳戶分析，例如「運動的日子花比較多還是比較少」。
+
+## 功能
+
+| | |
 |---|---|
-| 首頁 | 本月支出／收入／預算餘額主卡、記一筆、一句話記帳、生活帳戶進度圓環、今天／本週／本月／本年收支、身體狀態快照、今日流水 |
-| 記一筆 | 支出／收入／飲食／運動／健康分頁、常用範本、可多選且可自訂的標籤、可加減運算的數字鍵盤、附加分錄（如支出順便記熱量）、補記日期 |
-| 流水 | 月份收支、列表／日曆切換、帳戶與標籤篩選、日曆補記某一天 |
-| 報表 | 本月支出標籤排行、運動日 vs 非運動日交叉分析、各帳戶每日長條圖、體重等指標趨勢 |
-| 設定 | 單手模式（左右手）、帳戶與目標、身體指標、標籤、範本、JSON 匯出／匯入 |
-| 操作 | 單手模式、左右滑動切換分頁／月份 |
+| ⚡ **一句話記帳** | 打「牛肉麵150 #午餐」「跑步 40分鐘」，自動拆成多筆分錄、帶入標籤 |
+| 🧾 **記一筆** | 支出／收入／飲食／運動／健康分頁、可運算的數字鍵盤、順便記熱量等附加分錄、補記日期、多張圖片與拍照 |
+| 🏷️ **標籤與性質** | 可自訂的標籤取代分類；支出分成**必要／非必要／可降低**，一眼看出能省在哪 |
+| 📅 **流水** | 列表、河道時間軸、日曆三種檢視；依帳戶、標籤、性質篩選 |
+| 📊 **報表** | 各帳戶每日長條圖、體重等趨勢、依標籤／性質的圓餅圖、生活關聯圖（知識圖譜）、運動日交叉分析 |
+| 🏠 **可配置首頁** | 拖曳排序、隱藏不需要的區塊 |
+| 🎨 **主題** | 松果淺色／深色（跟隨系統），另有薄荷色系 |
+| 🌏 **多國語言** | 繁體中文、English、한국어、日本語，可跟隨系統 |
+| ✋ **單手模式** | 欄位與鍵盤靠向慣用手，支援左右手 |
+| 📤 **匯入匯出** | CSV 匯出入；可匯入隨手記、CWMoney 等其他 App 的 CSV（自動欄位對應）；JSON 完整備份 |
+| 🔒 **資料在你手上** | 不需註冊，資料只存在裝置上 |
 
 ## 快速開始
 
-需要 Flutter 3.41 以上。專案路徑請只用英文與數字，Windows 上中文路徑會讓分析工具與建置失敗。
+需要 Flutter 3.41 以上（建議用 [fvm](https://fvm.app/) 管理版本）。專案路徑請只用英文與數字，Windows 上的中文路徑會讓分析工具與建置失敗。
 
 ```bash
-git clone <此 repo> pinecone
+git clone https://github.com/<帳號>/pinecone.git
 cd pinecone
 
-# 第一次：產生 Android / iOS 平台資料夾（repo 只收錄跨平台程式碼）
+# 第一次：產生平台資料夾（repo 只收錄跨平台程式碼）
 flutter create . --org com.kikulu --project-name pinecone --platforms android,ios
+git checkout -- pubspec.yaml analysis_options.yaml   # 若被改動
+rm -f test/widget_test.dart                          # 刪除範例測試
 
 flutter pub get
+dart run flutter_launcher_icons                      # 產生 App 圖示
 flutter analyze
 flutter test
 flutter run
 ```
 
-> `flutter create .` 會另外產生範例測試 `test/widget_test.dart`（引用不存在的 `MyApp`），請直接刪除。
-> `flutter create .` 不會覆蓋已存在的 `lib/`、`test/`、`pubspec.yaml`，只會補上平台資料夾。
-> 如果它改動了 `pubspec.yaml` 或 `analysis_options.yaml`，用 `git checkout -- pubspec.yaml analysis_options.yaml` 還原即可。
+Android 的 applicationId 為 `com.kikulu.pinecone`。重建平台資料夾的完整步驟見 [開發指南](docs/05-開發指南.md)。
+
+## 多國語言
+
+介面文字集中在 [`tool/l10n_strings.py`](tool/l10n_strings.py)，每一列是 `(key, 參數, 繁中, English, 한국어, 日本語)`。修改後執行：
+
+```bash
+python3 tool/gen_l10n.py   # 產生 lib/l10n/strings.dart
+```
+
+程式裡用 `tr.key` 取字串。每種語言都必須提供所有字串，漏掉會直接編譯失敗。歡迎協助改進翻譯，或新增語言（在產生器的 `LANGS` 加一欄，並在 `AppLanguage` 加一個選項）。
 
 ## 專案結構
 
 ```
 lib/
-  main.dart              進入點：載入資料、偏好設定
-  app.dart               MaterialApp、主題、全域狀態注入
-  theme/                 色系與元件主題（輕量明快：薄荷綠＋天空藍）
-  models/                資料模型（帳戶、事件、分錄、標籤、範本…）與記一筆分頁設定
-  data/                  預設資料、儲存庫（目前為本機 SharedPreferences）
-  logic/                 純邏輯：日期區間、收支加總、算式計算、一句話解析
-  state/                 LedgerStore（資料）、UiPrefs（單手模式等裝置偏好）
-  ui/                    各頁面與共用元件
-test/                    單元測試（純邏輯與模型序列化）
-docs/                    產品、資料模型、架構、UI 規格、開發指南、路線圖
+  main.dart        進入點：載入偏好設定與資料
+  app.dart         MaterialApp、主題、語言、全域狀態注入
+  l10n/            多國語言（strings.dart 由 tool/gen_l10n.py 產生）
+  theme/           色票與主題
+  models/          帳戶、事件、分錄、標籤、範本、記一筆分頁
+  data/            預設資料、本機儲存、圖片檔案
+  logic/           純邏輯：日期、加總、算式、一句話解析、CSV、報表分析
+  state/           LedgerStore（資料）、UiPrefs（裝置偏好）
+  ui/              各頁面與共用元件
+test/              單元測試與 widget 測試
+tool/              字串產生器、語法檢查
+docs/              產品、資料模型、架構、UI 規格、開發與上架文件
 ```
 
 ## 文件
 
-- [01 產品概念](docs/01-產品概念.md)
-- [02 資料模型](docs/02-資料模型.md)
-- [03 架構](docs/03-架構.md)
-- [04 UI 規格](docs/04-UI規格.md)
-- [05 開發指南（含 Git 流程）](docs/05-開發指南.md)
-- [06 路線圖](docs/06-路線圖.md)
-- [07 GitHub 發佈](docs/07-GitHub發佈.md)
-- [08 Google Play 上架](docs/08-GooglePlay上架.md)（附 [商店文案](docs/store-listing-zh-TW.md)、[隱私權政策](docs/privacy-policy.md)）
-- [09 各階段建置提示詞](docs/09-建置提示詞.md)
-- [參與開發](CONTRIBUTING.md)
-- [CHANGELOG](CHANGELOG.md)
+- [產品概念](docs/01-產品概念.md) · [資料模型](docs/02-資料模型.md) · [架構](docs/03-架構.md) · [UI 規格](docs/04-UI規格.md)
+- [開發指南](docs/05-開發指南.md) · [路線圖](docs/06-路線圖.md) · [各階段建置提示詞](docs/09-建置提示詞.md)
+- [GitHub 發佈](docs/07-GitHub發佈.md) · [Google Play 上架](docs/08-GooglePlay上架.md) · [隱私權政策](docs/privacy-policy.md)
+- [CHANGELOG](CHANGELOG.md) · [參與開發](CONTRIBUTING.md)
 
-## 與網頁原型的關係
+## 參與開發
 
-本專案由網頁原型移植而來。兩者使用**相同的 JSON 格式**，在網頁原型「設定 › 匯出」複製的 JSON，可以在 App「設定 › 匯入」貼上沿用。
+歡迎 Issue 與 Pull Request。開始前請先讀 [CONTRIBUTING.md](CONTRIBUTING.md)：
 
-## 授權
+- Commit 採 [Conventional Commits](https://www.conventionalcommits.org/zh-hant/v1.0.0/)
+- `lib/logic/` 的新邏輯請附單元測試
+- 畫面變動請同步更新 `docs/04-UI規格.md` 與 `CHANGELOG.md`
+- 新增或修改介面文字請改 `tool/l10n_strings.py`，四種語言都要填
 
-本專案以 [MIT 授權](LICENSE) 釋出。App 內「設定 › 關於」可查看授權全文、中文摘要與第三方套件授權。
+## 授權與免責
 
-使用前請閱讀 App 首次開啟時顯示的免責聲明：本 App 的內容僅供參考，不構成醫療、營養、財務或法律建議。
+本專案以 [MIT 授權](LICENSE) 釋出。
+
+PineCone 的內容僅供個人紀錄參考，不構成醫療、營養、財務或法律建議。App 首次開啟時會顯示完整的免責聲明。

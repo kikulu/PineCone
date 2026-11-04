@@ -3,10 +3,11 @@ library;
 
 import '../models/models.dart';
 import 'ledger_math.dart';
+import '../l10n/l10n.dart';
 
 /// 某帳戶某方向（例如金錢支出 dir=-1、熱量攝取 dir=1）依標籤加總。
 /// 一筆事件有多個標籤時分別計入每個標籤。
-Map<String, double> sumByTag(Iterable<LedgerEvent> events, String accId, int dir, {String untagged = '未加標籤'}) {
+Map<String, double> sumByTag(Iterable<LedgerEvent> events, String accId, int dir, {String? untagged}) {
   final out = <String, double>{};
   for (final e in events) {
     double amt = 0;
@@ -14,7 +15,7 @@ Map<String, double> sumByTag(Iterable<LedgerEvent> events, String accId, int dir
       if (l.acc == accId && (l.dir > 0) == (dir > 0)) amt += l.amt;
     }
     if (amt <= 0) continue;
-    final tags = e.effectiveTags.isEmpty ? [untagged] : e.effectiveTags;
+    final tags = e.effectiveTags.isEmpty ? [untagged ?? tr.untagged] : e.effectiveTags;
     for (final t in tags) {
       out[t] = (out[t] ?? 0) + amt;
     }
@@ -23,12 +24,12 @@ Map<String, double> sumByTag(Iterable<LedgerEvent> events, String accId, int dir
 }
 
 /// 金錢支出依性質（必要／非必要／可降低／未設定）加總。
-Map<String, double> sumByNeed(Iterable<LedgerEvent> events, {String unset = '未設定'}) {
+Map<String, double> sumByNeed(Iterable<LedgerEvent> events, {String? unset}) {
   final out = <String, double>{};
   for (final e in events) {
     for (final l in e.lines) {
       if (l.acc != 'money' || l.dir > 0) continue;
-      final k = e.need?.label ?? unset;
+      final k = e.need?.label ?? unset ?? tr.unset;
       out[k] = (out[k] ?? 0) + l.amt;
     }
   }
@@ -36,12 +37,12 @@ Map<String, double> sumByNeed(Iterable<LedgerEvent> events, {String unset = '未
 }
 
 /// 圓餅圖切片：保留前 [maxSlices] 名，其餘合併為「其他」。
-List<(String, double)> topSlices(Map<String, double> data, {int maxSlices = 6, String other = '其他'}) {
+List<(String, double)> topSlices(Map<String, double> data, {int maxSlices = 6, String? other}) {
   final list = data.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value));
   if (list.length <= maxSlices) return [for (final e in list) (e.key, e.value)];
   final head = list.take(maxSlices - 1).toList();
   final rest = list.skip(maxSlices - 1).fold<double>(0, (s, e) => s + e.value);
-  return [for (final e in head) (e.key, e.value), (other, rest)];
+  return [for (final e in head) (e.key, e.value), (other ?? tr.other, rest)];
 }
 
 enum NodeKind { account, tag }

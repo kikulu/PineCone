@@ -7,6 +7,7 @@ import '../../theme/app_theme.dart';
 import '../../data/photo_store.dart';
 import '../common/photos.dart';
 import '../common/widgets.dart';
+import '../../l10n/l10n.dart';
 
 /// 進階多筆分錄編輯器：新增（帶入 [title]/[lines]）或修改／刪除既有 [event]。
 Future<void> openEventEditor(BuildContext context, {LedgerEvent? event, String? title, List<LedgerLine>? lines}) {
@@ -105,11 +106,11 @@ class _EventEditorState extends State<EventEditor> {
       if (amt > 0) lines.add(LedgerLine(acc: d.acc, dir: dir, amt: amt, cat: d.cat.text.trim()));
     }
     if (lines.isEmpty) {
-      showToast(context, '至少要有一行分錄，數量大於 0');
+      showToast(context, tr.needOneLine);
       return;
     }
     final old = widget.event;
-    final title = titleCtl.text.trim().isEmpty ? '未命名' : titleCtl.text.trim();
+    final title = titleCtl.text.trim().isEmpty ? tr.untitled : titleCtl.text.trim();
     final e = LedgerEvent(
       id: old?.id ?? newId(),
       time: time,
@@ -139,7 +140,7 @@ class _EventEditorState extends State<EventEditor> {
     }
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
-    showToastOn(messenger, '已儲存「$title」');
+    showToastOn(messenger, tr.savedToast(title));
   }
 
   void _delete() {
@@ -148,7 +149,7 @@ class _EventEditorState extends State<EventEditor> {
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     if (removed != null) {
-      showToastOn(messenger, '已刪除', actionLabel: '復原', onAction: () => store.addEvent(removed));
+      showToastOn(messenger, tr.deletedToast, actionLabel: tr.undo, onAction: () => store.addEvent(removed));
     }
   }
 
@@ -162,13 +163,13 @@ class _EventEditorState extends State<EventEditor> {
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(editing ? '編輯紀錄' : '多筆分錄', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+          Text(editing ? tr.editRecord : tr.multiLineRecord, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
-          const MuteText('事件'),
+          MuteText(tr.event),
           const SizedBox(height: 4),
-          TextField(controller: titleCtl, decoration: const InputDecoration(hintText: '例如：午餐牛肉麵、去健身房')),
+          TextField(controller: titleCtl, decoration: InputDecoration(hintText: tr.eventHint)),
           const SizedBox(height: 12),
-          const MuteText('時間'),
+          MuteText(tr.time),
           const SizedBox(height: 4),
           InkWell(
             onTap: _pickTime,
@@ -180,7 +181,7 @@ class _EventEditorState extends State<EventEditor> {
             ),
           ),
           const SizedBox(height: 12),
-          const MuteText('分錄（同一件事影響的每種資源各一行；+ 流入、− 流出）'),
+          MuteText(tr.linesHint),
           const SizedBox(height: 6),
           for (final d in drafts)
             Padding(
@@ -219,11 +220,11 @@ class _EventEditorState extends State<EventEditor> {
                   child: TextField(
                     controller: d.amt,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                    decoration: const InputDecoration(hintText: '數量'),
+                    decoration: InputDecoration(hintText: tr.amountHint),
                   ),
                 ),
                 const SizedBox(width: 6),
-                Expanded(flex: 3, child: TextField(controller: d.cat, decoration: const InputDecoration(hintText: '分類'))),
+                Expanded(flex: 3, child: TextField(controller: d.cat, decoration: InputDecoration(hintText: tr.categoryHint))),
                 IconButton(
                   onPressed: () => setState(() {
                     drafts.remove(d);
@@ -239,10 +240,10 @@ class _EventEditorState extends State<EventEditor> {
               drafts.add(_LineDraft(a?.id ?? 'money', a?.defaultDir ?? -1, '', ''));
             }),
             icon: const Icon(Icons.add),
-            label: const Text('加一行分錄'),
+            label: Text(tr.addLine),
           ),
           const SizedBox(height: 4),
-          const MuteText('性質'),
+          MuteText(tr.need),
           const SizedBox(height: 4),
           Wrap(spacing: 8, children: [
             for (final n in Need.values)
@@ -255,16 +256,16 @@ class _EventEditorState extends State<EventEditor> {
           ]),
           const SizedBox(height: 12),
           Row(children: [
-            const MuteText('圖片'),
+            MuteText(tr.photos),
             const Spacer(),
             if (PhotoStore.cameraSupported)
               IconButton(
-                tooltip: '拍照',
+                tooltip: tr.takePhoto,
                 onPressed: () => _addPhotos(true),
                 icon: Icon(Icons.photo_camera_outlined, color: p.accentDeep),
               ),
             IconButton(
-              tooltip: '相簿',
+              tooltip: tr.gallery,
               onPressed: () => _addPhotos(false),
               icon: Icon(Icons.add_photo_alternate_outlined, color: p.accentDeep),
             ),
@@ -275,7 +276,7 @@ class _EventEditorState extends State<EventEditor> {
             onChanged: (v) => setState(() => asTemplate = v ?? false),
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
-            title: const Text('存成範本（下次一鍵記錄）', style: TextStyle(fontSize: 14)),
+            title: Text(tr.saveAsTemplateLong, style: const TextStyle(fontSize: 14)),
           ),
           const SizedBox(height: 8),
           Row(children: [
@@ -284,7 +285,7 @@ class _EventEditorState extends State<EventEditor> {
                 child: OutlinedButton(
                   onPressed: _delete,
                   style: OutlinedButton.styleFrom(foregroundColor: p.outflow, minimumSize: const Size.fromHeight(46)),
-                  child: const Text('刪除'),
+                  child: Text(tr.delete),
                 ),
               ),
             if (editing) const SizedBox(width: 8),
@@ -292,11 +293,11 @@ class _EventEditorState extends State<EventEditor> {
               child: OutlinedButton(
                 onPressed: () => Navigator.of(context).pop(),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-                child: const Text('取消'),
+                child: Text(tr.cancel),
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(child: GradientButton(label: '儲存', onTap: _save, height: 46)),
+            Expanded(child: GradientButton(label: tr.save, onTap: _save, height: 46)),
           ]),
         ]),
       ),

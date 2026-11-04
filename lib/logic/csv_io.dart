@@ -3,6 +3,7 @@ library;
 
 import '../models/models.dart';
 import 'csv.dart';
+import '../l10n/l10n.dart';
 
 // ---------------------------------------------------------------------------
 // PineCone 原生格式：一列一筆分錄，同一事件的分錄共用「事件ID」
@@ -27,7 +28,7 @@ String exportNativeCsv(LedgerData data) {
       final a = accById[l.acc];
       rows.add([
         '紀錄', e.id, _date(e.time), _time(e.time), e.title, e.tab ?? '', e.effectiveTags.join('|'),
-        e.need?.label ?? '', e.photos.join('|'), l.acc, a?.name ?? l.acc, l.dir > 0 ? '流入' : '流出',
+        e.need?.zh ?? '', e.photos.join('|'), l.acc, a?.name ?? l.acc, l.dir > 0 ? '流入' : '流出',
         _num(l.amt), a?.unit ?? '', l.cat,
       ]);
     }
@@ -83,7 +84,7 @@ ImportResult importNativeCsv(List<List<String>> rows, LedgerSettings settings) {
     final time = parseDateTime(at(r, '日期'), at(r, '時間'));
     final amt = double.tryParse(at(r, '數量').replaceAll(',', ''));
     if (time == null || amt == null) {
-      skipped['日期或數量無法辨識'] = (skipped['日期或數量無法辨識'] ?? 0) + 1;
+      skipped[tr.skipReasonBadDateQty] = (skipped[tr.skipReasonBadDateQty] ?? 0) + 1;
       continue;
     }
     final accId = at(r, '帳戶ID').isEmpty ? at(r, '帳戶') : at(r, '帳戶ID');
@@ -105,7 +106,7 @@ ImportResult importNativeCsv(List<List<String>> rows, LedgerSettings settings) {
       () => LedgerEvent(
         id: id,
         time: time,
-        title: at(r, '標題').isEmpty ? '未命名' : at(r, '標題'),
+        title: at(r, '標題').isEmpty ? tr.untitled : at(r, '標題'),
         tab: at(r, '分頁').isEmpty ? null : at(r, '分頁'),
         tags: _splitList(at(r, '標籤')),
         need: Need.fromId(at(r, '性質')),
@@ -158,9 +159,25 @@ enum ImportField {
   merchant('商家', false),
   account('付款帳戶', false);
 
-  const ImportField(this.label, this.required);
-  final String label;
+  const ImportField(this.zh, this.required);
+
+  /// 繁中名稱（固定）。
+  final String zh;
   final bool required;
+
+  /// 介面顯示名稱（依目前語言）。
+  String get label => switch (this) {
+        ImportField.date => tr.fieldDate,
+        ImportField.time => tr.fieldTime,
+        ImportField.type => tr.fieldType,
+        ImportField.amount => tr.fieldAmount,
+        ImportField.category => tr.fieldCategory,
+        ImportField.subcategory => tr.fieldSubcategory,
+        ImportField.note => tr.fieldNote,
+        ImportField.project => tr.fieldProject,
+        ImportField.merchant => tr.fieldMerchant,
+        ImportField.account => tr.fieldAccount,
+      };
 }
 
 /// 每個欄位對應到哪一欄（欄索引），未對應為 null。
@@ -168,13 +185,13 @@ typedef ColumnMapping = Map<ImportField, int?>;
 
 /// 欄名關鍵字（繁簡中文與英文）。愈前面的愈優先。
 const _keywords = <ImportField, List<String>>{
-  ImportField.date: ['日期', '時間日期', '交易日期', '记账日期', 'date'],
-  ImportField.time: ['時間', '时间', 'time'],
-  ImportField.type: ['交易類型', '交易类型', '收支', '類型', '类型', 'type'],
-  ImportField.amount: ['金額', '金额', '數額', 'amount', '價格', 'price'],
-  ImportField.category: ['分類', '分类', '大類', '一级分类', 'category'],
+  ImportField.date: ['日期', '時間日期', '交易日期', '记账日期', 'date', '날짜', '日付'],
+  ImportField.time: ['時間', '时间', 'time', '시간', '時刻'],
+  ImportField.type: ['交易類型', '交易类型', '收支', '類型', '类型', 'type', '유형', '種類'],
+  ImportField.amount: ['金額', '金额', '數額', 'amount', '價格', 'price', '금액'],
+  ImportField.category: ['分類', '分类', '大類', '一级分类', 'category', '분류', 'カテゴリ'],
   ImportField.subcategory: ['子分類', '子分类', '小類', '二级分类', 'subcategory'],
-  ImportField.note: ['備註', '备注', '說明', '名稱', '品名', '內容', 'note', 'memo', 'description'],
+  ImportField.note: ['備註', '备注', '說明', '名稱', '品名', '內容', 'note', 'memo', 'description', '메모', 'メモ'],
   ImportField.project: ['項目', '项目', 'project'],
   ImportField.merchant: ['商家', '店家', '地點', 'merchant', 'payee'],
   ImportField.account: ['帳戶', '账户', '付款方式', 'account'],
@@ -233,9 +250,9 @@ class GenericImportOptions {
   const GenericImportOptions({this.skipTransfers = true, this.categoriesAsTags = true});
 }
 
-final _incomeWords = RegExp(r'收入|收|入帳|income|credit', caseSensitive: false);
-final _expenseWords = RegExp(r'支出|支|花費|expense|debit', caseSensitive: false);
-final _transferWords = RegExp(r'轉帳|转账|轉賬|transfer|借|還款|还款|余额|餘額', caseSensitive: false);
+final _incomeWords = RegExp(r'收入|收|入帳|income|credit|수입|入金|収入', caseSensitive: false);
+final _expenseWords = RegExp(r'支出|支|花費|expense|debit|지출|出金', caseSensitive: false);
+final _transferWords = RegExp(r'轉帳|转账|轉賬|transfer|借|還款|还款|余额|餘額|이체|振替|残高', caseSensitive: false);
 
 /// 依欄位對應把其他 App 的 CSV 轉成事件（都記到「金錢」帳戶）。
 ImportResult importGenericCsv(
@@ -258,14 +275,14 @@ ImportResult importGenericCsv(
     n++;
     final type = at(r, ImportField.type);
     if (options.skipTransfers && type.isNotEmpty && _transferWords.hasMatch(type)) {
-      skip('轉帳或餘額調整');
+      skip(tr.skipReasonTransfer);
       continue;
     }
     final time = parseDateTime(at(r, ImportField.date), at(r, ImportField.time));
-    final rawAmt = at(r, ImportField.amount).replaceAll(RegExp(r'[,\s¥￥$元NT]'), '');
+    final rawAmt = at(r, ImportField.amount).replaceAll(RegExp(r'[,\s¥￥$元NT원₩円]'), '');
     final amt = double.tryParse(rawAmt);
     if (time == null || amt == null || amt == 0) {
-      skip('日期或金額無法辨識');
+      skip(tr.skipReasonBadDateAmount);
       continue;
     }
     // 方向：類型欄優先；沒有類型欄時，負數為支出、正數為收入
@@ -283,7 +300,7 @@ ImportResult importGenericCsv(
       if (options.categoriesAsTags && sub.isNotEmpty && sub != cat) sub,
     ];
     final note = at(r, ImportField.note), merchant = at(r, ImportField.merchant);
-    final title = note.isNotEmpty ? note : (sub.isNotEmpty ? sub : (cat.isNotEmpty ? cat : (merchant.isNotEmpty ? merchant : '匯入')));
+    final title = note.isNotEmpty ? note : (sub.isNotEmpty ? sub : (cat.isNotEmpty ? cat : (merchant.isNotEmpty ? merchant : tr.importedTitle)));
     events.add(LedgerEvent(
       id: 'imp${time.millisecondsSinceEpoch}-$n',
       time: time,

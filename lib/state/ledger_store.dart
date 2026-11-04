@@ -10,6 +10,7 @@ import '../logic/csv_io.dart';
 import '../logic/dates.dart';
 import '../logic/ledger_math.dart';
 import '../models/models.dart';
+import '../l10n/l10n.dart';
 
 String newId() {
   final r = Random();
@@ -176,7 +177,7 @@ class LedgerStore extends ChangeNotifier {
   void settingsChanged() => _changed();
 
   void addAccount() {
-    accounts.add(Account(id: 'a${newId()}', name: '新帳戶', unit: '次', icon: '⭐'));
+    accounts.add(Account(id: 'a${newId()}', name: tr.dNewAccount, unit: tr.dTimesUnit, icon: '⭐'));
     _changed();
   }
 
@@ -186,7 +187,7 @@ class LedgerStore extends ChangeNotifier {
   }
 
   void addMetric() {
-    settings.metrics.add(Metric(id: 'm${newId()}', name: '新指標'));
+    settings.metrics.add(Metric(id: 'm${newId()}', name: tr.dNewMetric));
     _changed();
   }
 

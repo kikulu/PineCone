@@ -21,19 +21,26 @@ class QuickResult {
   });
 }
 
-const _unitAlias = {
-  '分鐘': '分',
-  'min': '分',
-  'h': '小時',
-  'hr': '小時',
-  'cc': 'ml',
-  '塊': '元',
-  r'$': '元',
-  '卡': 'kcal',
-  '大卡': 'kcal',
+/// 同義單位歸成同一個代號，讓「分鐘」「min」「분」都對到運動的「分」或「min」帳戶。
+const _unitGroups = <String, List<String>>{
+  'min': ['分', '分鐘', '分钟', 'min', 'mins', 'minute', 'minutes', '분', '分間'],
+  'hour': ['小時', '小时', 'h', 'hr', 'hrs', 'hour', 'hours', '시간', '時間'],
+  'money': ['元', '塊', r'$', 'nt', 'ntd', 'twd', 'usd', 'dollar', 'dollars', '원', '₩', '円', '¥'],
+  'kcal': ['kcal', '卡', '大卡', 'cal', '칼로리', 'キロカロリー'],
+  'ml': ['ml', 'cc', '毫升', '밀리리터', 'ミリリットル'],
+  'g': ['g', '克', '公克', '그램', 'グラム'],
 };
 
-final _incomeWords = RegExp('薪|收入|獎金|退款|利息|紅包|入帳');
+/// 單位代號；不認得的單位原樣回傳（小寫）。
+String canonUnit(String unit) {
+  final u = unit.trim().toLowerCase();
+  for (final e in _unitGroups.entries) {
+    if (e.value.contains(u)) return e.key;
+  }
+  return u;
+}
+
+final _incomeWords = RegExp('薪|收入|獎金|退款|利息|紅包|入帳|salary|income|bonus|refund|interest|월급|급여|수입|보너스|환불|給料|給与|収入|ボーナス|返金', caseSensitive: false);
 
 /// 解析「牛肉麵150 #午餐」「喝水500」「跑步 40分鐘」「咖啡 85」。
 ///
@@ -84,10 +91,9 @@ QuickResult? parseQuick(
     num = double.tryParse(m.group(2)!);
     unit = m.group(3)!.toLowerCase();
   }
-  unit = _unitAlias[unit] ?? unit;
   final unitAcc = unit.isEmpty
       ? null
-      : accounts.where((a) => a.unit.toLowerCase() == unit || a.name == unit).firstOrNull;
+      : accounts.where((a) => canonUnit(a.unit) == canonUnit(unit) || a.name == unit).firstOrNull;
 
   // 範本或過去的同名事件
   List<LedgerLine>? srcLines;

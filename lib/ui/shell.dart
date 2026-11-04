@@ -7,6 +7,7 @@ import 'home/home_page.dart';
 import 'record/record_page.dart';
 import 'report/report_page.dart';
 import 'settings/settings_page.dart';
+import '../l10n/l10n.dart';
 
 /// 頁面切換與跨頁請求（例如從首頁圓環跳到流水並篩選帳戶）。
 class NavController extends ChangeNotifier {
@@ -133,10 +134,10 @@ class _BottomBar extends StatelessWidget {
     );
 
     final items = <Widget>[
-      item(0, Icons.home_outlined, '首頁'),
-      item(1, Icons.receipt_long_outlined, '流水'),
-      item(2, Icons.bar_chart_rounded, '報表'),
-      item(3, Icons.settings_outlined, '設定'),
+      item(0, Icons.home_outlined, tr.navHome),
+      item(1, Icons.receipt_long_outlined, tr.navFlow),
+      item(2, Icons.bar_chart_rounded, tr.navReport),
+      item(3, Icons.settings_outlined, tr.navSettings),
     ];
     // 單手模式：＋ 移到慣用手側；一般：在中間。
     if (!prefs.oneHand) {

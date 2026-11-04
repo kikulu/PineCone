@@ -6,6 +6,7 @@ import '../../logic/dates.dart';
 import '../../state/ledger_store.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import '../../l10n/l10n.dart';
 
 /// CSV 匯入：PineCone 格式直接預覽；其他 App 的 CSV 先做欄位對應再預覽。
 class CsvImportPage extends StatefulWidget {
@@ -43,10 +44,10 @@ class _CsvImportPageState extends State<CsvImportPage> {
     Navigator.of(context).pop();
     showToastOn(
       messenger,
-      '已匯入 $added 筆'
-      '${r.snaps.isNotEmpty ? '、快照 ${r.snaps.length} 筆' : ''}'
-      '${dup > 0 ? '，略過重複 $dup 筆' : ''}'
-      '${r.skippedCount > 0 ? '，無法匯入 ${r.skippedCount} 列' : ''}',
+      '${tr.importedSummary(added)}'
+      '${r.snaps.isNotEmpty ? tr.importedSnaps(r.snaps.length) : ''}'
+      '${dup > 0 ? tr.importedDup(dup) : ''}'
+      '${r.skippedCount > 0 ? tr.importedFailed(r.skippedCount) : ''}',
     );
   }
 
@@ -57,7 +58,7 @@ class _CsvImportPageState extends State<CsvImportPage> {
     final r = _mappingReady ? _result(store) : null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('匯入 CSV')),
+      appBar: AppBar(title: Text(tr.importCsv)),
       body: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 32), children: [
         AppCard(
           color: p.hero1,
@@ -68,17 +69,17 @@ class _CsvImportPageState extends State<CsvImportPage> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(widget.fileName, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
                 MuteText(native
-                    ? '$appName 格式，${widget.rows.length - 1} 列'
-                    : '其他 App 的格式，${widget.rows.length - 1} 列。請確認欄位對應，匯入的金額會記到「金錢」帳戶。'),
+                    ? tr.nativeFormat(appName, widget.rows.length - 1)
+                    : tr.otherFormat(widget.rows.length - 1)),
               ]),
             ),
           ]),
         ),
         if (!native) ...[
-          SectionHeader('欄位對應',
+          SectionHeader(tr.columnMapping,
               trailing: TextButton(
                 onPressed: () => setState(() => mapping = autoDetectMapping(header)),
-                child: const Text('重新自動偵測'),
+                child: Text(tr.redetect),
               )),
           AppCard(
             child: Column(children: [
@@ -94,14 +95,14 @@ class _CsvImportPageState extends State<CsvImportPage> {
                       child: DropdownButton<int?>(
                         value: mapping[f],
                         isExpanded: true,
-                        hint: const Text('不使用', style: TextStyle(fontSize: 13)),
+                        hint: Text(tr.notUsed, style: const TextStyle(fontSize: 13)),
                         items: [
-                          const DropdownMenuItem<int?>(value: null, child: Text('不使用', style: TextStyle(fontSize: 13))),
+                          DropdownMenuItem<int?>(value: null, child: Text(tr.notUsed, style: const TextStyle(fontSize: 13))),
                           for (var i = 0; i < header.length; i++)
                             DropdownMenuItem<int?>(
                               value: i,
                               child: Text(
-                                '${header[i]}　${widget.rows.length > 1 && i < widget.rows[1].length ? '（例：${widget.rows[1][i]}）' : ''}',
+                                '${header[i]}　${widget.rows.length > 1 && i < widget.rows[1].length ? tr.exampleValue(widget.rows[1][i]) : ''}',
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 13),
                               ),
@@ -115,21 +116,20 @@ class _CsvImportPageState extends State<CsvImportPage> {
             ]),
           ),
           const SizedBox(height: 4),
-          const MuteText('收支類型欄：含「收入」記為收入、含「支出」記為支出；沒有這一欄時，負數為支出、正數為收入。'
-              '項目欄填「必要／非必要／可降低」會成為性質。'),
-          const SectionHeader('選項'),
+          MuteText(tr.mappingNote),
+          SectionHeader(tr.options),
           AppCard(
             padding: EdgeInsets.zero,
             child: Column(children: [
               SwitchListTile(
                 value: skipTransfers,
                 onChanged: (v) => setState(() => skipTransfers = v),
-                title: const Text('略過轉帳與餘額調整'),
+                title: Text(tr.skipTransfers),
               ),
               SwitchListTile(
                 value: categoriesAsTags,
                 onChanged: (v) => setState(() => categoriesAsTags = v),
-                title: const Text('分類、子分類轉成標籤'),
+                title: Text(tr.categoriesAsTags),
               ),
             ]),
           ),
@@ -140,28 +140,28 @@ class _CsvImportPageState extends State<CsvImportPage> {
           child: SwitchListTile(
             value: skipDuplicates,
             onChanged: (v) => setState(() => skipDuplicates = v),
-            title: const Text('略過重複的紀錄'),
-            subtitle: const Text('同一分鐘、同標題、同金額視為重複', style: TextStyle(fontSize: 12)),
+            title: Text(tr.skipDuplicates),
+            subtitle: Text(tr.skipDuplicatesSub, style: const TextStyle(fontSize: 12)),
           ),
         ),
-        SectionHeader('預覽', trailing: r == null ? null : MuteText('可匯入 ${r.events.length} 筆')),
+        SectionHeader(tr.preview, trailing: r == null ? null : MuteText(tr.canImport(r.events.length))),
         if (r == null)
-          const AppCard(child: MuteText('請先對應「日期」與「金額」欄位', size: 13))
+          AppCard(child: MuteText(tr.mapDateAmountFirst, size: 13))
         else ...[
           if (r.skipped.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: MuteText('無法匯入：${r.skipped.entries.map((e) => '${e.key} ${e.value} 列').join('、')}'),
+              child: MuteText(tr.cannotImportList(r.skipped.entries.map((e) => tr.reasonRows(e.key, e.value)).join(tr.listSep))),
             ),
           if (r.newAccounts.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: MuteText('會新增帳戶：${r.newAccounts.map((a) => a.name).join('、')}'),
+              child: MuteText(tr.willAddAccounts(r.newAccounts.map((a) => a.name).join(tr.listSep))),
             ),
           AppCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: Column(children: [
-              if (r.events.isEmpty) const Padding(padding: EdgeInsets.all(14), child: MuteText('沒有可以匯入的紀錄')),
+              if (r.events.isEmpty) Padding(padding: const EdgeInsets.all(14), child: MuteText(tr.nothingToImport)),
               for (final e in r.events.take(8))
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -182,12 +182,12 @@ class _CsvImportPageState extends State<CsvImportPage> {
                     ),
                   ]),
                 ),
-              if (r.events.length > 8) Padding(padding: const EdgeInsets.all(8), child: MuteText('…還有 ${r.events.length - 8} 筆')),
+              if (r.events.length > 8) Padding(padding: const EdgeInsets.all(8), child: MuteText(tr.moreRecords(r.events.length - 8))),
             ]),
           ),
           const SizedBox(height: 20),
           GradientButton(
-            label: '匯入 ${r.events.length} 筆',
+            label: tr.importN(r.events.length),
             onTap: r.events.isEmpty && r.snaps.isEmpty ? () {} : () => _import(store, r),
           ),
         ],

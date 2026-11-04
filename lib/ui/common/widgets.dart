@@ -7,6 +7,7 @@ import '../../models/models.dart';
 import '../../models/record_tab.dart';
 import '../../state/ledger_store.dart';
 import '../../theme/app_theme.dart';
+import '../../l10n/l10n.dart';
 
 /// 1234.56 → 1,234.6
 String fmt(num v) {
@@ -363,9 +364,9 @@ class LineChartView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (points.length < 2) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 18),
-        child: Center(child: MuteText('至少要兩天的紀錄才畫得出趨勢', size: 13)),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 18),
+        child: Center(child: MuteText(tr.trendNeedsTwoDays, size: 13)),
       );
     }
     return SizedBox(

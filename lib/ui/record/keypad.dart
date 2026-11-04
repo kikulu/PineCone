@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../l10n/l10n.dart';
 
 /// 記一筆的數字鍵盤。單手模式時寬度縮小並靠向慣用手；左手時功能鍵移到左欄。
 class Keypad extends StatelessWidget {
@@ -34,7 +35,13 @@ class Keypad extends StatelessWidget {
                 child: k == '⌫'
                     ? Icon(Icons.backspace_outlined, color: p.mute, size: 22)
                     : Text(
-                        k == '-' ? '−' : k,
+                        k == '-'
+                            ? '−'
+                            : isOk
+                                ? tr.done
+                                : isAgain
+                                    ? tr.again
+                                    : k,
                         style: TextStyle(
                           fontSize: isOk || isAgain ? 16 : 22,
                           fontWeight: isOk ? FontWeight.w500 : FontWeight.w300,

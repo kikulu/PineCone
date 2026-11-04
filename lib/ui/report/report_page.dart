@@ -8,6 +8,7 @@ import '../../state/ledger_store.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import 'charts.dart';
+import '../../l10n/l10n.dart';
 
 class ReportPage extends StatefulWidget {
   const ReportPage({super.key});
@@ -30,7 +31,7 @@ class _ReportPageState extends State<ReportPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
       children: [
-        const Text('報表', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+        Text(tr.reportTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
         _PieCard(events: store.eventsIn(monthSpan(today))),
         const SizedBox(height: 14),
@@ -39,7 +40,7 @@ class _ReportPageState extends State<ReportPage> {
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: ChoiceChip(
-                label: Text('近 $n 天'),
+                label: Text(tr.lastDays(n)),
                 selected: days == n,
                 onSelected: (_) => setState(() => days = n),
                 selectedColor: p.accent,
@@ -64,11 +65,11 @@ class _ReportPageState extends State<ReportPage> {
                   Row(children: [
                     Text('${a.icon} ${_label(a)}', style: const TextStyle(fontWeight: FontWeight.w600)),
                     const Spacer(),
-                    MuteText('合計 ${fmt(total)} · 日均 ${fmt(total / days)} ${a.unit}'),
+                    MuteText(tr.totalAndDaily(fmt(total), fmt(total / days), a.unit)),
                   ]),
                   const SizedBox(height: 6),
                   BarChart(values: vals, labels: labels, goal: goal, kind: a.goal.kind),
-                  MuteText('虛線：${a.goal.period == Period.day ? '每日目標' : '月預算換算日均'} ${fmt(goal)}'),
+                  MuteText(a.goal.period == Period.day ? tr.dashedDailyGoal(fmt(goal)) : tr.dashedBudgetDaily(fmt(goal))),
                 ]),
               );
             }),
@@ -87,7 +88,7 @@ class _ReportPageState extends State<ReportPage> {
                   Row(children: [
                     Text(m.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                     const Spacer(),
-                    if (pts.isNotEmpty) MuteText('最新 ${fmt(pts.last.$2)} ${m.unit}'),
+                    if (pts.isNotEmpty) MuteText(tr.latestValue(fmt(pts.last.$2), m.unit)),
                   ]),
                   LineChartView(points: pts, days: dayList),
                 ]),
@@ -101,7 +102,7 @@ class _ReportPageState extends State<ReportPage> {
   /// 「熱量攝取」；用語與名稱相同或為「—」時只顯示名稱。
   static String _label(Account a) {
     final l = a.measureLabel();
-    return (l.isEmpty || l == a.name || l == '—') ? a.name : '${a.name}$l';
+    return (l.isEmpty || l == a.name || l == '—') ? a.name : joinWords(a.name, l);
   }
 }
 
@@ -114,7 +115,14 @@ class _PieCard extends StatefulWidget {
 }
 
 class _PieCardState extends State<_PieCard> {
-  static const _modes = [('money', -1, '支出'), ('need', -1, '支出性質'), ('kcal', 1, '熱量攝取'), ('exercise', -1, '運動時間')];
+  static const _modes = [('money', -1), ('need', -1), ('kcal', 1), ('exercise', -1)];
+
+  static String _modeLabel(String id) => switch (id) {
+        'money' => tr.pieExpense,
+        'need' => tr.pieNeed,
+        'kcal' => tr.pieKcal,
+        _ => tr.pieExercise,
+      };
   int mode = 0;
 
   @override
@@ -129,7 +137,7 @@ class _PieCardState extends State<_PieCard> {
     final slices = topSlices(isNeed ? sumByNeed(widget.events) : sumByTag(widget.events, m.$1, m.$2));
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(isNeed ? '本月支出依性質' : '本月依標籤', style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(isNeed ? tr.monthByNeed : tr.monthByTag, style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final (i, x) in modes.indexed)
@@ -138,17 +146,17 @@ class _PieCardState extends State<_PieCard> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: x == m ? p.accent : p.soft, borderRadius: BorderRadius.circular(99)),
-                child: Text(x.$3, style: TextStyle(fontSize: 12, color: x == m ? p.onAccent : p.ink)),
+                child: Text(_modeLabel(x.$1), style: TextStyle(fontSize: 12, color: x == m ? p.onAccent : p.ink)),
               ),
             ),
         ]),
         const SizedBox(height: 12),
         if (slices.isEmpty)
-          const Padding(padding: EdgeInsets.all(18), child: Center(child: MuteText('本月還沒有資料', size: 13)))
+          Padding(padding: const EdgeInsets.all(18), child: Center(child: MuteText(tr.noDataThisMonth, size: 13)))
         else
-          DonutChart(key: ValueKey(m.$1), slices: slices, unit: acc.unit, centerLabel: '本月${m.$3}'),
+          DonutChart(key: ValueKey(m.$1), slices: slices, unit: acc.unit, centerLabel: tr.thisMonthOf(_modeLabel(m.$1))),
         const SizedBox(height: 8),
-        MuteText(isNeed ? '點切片或圖例可凸顯；「可降低」就是最容易省下來的部分。' : '點切片或圖例可凸顯；一筆有多個標籤時會分別計入，所以比例加總可能超過 100%。'),
+        MuteText(isNeed ? tr.pieNeedNote : tr.pieTagNote),
       ]),
     );
   }
@@ -175,15 +183,15 @@ class _GraphCardState extends State<_GraphCard> {
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Text('生活關聯圖', style: TextStyle(fontWeight: FontWeight.w600)),
+          Text(tr.relationGraph, style: const TextStyle(fontWeight: FontWeight.w600)),
           const Spacer(),
-          MuteText('近 ${widget.days} 天'),
+          MuteText(tr.lastDays(widget.days)),
         ]),
         const SizedBox(height: 2),
-        const MuteText('內圈是帳戶、外圈是標籤；線越粗代表越常在同一筆紀錄裡出現。點節點看關聯。'),
+        MuteText(tr.graphNote),
         const SizedBox(height: 6),
         if (g.isEmpty || g.edges.isEmpty)
-          const Padding(padding: EdgeInsets.all(24), child: Center(child: MuteText('紀錄加上標籤後，這裡會畫出關聯', size: 13)))
+          Padding(padding: const EdgeInsets.all(24), child: Center(child: MuteText(tr.graphEmpty, size: 13)))
         else
           RelationGraphView(graph: g, selected: sel?.id, onSelect: (id) => setState(() => selected = id)),
         if (sel != null) ...[
@@ -200,7 +208,7 @@ class _GraphCardState extends State<_GraphCard> {
   Widget _tagDetail(LedgerStore store, GraphNode n) {
     final profile = tagProfile(widget.events, n.key);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('${n.icon.isEmpty ? '#' : n.icon} ${n.label}・${n.count} 筆', style: const TextStyle(fontWeight: FontWeight.w600)),
+      Text(tr.nodeCount('${n.icon.isEmpty ? '#' : n.icon} ${n.label}', n.count), style: const TextStyle(fontWeight: FontWeight.w600)),
       const SizedBox(height: 4),
       for (final e in profile.entries)
         if (store.account(e.key) case final a?)
@@ -219,12 +227,12 @@ class _GraphCardState extends State<_GraphCard> {
   Widget _accountDetail(LedgerStore store, RelationGraph g, GraphNode n) {
     final tags = g.edgesOf(n.id).where((e) => g.other(e, n.id).startsWith('t:')).take(5).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('${n.icon} ${n.label}・${n.count} 筆', style: const TextStyle(fontWeight: FontWeight.w600)),
+      Text(tr.nodeCount('${n.icon} ${n.label}', n.count), style: const TextStyle(fontWeight: FontWeight.w600)),
       const SizedBox(height: 4),
       Text(
         tags.isEmpty
-            ? '還沒有和標籤一起出現'
-            : '最常一起出現：${tags.map((e) => '#${g.node(g.other(e, n.id))?.label} ${e.weight} 次').join('、')}',
+            ? tr.noTagTogether
+            : tr.mostWith(tags.map((e) => '#${g.node(g.other(e, n.id))?.label} ${tr.timesCount(e.weight)}').join(tr.listSep)),
         style: const TextStyle(fontSize: 13),
       ),
     ]);
@@ -236,7 +244,7 @@ class _CrossAnalysis extends StatelessWidget {
 
   static String _rowLabel(Account a, bool inflow) {
     final l = inflow ? a.inLabel : a.outLabel;
-    return '${a.icon} ${l == a.name || l == '—' ? a.name : '${a.name}$l'}';
+    return '${a.icon} ${l == a.name || l == '—' ? a.name : joinWords(a.name, l)}';
   }
   final List<DateTime> dayList;
   final Map<String, List<LedgerEvent>> byDay;
@@ -270,14 +278,14 @@ class _CrossAnalysis extends StatelessWidget {
         ]);
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('運動日 vs 沒運動的日子', style: TextStyle(fontWeight: FontWeight.w600)),
+        Text(tr.exerciseVsNot, style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         Table(columnWidths: const {0: FlexColumnWidth(1.4)}, children: [
-          row(['每日平均', '運動日（${exDays.length}）', '沒運動（${noDays.length}）'], head: true),
+          row([tr.dailyAverage, tr.exerciseDays(exDays.length), tr.noExerciseDays(noDays.length)], head: true),
           for (final r in rows) row([_rowLabel(store.account(r.$1)!, r.$2), avg(exDays, r.$1, r.$2), avg(noDays, r.$1, r.$2)]),
         ]),
         const SizedBox(height: 6),
-        const MuteText('同一筆事件同時記了多種資源，才做得到這種跨帳戶比較。'),
+        MuteText(tr.crossAccountNote),
       ]),
     );
   }

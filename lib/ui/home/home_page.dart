@@ -13,6 +13,7 @@ import '../record/event_editor.dart';
 import '../settings/settings_page.dart';
 import '../shell.dart';
 import '../startup/startup_pages.dart';
+import '../../l10n/l10n.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -62,12 +63,12 @@ class _HomePageState extends State<HomePage> {
       lines: r.lines,
     );
     store.addEvent(e);
-    showToast(context, '已記「${e.title}」：${lineSummary(store, e.lines)}',
-        actionLabel: '復原', onAction: () => store.removeEvent(e.id));
+    showToast(context, tr.recordedToast(e.title, lineSummary(store, e.lines)),
+        actionLabel: tr.undo, onAction: () => store.removeEvent(e.id));
   }
 
   /// 一句話記帳卡片（記一筆請用底部的 ＋）。
-  static const _examples = ['牛肉麵150 #午餐', '咖啡 85 #可降低', '喝水500', '跑步 40分鐘', '薪水'];
+  static List<String> get _examples => tr.quickExamples.split('|');
 
   Widget _recordBlock(Palette p) => Container(
         // 漸層外框，讓卡片在首頁上一眼就看得到
@@ -88,9 +89,9 @@ class _HomePageState extends State<HomePage> {
                   child: Icon(Icons.bolt, color: p.onAccent, size: 18),
                 ),
                 const SizedBox(width: 8),
-                const Text('一句話記帳', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                Text(tr.quickTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 const SizedBox(width: 8),
-                const Expanded(child: MuteText('打一句話，自動拆成多筆', size: 12)),
+                Expanded(child: MuteText(tr.quickSubtitle, size: 12)),
               ]),
               const SizedBox(height: 10),
               Row(children: [
@@ -101,7 +102,7 @@ class _HomePageState extends State<HomePage> {
                     onSubmitted: (_) => _quick(),
                     style: const TextStyle(fontSize: 16),
                     decoration: InputDecoration(
-                      hintText: '例如：牛肉麵150 #午餐',
+                      hintText: tr.quickHint,
                       fillColor: p.soft,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                       prefixIcon: Icon(Icons.edit_note, color: p.accentDeep),
@@ -124,7 +125,7 @@ class _HomePageState extends State<HomePage> {
                       borderRadius: BorderRadius.circular(14),
                       onTap: _quick,
                       child: Tooltip(
-                        message: '記下來',
+                        message: tr.quickSend,
                         child: Icon(Icons.arrow_upward_rounded, color: p.onAccent, size: 26),
                       ),
                     ),
@@ -162,20 +163,19 @@ class _HomePageState extends State<HomePage> {
       );
 
   Widget _todayBlock(LedgerStore store, DateTime now) => Column(children: [
-        SectionHeader('今日流水',
+        SectionHeader(tr.todayRecords,
             trailing: GestureDetector(
               onTap: () => NavScope.read(context).go(1),
-              child: const MuteText('全部流水 ›'),
+              child: MuteText(tr.allRecords),
             )),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
           child: Builder(builder: (context) {
             final events = store.eventsOnDay(now);
             if (events.isEmpty) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 18),
-                child: MuteText('今天還沒記帳。\n點下方 ＋ 或在上方打「牛肉麵150」，\n會同時記到金錢、熱量和蛋白質。',
-                    size: 13, align: TextAlign.center),
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: MuteText(tr.todayEmpty, size: 13, align: TextAlign.center),
               );
             }
             return Column(children: [
@@ -220,17 +220,17 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(width: 8),
           const Text(appName, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
           const Spacer(),
-          MuteText('${now.month}月${now.day}日 週${weekdayZh[now.weekday - 1]}'),
+          MuteText(tr.monthDayWeekday(now.month, now.day, weekdayNames[now.weekday - 1])),
         ]),
         ...blocks,
         if (blocks.isEmpty)
-          const Padding(padding: EdgeInsets.all(32), child: Center(child: MuteText('所有區塊都已隱藏', size: 13))),
+          Padding(padding: const EdgeInsets.all(32), child: Center(child: MuteText(tr.allSectionsHidden, size: 13))),
         const SizedBox(height: 16),
         Center(
           child: TextButton.icon(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HomeLayoutPage())),
             icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
-            label: const Text('調整首頁區塊'),
+            label: Text(tr.editHomeSections),
           ),
         ),
       ],
@@ -258,24 +258,24 @@ class _Hero extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(gradient: p.heroGradient, borderRadius: BorderRadius.circular(22)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('本月支出（元）', style: TextStyle(fontSize: 13, color: p.mute)),
+        Text(tr.monthExpenseTitle(money.unit), style: TextStyle(fontSize: 13, color: p.mute)),
         const SizedBox(height: 2),
         Text(fmt(m.outflow), style: TextStyle(fontSize: 36, fontWeight: FontWeight.w500, color: p.accentDeep)),
         const SizedBox(height: 8),
         Row(children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('本月收入', style: small),
+            Text(tr.monthIncome, style: small),
             Text(fmt(m.inflow), style: mid),
           ]),
           const SizedBox(width: 28),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(budget > 0 ? '預算餘額' : '本月結餘', style: small),
+            Text(budget > 0 ? tr.budgetLeft : tr.monthBalance, style: small),
             Text(fmt(budget > 0 ? budget - m.outflow : m.net), style: mid),
           ]),
         ]),
         if (reducible > 0) ...[
           const SizedBox(height: 8),
-          Text('📉 其中「可降低」${fmt(reducible)} 元，是最容易省下來的部分',
+          Text(tr.reducibleHint(fmt(reducible), money.unit),
               style: TextStyle(fontSize: 12, color: p.mute)),
         ],
         if (budget > 0) ...[
@@ -294,9 +294,9 @@ class _Hero extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Row(children: [
-            Text('月預算 ${fmt(budget)}', style: small),
+            Text(tr.monthBudget(fmt(budget)), style: small),
             const Spacer(),
-            Text('已用 ${(used * 100).round()}%', style: small),
+            Text(tr.usedPercent((used * 100).round()), style: small),
           ]),
         ],
       ]),
@@ -318,7 +318,7 @@ class _Rings extends StatelessWidget {
     final k = store.sum('kcal', daySpan(now));
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SectionHeader('今日生活帳戶', trailing: MuteText('點圓環看明細')),
+      SectionHeader(tr.lifeAccountsToday, trailing: MuteText(tr.tapRingForDetail)),
       AppCard(
         child: Column(children: [
           SizedBox(
@@ -356,8 +356,8 @@ class _Rings extends StatelessWidget {
           if (kcal != null && kcal.base > 0) ...[
             const SizedBox(height: 6),
             MuteText(
-              '熱量淨額 ${k.net - kcal.base > 0 ? '+' : ''}${fmt(k.net - kcal.base)} kcal'
-              '（攝取 ${fmt(k.inflow)} − 運動 ${fmt(k.outflow)} − 基礎代謝 ${fmt(kcal.base)}）',
+              tr.kcalNetLine('${k.net - kcal.base > 0 ? '+' : ''}${fmt(k.net - kcal.base)}', fmt(k.inflow), fmt(k.outflow),
+                  fmt(kcal.base)),
               align: TextAlign.center,
             ),
           ],
@@ -377,13 +377,13 @@ class _PeriodRows extends StatelessWidget {
     final now = DateTime.now();
     final w = weekSpan(now);
     final rows = [
-      ('今天', daySpan(now), '${now.month}月${now.day}日', '${now.day}', p.accent),
-      ('本週', w, '${md(w.start)} - ${md(w.end.subtract(const Duration(days: 1)))}', '週', const Color(0xFFF5A524)),
-      ('本月', monthSpan(now), '${now.month}月', '${now.month}', const Color(0xFF3B9CF0)),
-      ('本年', yearSpan(now), '${now.year}年', '年', const Color(0xFF9B7CF0)),
+      (tr.today, daySpan(now), tr.monthDay(now.month, now.day), '${now.day}', p.accent),
+      (tr.thisWeek, w, '${md(w.start)} - ${md(w.end.subtract(const Duration(days: 1)))}', tr.weekShort, const Color(0xFFF5A524)),
+      (tr.thisMonth, monthSpan(now), tr.monthOnly(now.month), '${now.month}', const Color(0xFF3B9CF0)),
+      (tr.thisYear, yearSpan(now), tr.yearOnly(now.year), tr.yearShort, const Color(0xFF9B7CF0)),
     ];
     return Column(children: [
-      const SectionHeader('收支概覽'),
+      SectionHeader(tr.periodOverview),
       AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         child: Column(children: [
@@ -411,8 +411,8 @@ class _PeriodRows extends StatelessWidget {
                 Builder(builder: (_) {
                   final s = store.sum('money', r.$2);
                   return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text('收入 ${fmt(s.inflow)}', style: TextStyle(fontSize: 12, color: p.inflow)),
-                    Text('支出 ${fmt(s.outflow)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                    Text(tr.incomeAmount(fmt(s.inflow)), style: TextStyle(fontSize: 12, color: p.inflow)),
+                    Text(tr.expenseAmount(fmt(s.outflow)), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                   ]);
                 }),
               ]),
@@ -432,7 +432,7 @@ class _Metrics extends StatelessWidget {
     final metrics = store.settings.metrics;
     if (metrics.isEmpty) return const SizedBox.shrink();
     return Column(children: [
-      const SectionHeader('身體狀態', trailing: MuteText('快照，不累加')),
+      SectionHeader(tr.bodyStatus, trailing: MuteText(tr.snapshotNoSum)),
       AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: Column(children: [for (final m in metrics) _MetricRow(metric: m, key: ValueKey(m.id))]),
@@ -507,16 +507,16 @@ class _MetricRowState extends State<_MetricRow> {
             onPressed: () {
               final v = double.tryParse(ctl.text.trim());
               if (v == null) {
-                showToast(context, '請輸入數字');
+                showToast(context, tr.enterNumber);
                 return;
               }
               store.setSnapshot(m.id, v);
               ctl.clear();
               FocusScope.of(context).unfocus();
-              showToast(context, '已記錄${m.name} ${fmt(v)} ${m.unit}');
+              showToast(context, tr.metricRecorded(m.name, fmt(v), m.unit));
             },
             style: TextButton.styleFrom(backgroundColor: p.soft),
-            child: Text(today != null ? '更新' : '記錄'),
+            child: Text(today != null ? tr.update : tr.record),
           ),
         ],
       ]),

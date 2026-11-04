@@ -7,3 +7,5 @@
 5. PR 合併到 `develop`；發佈時由 `release/<版本>` 合併到 `main` 並打標籤
 
 純邏輯（`lib/logic/`）必須附單元測試；畫面變動請附截圖。
+
+介面文字不要直接寫在程式裡：在 `tool/l10n_strings.py` 新增一列（繁中、English、한국어、日本語四種都要填），執行 `python3 tool/gen_l10n.py`，程式裡用 `tr.key` 取用。

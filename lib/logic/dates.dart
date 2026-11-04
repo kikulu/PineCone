@@ -2,8 +2,10 @@
 library;
 
 import '../models/models.dart';
+import '../l10n/l10n.dart';
 
-const weekdayZh = ['一', '二', '三', '四', '五', '六', '日'];
+/// 星期名稱（週一起），依目前語言。
+List<String> get weekdayNames => tr.weekdaysMonFirst.split(',');
 
 String _p(int n) => n.toString().padLeft(2, '0');
 
@@ -61,11 +63,11 @@ bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month &
 String dayLabel(DateTime d, {DateTime? now}) {
   final n = now ?? DateTime.now();
   final prefix = sameDay(d, n)
-      ? '今天 '
+      ? '${tr.today} '
       : sameDay(d, n.subtract(const Duration(days: 1)))
-          ? '昨天 '
+          ? '${tr.yesterday} '
           : '';
-  return '$prefix${d.month}月${d.day}日 週${weekdayZh[d.weekday - 1]}';
+  return '$prefix${tr.monthDayWeekday(d.month, d.day, weekdayNames[d.weekday - 1])}';
 }
 
 String hm(DateTime d) => '${_p(d.hour)}:${_p(d.minute)}';

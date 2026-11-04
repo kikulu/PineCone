@@ -12,6 +12,7 @@ import '../common/photos.dart';
 import '../common/widgets.dart';
 import 'event_editor.dart';
 import 'keypad.dart';
+import '../../l10n/l10n.dart';
 
 /// 開啟「記一筆」。[day] 不是今天時為補記，時間預設為那天的現在時刻。
 Future<void> openRecordPage(BuildContext context, {String? tab, DateTime? day}) {
@@ -98,7 +99,7 @@ class _RecordPageState extends State<RecordPage> {
   }
 
   /// 分頁列：範本 + 各記錄分頁。
-  List<(String, String)> _tabItems() => [(_tplTab, '範本'), for (final t in _liveTabs()) (t.id, t.name)];
+  List<(String, String)> _tabItems() => [(_tplTab, tr.templates), for (final t in _liveTabs()) (t.id, t.name)];
 
   (Account?, int) _target() {
     if (tab.acc != null) return (store.account(tab.acc!), tab.dir);
@@ -205,13 +206,13 @@ class _RecordPageState extends State<RecordPage> {
 
   void _save({required bool again}) {
     if (isTpl) {
-      showToast(context, '請點選一個範本，或切換到支出、收入等分頁');
+      showToast(context, tr.pickTemplateOrTab);
       return;
     }
     final e = _build();
     if (e == null) {
       setState(() => field = 'main');
-      showToast(context, '請先輸入金額或數量');
+      showToast(context, tr.enterAmountFirst);
       return;
     }
     final s = store;
@@ -227,18 +228,18 @@ class _RecordPageState extends State<RecordPage> {
         photos.clear();
         need = null;
       });
-      showToast(context, '已記「${e.title}」：$summary', actionLabel: '復原', onAction: () => s.removeEvent(e.id));
+      showToast(context, tr.recordedToast(e.title, summary), actionLabel: tr.undo, onAction: () => s.removeEvent(e.id));
     } else {
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      showToastOn(messenger, '已記「${e.title}」：$summary', actionLabel: '復原', onAction: () => s.removeEvent(e.id));
+      showToastOn(messenger, tr.recordedToast(e.title, summary), actionLabel: tr.undo, onAction: () => s.removeEvent(e.id));
     }
   }
 
   void _saveTemplate() {
     final e = _build();
     if (e == null) {
-      showToast(context, '先輸入數量，再存成範本');
+      showToast(context, tr.enterAmountBeforeTemplate);
       return;
     }
     store.addTemplate(Template(
@@ -250,7 +251,7 @@ class _RecordPageState extends State<RecordPage> {
       need: e.need,
       lines: e.lines,
     ));
-    showToast(context, '已存成範本「${e.title}」');
+    showToast(context, tr.savedAsTemplate(e.title));
   }
 
   void _useTemplate(Template t) {
@@ -258,8 +259,8 @@ class _RecordPageState extends State<RecordPage> {
     final e = s.addFromTemplate(t, at: time);
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
-    showToastOn(messenger, '已記「${t.name}」：${lineSummary(s, e.lines)}',
-        actionLabel: '復原', onAction: () => s.removeEvent(e.id));
+    showToastOn(messenger, tr.recordedToast(t.name, lineSummary(s, e.lines)),
+        actionLabel: tr.undo, onAction: () => s.removeEvent(e.id));
   }
 
   Future<void> _pickTime() async {
@@ -293,7 +294,7 @@ class _RecordPageState extends State<RecordPage> {
     final owner = s.settings.tags.entries.where((e) => e.value.contains(t)).firstOrNull?.key ?? tab.id;
     final i = s.removeTag(owner, t);
     setState(() => selected.remove(t.name));
-    showToast(context, '已刪除標籤「${t.name}」（舊紀錄不受影響）', actionLabel: '復原', onAction: () {
+    showToast(context, tr.tagDeletedOldKept(t.name), actionLabel: tr.undo, onAction: () {
       s.restoreTag(owner, i, t);
       if (mounted) setState(() {});
     });
@@ -317,11 +318,11 @@ class _RecordPageState extends State<RecordPage> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('放棄這筆紀錄？'),
-        content: const Text('已輸入的金額、標籤、圖片與備註不會保存。'),
+        title: Text(tr.discardTitle),
+        content: Text(tr.discardBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('繼續編輯')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('放棄')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.keepEditing)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr.discard)),
         ],
       ),
     );
@@ -380,7 +381,7 @@ class _RecordPageState extends State<RecordPage> {
       backgroundColor: p.card,
       body: SafeArea(
         child: Column(children: [
-          _TopBar(onBack: _cancel, onSave: () => _save(again: false), title: '記一筆'),
+          _TopBar(onBack: _cancel, onSave: () => _save(again: false), title: tr.recordTitle),
           if (!oneHand) tabsBar,
           Expanded(child: body),
           if (oneHand) tabsBar,
@@ -436,7 +437,7 @@ class _RecordPageState extends State<RecordPage> {
                 ),
               ]),
             ),
-            _SquareButton(icon: Icons.list_alt, label: '多筆', onTap: _advanced),
+            _SquareButton(icon: Icons.list_alt, label: tr.multiLines, onTap: _advanced),
           ]),
         ),
       ),
@@ -451,14 +452,14 @@ class _RecordPageState extends State<RecordPage> {
           margin: const EdgeInsets.fromLTRB(20, 4, 20, 4),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(color: p.hero1, borderRadius: BorderRadius.circular(10)),
-          child: Text('📅 補記：${dayLabel(time)}', style: const TextStyle(fontSize: 13)),
+          child: Text(tr.backfillDay(dayLabel(time)), style: const TextStyle(fontSize: 13)),
         ),
       _FieldRow(
         icon: Icons.sell_outlined,
         iconColor: const Color(0xFFF0694F),
-        label: '標籤',
+        label: tr.tags,
         value: tagText,
-        placeholder: '選擇標籤（可多選）',
+        placeholder: tr.pickTags,
         active: field == 'tags',
         onTap: () => _focus(field == 'tags' ? null : 'tags'),
         onClear: selected.isEmpty ? null : () => setState(selected.clear),
@@ -467,9 +468,9 @@ class _RecordPageState extends State<RecordPage> {
         _FieldRow(
           icon: Icons.category_outlined,
           iconColor: const Color(0xFF9B7CF0),
-          label: '項目',
+          label: tr.item,
           value: acc == null ? null : '${acc.icon} ${acc.name}',
-          placeholder: '選擇記錄項目',
+          placeholder: tr.pickItem,
           active: field == 'acc',
           onTap: () => _focus(field == 'acc' ? null : 'acc'),
         ),
@@ -477,9 +478,9 @@ class _RecordPageState extends State<RecordPage> {
         _FieldRow(
           icon: Icons.flag_outlined,
           iconColor: const Color(0xFF16A37A),
-          label: '性質',
+          label: tr.need,
           value: need == null ? null : '${need!.icon} ${need!.label}',
-          placeholder: '必要／非必要／可降低',
+          placeholder: tr.needPlaceholder,
           active: field == 'need',
           onTap: () => _focus(field == 'need' ? null : 'need'),
           onClear: need == null ? null : () => setState(() => need = null),
@@ -487,7 +488,7 @@ class _RecordPageState extends State<RecordPage> {
       _FieldRow(
         icon: Icons.schedule,
         iconColor: const Color(0xFFF5A524),
-        label: '時間',
+        label: tr.time,
         value: '${dayLabel(time)} ${hm(time)}',
         active: false,
         onTap: _pickTime,
@@ -503,7 +504,7 @@ class _RecordPageState extends State<RecordPage> {
             value: v.isEmpty
                 ? null
                 : '${xs[i].dir > 0 ? '+' : '−'}${hasOperator(v) ? fmt(evalExpression(v)) : v.replaceAll('-', '−')} ${xa.unit}',
-            placeholder: '順便記${xa.name}',
+            placeholder: tr.alsoRecord(xa.name),
             active: field == 'x$i',
             onTap: () => _focus('x$i'),
             onClear: v.isEmpty ? null : () => setState(() => vals.remove('x$i')),
@@ -512,15 +513,15 @@ class _RecordPageState extends State<RecordPage> {
       _FieldRow(
         icon: Icons.photo_library_outlined,
         iconColor: const Color(0xFFF0694F),
-        label: '圖片',
-        value: photos.isEmpty ? null : '${photos.length} 張',
-        placeholder: PhotoStore.cameraSupported ? '拍照或從相簿選取' : '從檔案選取圖片',
+        label: tr.photos,
+        value: photos.isEmpty ? null : tr.photosCount(photos.length),
+        placeholder: PhotoStore.cameraSupported ? tr.photoPlaceholderCamera : tr.photoPlaceholderFile,
         active: false,
         onTap: () => _addPhotos(false),
         actions: [
           if (PhotoStore.cameraSupported)
-            IconButton(tooltip: '拍照', onPressed: () => _addPhotos(true), icon: Icon(Icons.photo_camera_outlined, color: p.accentDeep)),
-          IconButton(tooltip: '相簿', onPressed: () => _addPhotos(false), icon: Icon(Icons.add_photo_alternate_outlined, color: p.accentDeep)),
+            IconButton(tooltip: tr.takePhoto, onPressed: () => _addPhotos(true), icon: Icon(Icons.photo_camera_outlined, color: p.accentDeep)),
+          IconButton(tooltip: tr.gallery, onPressed: () => _addPhotos(false), icon: Icon(Icons.add_photo_alternate_outlined, color: p.accentDeep)),
         ],
       ),
       if (photos.isNotEmpty)
@@ -537,14 +538,14 @@ class _RecordPageState extends State<RecordPage> {
       _FieldRow(
         icon: Icons.bookmark_border,
         iconColor: const Color(0xFF3B9CF0),
-        label: '備註',
+        label: tr.note,
         active: noteFocus.hasFocus,
         input: TextField(
           controller: noteCtl,
           focusNode: noteFocus,
           style: const TextStyle(fontSize: 16),
-          decoration: const InputDecoration(
-            hintText: '品名、說明（也會當作標題）',
+          decoration: InputDecoration(
+            hintText: tr.noteHint,
             filled: false,
             border: InputBorder.none,
             isDense: true,
@@ -559,7 +560,7 @@ class _RecordPageState extends State<RecordPage> {
           child: TextButton.icon(
             onPressed: _saveTemplate,
             icon: const Icon(Icons.star_border, size: 18),
-            label: const Text('存成範本'),
+            label: Text(tr.saveAsTemplate),
           ),
         ),
       ),
@@ -581,7 +582,7 @@ class _RecordPageState extends State<RecordPage> {
     final s = LedgerScope.of(context);
     final templates = s.settings.templates;
     if (templates.isEmpty) {
-      return const Center(child: MuteText('還沒有範本。記一筆時按「存成範本」就會出現在這裡。', size: 13, align: TextAlign.center));
+      return Center(child: MuteText(tr.noTemplatesYet, size: 13, align: TextAlign.center));
     }
     final groups = <String, List<Template>>{};
     for (final t in templates) {
@@ -590,7 +591,7 @@ class _RecordPageState extends State<RecordPage> {
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-        child: MuteText(sameDay(time, DateTime.now()) ? '點一下直接記錄' : '點一下記到 ${dayLabel(time)}'),
+        child: MuteText(sameDay(time, DateTime.now()) ? tr.tapToRecord : tr.tapToRecordOn(dayLabel(time))),
       ),
       for (final rt in recordTabs)
         if (groups[rt.id] case final list?) ...[
@@ -630,10 +631,10 @@ class _RecordPageState extends State<RecordPage> {
           TextButton.icon(
             onPressed: () => _focus('main'),
             icon: const Icon(Icons.dialpad, size: 18),
-            label: const Text('數字鍵盤'),
+            label: Text(tr.numberPad),
           ),
           const Spacer(),
-          FilledButton(onPressed: () => _save(again: false), child: const Text('完成')),
+          FilledButton(onPressed: () => _save(again: false), child: Text(tr.done)),
           const SizedBox(width: 12),
         ]),
       );
@@ -643,26 +644,26 @@ class _RecordPageState extends State<RecordPage> {
     final Widget content;
     final List<Widget> tools = [];
     if (f == 'tags') {
-      title = '標籤';
+      title = tr.tags;
       tools.add(TextButton(
         onPressed: () => setState(() {
           manageTags = !manageTags;
           addingTag = false;
         }),
-        child: Text(manageTags ? '完成管理' : '管理'),
+        child: Text(manageTags ? tr.doneManaging : tr.manage),
       ));
       content = _tagPicker(p);
     } else if (f == 'acc') {
-      title = '記錄項目';
+      title = tr.recordItems;
       content = _accPicker(p);
     } else if (f == 'need') {
-      title = '性質';
+      title = tr.need;
       content = _needPicker(p);
     } else {
       final (acc, _) = _target();
       final xs = _extras(acc?.id);
       final i = f.startsWith('x') ? int.tryParse(f.substring(1)) : null;
-      title = i != null && i < xs.length ? '輸入：${xs[i].label}（${store.account(xs[i].acc)?.unit ?? ''}）' : '輸入：金額';
+      title = i != null && i < xs.length ? tr.inputOf(xs[i].label, store.account(xs[i].acc)?.unit ?? '') : tr.inputAmount;
       content = Keypad(onKey: _onKey, oneHand: prefs.oneHand, leftHand: prefs.leftHanded);
     }
 
@@ -677,7 +678,7 @@ class _RecordPageState extends State<RecordPage> {
             const Spacer(),
             ...tools,
             IconButton(
-              tooltip: '收起',
+              tooltip: tr.collapse,
               onPressed: () => _focus(null),
               icon: Icon(Icons.keyboard_arrow_down, color: p.ink),
             ),
@@ -689,7 +690,7 @@ class _RecordPageState extends State<RecordPage> {
   }
 
   Widget _tagPicker(Palette p) {
-    final groups = <(String, String)>[('recent', '最近使用'), ('tab', tab.name), ('all', '全部')];
+    final groups = <(String, String)>[('recent', tr.recentlyUsed), ('tab', tab.name), ('all', tr.all)];
     final List<TagDef> tags = switch (tagGroup) {
       'recent' => _recentTags(),
       'all' => _allTags(),
@@ -724,7 +725,7 @@ class _RecordPageState extends State<RecordPage> {
             if (tags.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(20),
-                child: MuteText(tagGroup == 'recent' ? '這個分頁還沒用過標籤' : '沒有標籤', size: 13),
+                child: MuteText(tagGroup == 'recent' ? tr.noTagsInTab : tr.noTags, size: 13),
               ),
             for (final t in tags)
               InkWell(
@@ -758,12 +759,12 @@ class _RecordPageState extends State<RecordPage> {
                             controller: tagCtl,
                             autofocus: true,
                             maxLength: 20,
-                            decoration: const InputDecoration(hintText: '如「🍣 壽司」', counterText: ''),
+                            decoration: InputDecoration(hintText: tr.newTagHint, counterText: ''),
                             onSubmitted: (_) => _addTag(),
                           ),
                         ),
                         const SizedBox(width: 6),
-                        FilledButton(onPressed: _addTag, child: const Text('加入')),
+                        FilledButton(onPressed: _addTag, child: Text(tr.addShort)),
                       ]),
                     )
                   : InkWell(
@@ -772,7 +773,7 @@ class _RecordPageState extends State<RecordPage> {
                         height: 50,
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         alignment: Alignment.centerLeft,
-                        child: Text('＋ 新增標籤', style: TextStyle(fontSize: 15, color: p.accentDeep)),
+                        child: Text(tr.newTag, style: TextStyle(fontSize: 15, color: p.accentDeep)),
                       ),
                     ),
           ]),
@@ -782,10 +783,10 @@ class _RecordPageState extends State<RecordPage> {
   }
 
   Widget _needPicker(Palette p) {
-    const hints = {
-      Need.essential: '生活必需，例如房租、三餐、交通',
-      Need.optional: '可有可無，例如娛樂、零食、衝動購物',
-      Need.reducible: '必要但可以花少一點，例如外食改自煮',
+    final hints = {
+      Need.essential: tr.needEssentialDesc,
+      Need.optional: tr.needOptionalDesc,
+      Need.reducible: tr.needReducibleDesc,
     };
     return SizedBox(
       height: 200,
@@ -864,7 +865,7 @@ class _TopBar extends StatelessWidget {
       child: Row(children: [
         const SizedBox(width: 4),
         IconButton(
-          tooltip: '取消',
+          tooltip: tr.cancel,
           onPressed: onBack,
           icon: Icon(Icons.arrow_back_ios_new, size: 20, color: p.ink),
         ),
@@ -874,7 +875,7 @@ class _TopBar extends StatelessWidget {
         ),
         TextButton(
           onPressed: onSave,
-          child: Text('✓ 保存', style: TextStyle(fontSize: 16, color: p.accentDeep, fontWeight: FontWeight.w600)),
+          child: Text(tr.saveCheck, style: TextStyle(fontSize: 16, color: p.accentDeep, fontWeight: FontWeight.w600)),
         ),
         const SizedBox(width: 8),
       ]),

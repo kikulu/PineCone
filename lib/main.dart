@@ -7,6 +7,7 @@ import 'data/photo_store.dart';
 import 'legal.dart';
 import 'state/ledger_store.dart';
 import 'state/ui_prefs.dart';
+import 'l10n/l10n.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,10 +18,12 @@ void main() {
   final store = LedgerStore(LocalLedgerRepository());
   final prefs = UiPrefs();
 
+  // 先用裝置語言；讀到使用者設定後再換。預設資料（帳戶、標籤）依語言建立，所以先讀設定再讀資料。
+  L10n.current = AppLanguage.system.strings;
+
   // 載入頁至少顯示 0.8 秒，避免一閃而過
   final loading = Future.wait([
-    store.load(),
-    prefs.load(),
+    prefs.load().then((_) => store.load()),
     PhotoStore.init(),
     Future<void>.delayed(const Duration(milliseconds: 800)),
   ]).then((_) async {

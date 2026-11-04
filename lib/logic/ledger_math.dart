@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 
 /// 某帳戶在一組事件中的流入、流出。
@@ -45,17 +46,17 @@ class GoalProgress {
   String hint(String Function(double) fmt) {
     if (!goal.hasTarget) return '';
     if (goal.kind == GoalKind.max) {
-      return over ? '超出 ${fmt(value - goal.value)}' : '剩 ${fmt(goal.value - value)}';
+      return over ? tr.goalOver(fmt(value - goal.value)) : tr.goalLeft(fmt(goal.value - value));
     }
-    return done ? '已達標 ✓' : '還差 ${fmt(goal.value - value)}';
+    return done ? tr.goalDone : tr.goalShort(fmt(goal.value - value));
   }
 }
 
 /// 標籤統計（一筆有多個標籤時分別計入）。
-Map<String, double> moneyOutByTag(Iterable<LedgerEvent> events, {String untagged = '未加標籤'}) {
+Map<String, double> moneyOutByTag(Iterable<LedgerEvent> events, {String? untagged}) {
   final out = <String, double>{};
   for (final e in events) {
-    final tags = e.effectiveTags.isEmpty ? [untagged] : e.effectiveTags;
+    final tags = e.effectiveTags.isEmpty ? [untagged ?? tr.untagged] : e.effectiveTags;
     for (final l in e.lines) {
       if (l.acc != 'money' || l.dir > 0) continue;
       for (final t in tags) {

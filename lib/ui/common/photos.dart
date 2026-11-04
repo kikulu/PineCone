@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/photo_store.dart';
 import '../../theme/app_theme.dart';
 import 'widgets.dart';
+import '../../l10n/l10n.dart';
 
 /// 單張縮圖；檔案不存在（例如從其他裝置匯入的紀錄）時顯示佔位圖示。
 class PhotoThumb extends StatelessWidget {
@@ -86,13 +87,13 @@ class PhotoStrip extends StatelessWidget {
 /// 拍照／相簿按鈕；回傳新增的檔名。
 Future<List<String>> pickPhotos(BuildContext context, {required bool camera}) async {
   if (!PhotoStore.ready) {
-    showToast(context, '這個裝置目前無法使用圖片功能');
+    showToast(context, tr.photosUnavailable);
     return [];
   }
   try {
     return await PhotoStore.pick(camera: camera);
   } catch (e) {
-    if (context.mounted) showToast(context, camera ? '無法開啟相機，請確認權限' : '無法開啟相簿，請確認權限');
+    if (context.mounted) showToast(context, camera ? tr.cameraDenied : tr.galleryDenied);
     return [];
   }
 }

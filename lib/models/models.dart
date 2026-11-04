@@ -13,14 +13,23 @@ enum Need {
   optional('optional', '非必要', '🎈'),
   reducible('reducible', '可降低', '📉');
 
-  const Need(this.id, this.label, this.icon);
+  const Need(this.id, this.zh, this.icon);
   final String id;
-  final String label;
+
+  /// 繁中名稱：CSV 匯出入使用，保持固定不翻譯。
+  final String zh;
   final String icon;
+
+  /// 介面顯示名稱（依目前語言）。
+  String get label => switch (this) {
+        Need.essential => tr.needEssential,
+        Need.optional => tr.needOptional,
+        Need.reducible => tr.needReducible,
+      };
 
   static Need? fromId(Object? v) {
     for (final n in Need.values) {
-      if (n.id == v || n.label == v) return n;
+      if (n.id == v || n.zh == v || (v is String && v.toLowerCase() == n.id) || n.label == v) return n;
     }
     return null;
   }
@@ -127,7 +136,7 @@ class Account {
   String measureLabel() => switch (goal.measure) {
         Measure.inflow => inLabel,
         Measure.outflow => outLabel,
-        Measure.net => '淨額',
+        Measure.net => tr.net,
       };
 }
 
@@ -183,7 +192,7 @@ class LedgerEvent {
   factory LedgerEvent.fromJson(Map<String, dynamic> j) => LedgerEvent(
         id: _s(j['id']),
         time: DateTime.fromMillisecondsSinceEpoch(_d(j['t']).round()),
-        title: _s(j['title'], '未命名'),
+        title: _s(j['title'], tr.untitled),
         icon: j['icon'] as String?,
         tab: j['tab'] as String?,
         tags: (j['tags'] as List?)?.map((e) => '$e').toList(),
@@ -422,4 +431,5 @@ class LedgerData {
         'settings': settings.toJson(),
         'months': months.map((k, v) => MapEntry(k, v.toJson())),
       };
-}
+}import '../l10n/l10n.dart';
+

@@ -10,6 +10,7 @@ import '../common/photos.dart';
 import '../common/widgets.dart';
 import '../record/event_editor.dart';
 import '../shell.dart';
+import '../../l10n/l10n.dart';
 
 enum FlowMode { list, timeline, calendar }
 
@@ -78,7 +79,7 @@ class _FlowPageState extends State<FlowPage> {
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Text('流水', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+          Text(tr.flowTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
           const Spacer(),
           SizedBox(width: 210, child: _Segmented(value: mode, onChanged: (v) => setState(() => mode = v))),
         ]),
@@ -88,7 +89,7 @@ class _FlowPageState extends State<FlowPage> {
         SizedBox(
           height: 34,
           child: ListView(scrollDirection: Axis.horizontal, children: [
-            _Chip(label: '全部', on: filterAcc == null, onTap: () => setState(() => filterAcc = null)),
+            _Chip(label: tr.all, on: filterAcc == null, onTap: () => setState(() => filterAcc = null)),
             for (final a in store.accounts)
               _Chip(label: '${a.icon} ${a.name}', on: filterAcc == a.id, onTap: () => setState(() => filterAcc = a.id)),
           ]),
@@ -121,7 +122,7 @@ class _FlowPageState extends State<FlowPage> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Text(
                 '${[if (filterNeed != null) filterNeed!.label, if (filterTag != null) '#$filterTag'].join(' ')}'
-                '　本月 ${events.length} 筆 · 支出 ${fmt(sumAccount('money', events).outflow)} 元',
+                '　${tr.flowMonthSummary(events.length, '${fmt(sumAccount('money', events).outflow)} ${store.account('money')?.unit ?? ''}')}',
                 style: const TextStyle(fontSize: 14),
               ),
             ),
@@ -135,7 +136,7 @@ class _FlowPageState extends State<FlowPage> {
     if (mode == FlowMode.calendar) {
       body = _calendar(context, events);
     } else if (events.isEmpty) {
-      body = const Center(child: MuteText('這個月沒有符合的紀錄', size: 13));
+      body = Center(child: MuteText(tr.noMatchThisMonth, size: 13));
     } else if (mode == FlowMode.timeline) {
       body = _timeline(context, events);
     } else {
@@ -162,7 +163,7 @@ class _FlowPageState extends State<FlowPage> {
             shape: const StadiumBorder(),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(onPressed: () => _shiftMonth(-1), icon: Icon(Icons.chevron_left, color: p.accentDeep)),
-              Text('${month.year}年${month.month}月', style: const TextStyle(fontSize: 13)),
+              Text(tr.yearMonth(month.year, month.month), style: const TextStyle(fontSize: 13)),
               IconButton(onPressed: () => _shiftMonth(1), icon: Icon(Icons.chevron_right, color: p.accentDeep)),
             ]),
           ),
@@ -189,7 +190,7 @@ class _FlowPageState extends State<FlowPage> {
         child: Row(children: [
           MuteText(dayLabel(list.first.time)),
           const Spacer(),
-          MuteText('${m.inflow > 0 ? '收 ${fmt(m.inflow)}　' : ''}${m.outflow > 0 ? '支 ${fmt(m.outflow)}' : ''}'),
+          MuteText('${m.inflow > 0 ? '${tr.inShort(fmt(m.inflow))}　' : ''}${m.outflow > 0 ? tr.outShort(fmt(m.outflow)) : ''}'),
         ]),
       ),
       AppCard(
@@ -216,12 +217,12 @@ class _FlowPageState extends State<FlowPage> {
         ]);
 
     final children = <Widget>[
-      const Padding(
-        padding: EdgeInsets.fromLTRB(6, 2, 6, 6),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
         child: Row(children: [
-          MuteText('← 收入・流入', size: 11),
-          Spacer(),
-          MuteText('支出・流出 →', size: 11),
+          MuteText(tr.timelineLeft, size: 11),
+          const Spacer(),
+          MuteText(tr.timelineRight, size: 11),
         ]),
       ),
     ];
@@ -239,7 +240,7 @@ class _FlowPageState extends State<FlowPage> {
           ),
           child: Text(
             '${dayLabel(list.first.time)}'
-            '${m.outflow > 0 ? '　支 ${fmt(m.outflow)}' : ''}${m.inflow > 0 ? '　收 ${fmt(m.inflow)}' : ''}',
+            '${m.outflow > 0 ? '　${tr.outShort(fmt(m.outflow))}' : ''}${m.inflow > 0 ? '　${tr.inShort(fmt(m.inflow))}' : ''}',
             style: TextStyle(fontSize: 12, color: p.accentDeep, fontWeight: FontWeight.w500),
           ),
         ),
@@ -301,7 +302,7 @@ class _FlowPageState extends State<FlowPage> {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           child: Column(children: [
             Row(children: [
-              for (final w in const ['日', '一', '二', '三', '四', '五', '六'])
+              for (final w in tr.weekdaysSunFirstShort.split(','))
                 Expanded(child: Center(child: MuteText(w, size: 11))),
             ]),
             const SizedBox(height: 2),
@@ -359,13 +360,13 @@ class _FlowPageState extends State<FlowPage> {
         child: Row(children: [
           MuteText(dayLabel(selectedDay)),
           const Spacer(),
-          MuteText('${dayEvents.length} 筆${dayMoney.outflow > 0 ? '・支 ${fmt(dayMoney.outflow)}' : ''}'
-              '${dayMoney.inflow > 0 ? '・收 ${fmt(dayMoney.inflow)}' : ''}'),
+          MuteText('${tr.recordsCount(dayEvents.length)}${dayMoney.outflow > 0 ? '・${tr.outShort(fmt(dayMoney.outflow))}' : ''}'
+              '${dayMoney.inflow > 0 ? '・${tr.inShort(fmt(dayMoney.inflow))}' : ''}'),
         ]),
       ),
       Expanded(
         child: dayEvents.isEmpty
-            ? const Center(child: MuteText('這天沒有紀錄', size: 13))
+            ? Center(child: MuteText(tr.noRecordsThisDay, size: 13))
             : ListView(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 90),
                 children: [
@@ -414,13 +415,13 @@ class _MonthHero extends StatelessWidget {
           arrow(Icons.chevron_left, -1),
           Expanded(
             child: Center(
-              child: Text('${month.year}年${month.month}月', style: const TextStyle(fontWeight: FontWeight.w600)),
+              child: Text(tr.yearMonth(month.year, month.month), style: const TextStyle(fontWeight: FontWeight.w600)),
             ),
           ),
           arrow(Icons.chevron_right, 1),
         ]),
         const SizedBox(height: 8),
-        Row(children: [cell('收入', sum.inflow), cell('支出', sum.outflow), cell('結餘', sum.net)]),
+        Row(children: [cell(tr.income, sum.inflow), cell(tr.expense, sum.outflow), cell(tr.balance, sum.net)]),
       ]),
     );
   }
@@ -452,7 +453,7 @@ class _Segmented extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(12)),
-      child: Row(children: [b(FlowMode.list, '列表'), b(FlowMode.timeline, '河道'), b(FlowMode.calendar, '日曆')]),
+      child: Row(children: [b(FlowMode.list, tr.modeList), b(FlowMode.timeline, tr.modeTimeline), b(FlowMode.calendar, tr.modeCalendar)]),
     );
   }
 }
@@ -501,7 +502,7 @@ class _AccSummary extends StatelessWidget {
       padding: const EdgeInsets.only(top: 10),
       child: AppCard(
         child: Table(columnWidths: const {0: FlexColumnWidth(2)}, children: [
-          row(['${acc.icon} ${acc.name}（本月${tag == null ? '' : ' #$tag'}）', acc.inLabel, acc.outLabel, '淨額'], head: true),
+          row([tr.accountThisMonth('${acc.icon} ${acc.name}', tag == null ? '' : ' #$tag'), acc.inLabel, acc.outLabel, tr.net], head: true),
           row([acc.unit, fmt(sum.inflow), fmt(sum.outflow), fmt(sum.net)]),
         ]),
       ),
