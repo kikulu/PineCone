@@ -284,6 +284,38 @@ class _RecordPageState extends State<RecordPage> {
     });
   }
 
+  /// 是否已經輸入內容（取消時要確認）。
+  bool get _dirty =>
+      vals.values.any((v) => v.isNotEmpty) || selected.isNotEmpty || noteCtl.text.trim().isNotEmpty;
+
+  /// 取消：沒有輸入直接關閉；有輸入先確認要不要放棄。
+  Future<void> _cancel() async {
+    final nav = Navigator.of(context);
+    if (!_dirty) {
+      nav.pop();
+      return;
+    }
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('放棄這筆紀錄？'),
+        content: const Text('已輸入的金額、標籤與備註不會保存。'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('繼續編輯')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('放棄')),
+        ],
+      ),
+    );
+    if (discard == true && mounted) {
+      vals
+        ..clear()
+        ..['main'] = '';
+      selected.clear();
+      noteCtl.clear();
+      nav.pop();
+    }
+  }
+
   void _advanced() {
     final (acc, dir) = _target();
     final v = evalExpression(vals['main'] ?? '');
@@ -318,17 +350,23 @@ class _RecordPageState extends State<RecordPage> {
       child: isTpl ? _templateList(p) : _form(p, oneHand),
     );
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _cancel();
+      },
+      child: Scaffold(
       backgroundColor: p.card,
       body: SafeArea(
         child: Column(children: [
-          _TopBar(onBack: () => Navigator.of(context).pop(), onSave: () => _save(again: false), title: '記一筆'),
+          _TopBar(onBack: _cancel, onSave: () => _save(again: false), title: '記一筆'),
           if (!oneHand) tabsBar,
           Expanded(child: body),
           if (oneHand) tabsBar,
           if (!isTpl) _panel(p, prefs),
         ]),
       ),
+    ),
     );
   }
 
@@ -711,6 +749,11 @@ class _RecordPageState extends State<RecordPage> {
   }
 }
 
+/// 頂列：返回、標題、保存。
+///
+/// 之前用 Stack 置中標題，Stack 的大小只等於標題文字寬，
+/// 左右兩側的按鈕落在 Stack 範圍外，畫面被裁掉也點不到（無法取消、保存）。
+/// 改成 Row，三個部分都在可點擊範圍內。
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.onBack, required this.onSave, required this.title});
   final VoidCallback onBack, onSave;
@@ -721,19 +764,23 @@ class _TopBar extends StatelessWidget {
     final p = Palette.of(context);
     return SizedBox(
       height: 52,
-      child: Stack(alignment: Alignment.center, children: [
-        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
-        Positioned(
-          left: 4,
-          child: IconButton(onPressed: onBack, icon: Icon(Icons.arrow_back_ios_new, size: 20, color: p.ink)),
+      width: double.infinity,
+      child: Row(children: [
+        const SizedBox(width: 4),
+        IconButton(
+          tooltip: '取消',
+          onPressed: onBack,
+          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: p.ink),
         ),
-        Positioned(
-          right: 8,
-          child: TextButton(
-            onPressed: onSave,
-            child: Text('✓ 保存', style: TextStyle(fontSize: 16, color: p.accentDeep, fontWeight: FontWeight.w600)),
-          ),
+        Expanded(
+          child: Text(title,
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
         ),
+        TextButton(
+          onPressed: onSave,
+          child: Text('✓ 保存', style: TextStyle(fontSize: 16, color: p.accentDeep, fontWeight: FontWeight.w600)),
+        ),
+        const SizedBox(width: 8),
       ]),
     );
   }

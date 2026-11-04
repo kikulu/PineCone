@@ -46,4 +46,35 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
   });
+
+  testWidgets('記一筆：沒輸入時直接取消；有輸入時確認後放棄，不會存檔', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final store = LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero);
+    await tester.pumpWidget(LifeLedgerApp(store: store, prefs: UiPrefs()));
+    await tester.pumpAndSettle();
+
+    // 沒輸入：直接關閉
+    await tester.tap(find.text('記一筆').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('取消'));
+    await tester.pumpAndSettle();
+    expect(find.text('✓ 保存'), findsNothing);
+
+    // 有輸入：先確認
+    await tester.tap(find.text('記一筆').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5').last);
+    await tester.pump();
+    await tester.tap(find.byTooltip('取消'));
+    await tester.pumpAndSettle();
+    expect(find.text('放棄這筆紀錄？'), findsOneWidget);
+    await tester.tap(find.text('放棄'));
+    await tester.pumpAndSettle();
+    expect(find.text('✓ 保存'), findsNothing);
+    expect(store.eventsOnDay(DateTime.now()), isEmpty);
+  });
 }
