@@ -9,7 +9,6 @@ import '../../state/ui_prefs.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../record/event_editor.dart';
-import '../record/record_page.dart';
 import '../settings/settings_page.dart';
 import '../shell.dart';
 
@@ -65,9 +64,8 @@ class _HomePageState extends State<HomePage> {
         actionLabel: '復原', onAction: () => store.removeEvent(e.id));
   }
 
+  /// 一句話記帳（記一筆請用底部的 ＋）。
   Widget _recordBlock(Palette p) => Column(children: [
-        GradientButton(label: '記一筆', icon: Icons.add, onTap: () => openRecordPage(context)),
-        const SizedBox(height: 10),
         Row(children: [
           Expanded(
             child: TextField(
@@ -103,7 +101,7 @@ class _HomePageState extends State<HomePage> {
             if (events.isEmpty) {
               return const Padding(
                 padding: EdgeInsets.symmetric(vertical: 18),
-                child: MuteText('今天還沒記帳。\n點「記一筆」或打「牛肉麵150」，\n會同時記到金錢、熱量和蛋白質。',
+                child: MuteText('今天還沒記帳。\n點下方 ＋ 或在上方打「牛肉麵150」，\n會同時記到金錢、熱量和蛋白質。',
                     size: 13, align: TextAlign.center),
               );
             }

@@ -21,7 +21,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('生活總帳'), findsOneWidget);
-    await tester.tap(find.text('記一筆').first);
+    await tester.tap(find.byIcon(Icons.add)); // 底部的 ＋
     await tester.pumpAndSettle();
 
     // 預設在輸入金額
@@ -59,14 +59,14 @@ void main() {
     await tester.pumpAndSettle();
 
     // 沒輸入：直接關閉
-    await tester.tap(find.text('記一筆').first);
+    await tester.tap(find.byIcon(Icons.add)); // 底部的 ＋
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('取消'));
     await tester.pumpAndSettle();
     expect(find.text('✓ 保存'), findsNothing);
 
     // 有輸入：先確認
-    await tester.tap(find.text('記一筆').first);
+    await tester.tap(find.byIcon(Icons.add)); // 底部的 ＋
     await tester.pumpAndSettle();
     await tester.tap(find.text('5').last);
     await tester.pump();

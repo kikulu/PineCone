@@ -13,7 +13,7 @@ class HomeSection {
 
 const homeSections = <HomeSection>[
   HomeSection('hero', '本月收支', '本月支出、收入、預算餘額'),
-  HomeSection('record', '記一筆', '記一筆按鈕與一句話記帳'),
+  HomeSection('record', '一句話記帳', '輸入「牛肉麵150 #午餐」快速記一筆'),
   HomeSection('rings', '今日生活帳戶', '熱量、喝水、運動等進度圓環'),
   HomeSection('period', '收支概覽', '今天／本週／本月／本年'),
   HomeSection('metrics', '身體狀態', '體重、心情等快照'),
