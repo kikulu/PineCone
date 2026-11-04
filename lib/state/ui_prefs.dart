@@ -72,8 +72,8 @@ class UiPrefs extends ChangeNotifier {
   /// 首頁實際顯示的區塊（依順序、排除隱藏）。
   List<String> get visibleHome => [for (final id in homeOrder) if (!homeHidden.contains(id)) id];
 
+  /// [newIndex] 為移除舊位置後的目標位置（ReorderableListView.onReorderItem 的規格）。
   void reorderHome(int oldIndex, int newIndex) {
-    if (newIndex > oldIndex) newIndex -= 1;
     final id = homeOrder.removeAt(oldIndex);
     homeOrder.insert(newIndex, id);
     _saveHome();

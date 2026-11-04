@@ -22,7 +22,7 @@
 
 ## 快速開始
 
-需要 Flutter 3.35 以上（Dart 3.9 以上）。專案路徑請只用英文與數字，Windows 上中文路徑會讓分析工具與建置失敗。
+需要 Flutter 3.41 以上。專案路徑請只用英文與數字，Windows 上中文路徑會讓分析工具與建置失敗。
 
 ```bash
 git clone <此 repo> life_ledger

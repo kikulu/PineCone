@@ -228,7 +228,7 @@ class HomeLayoutPage extends StatelessWidget {
           child: ReorderableListView(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
             buildDefaultDragHandles: false,
-            onReorder: prefs.reorderHome,
+            onReorderItem: prefs.reorderHome,
             children: [
               for (final (i, id) in prefs.homeOrder.indexed)
                 Padding(
