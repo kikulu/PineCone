@@ -1,6 +1,8 @@
 /// PineCone 的資料模型。JSON 格式與網頁原型相同，見 docs/02-資料模型.md。
 library;
 
+import '../l10n/l10n.dart';
+
 enum Measure { inflow, outflow, net }
 
 enum GoalKind { max, min }
@@ -431,5 +433,5 @@ class LedgerData {
         'settings': settings.toJson(),
         'months': months.map((k, v) => MapEntry(k, v.toJson())),
       };
-}import '../l10n/l10n.dart';
+}
 

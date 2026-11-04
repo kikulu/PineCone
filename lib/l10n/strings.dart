@@ -1436,7 +1436,7 @@ class SEn extends S {
   @override
   String yearMonth(int y, int m) => '${monthsShort.split(",")[m - 1]} $y';
   @override
-  String monthOnly(int m) => '${monthsShort.split(",")[m - 1]}';
+  String monthOnly(int m) => monthsShort.split(",")[m - 1];
   @override
   String yearOnly(int y) => '$y';
   @override

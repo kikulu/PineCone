@@ -24,6 +24,10 @@ LANGS = [
 
 
 def dart_str(s: str) -> str:
+    # 整段只有一個 ${運算式} 時直接回傳運算式，避免 unnecessary_string_interpolations
+    whole = re.fullmatch(r'\$\{([^{}]+)\}', s)
+    if whole:
+        return whole.group(1)
     s = s.replace('\\', '\\\\').replace("'", "\\'").replace('\n', '\\n')
     # 不是參數的 $（例如貨幣符號）要跳脫
     s = re.sub(r'\$(?![A-Za-z_{])', r'\\$', s)
