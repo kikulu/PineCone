@@ -1,0 +1,52 @@
+# 推送 v* 標籤時：建置已簽署的 Android App Bundle，附加到 GitHub Release
+# 需要的 Secrets（Settings › Secrets and variables › Actions）：
+#   ANDROID_KEYSTORE_BASE64   上傳金鑰 .jks 的 base64
+#   ANDROID_KEYSTORE_PASSWORD 金鑰庫密碼
+#   ANDROID_KEY_ALIAS         金鑰別名（例如 upload）
+#   ANDROID_KEY_PASSWORD      金鑰密碼
+name: Release Android
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+
+      - name: 還原簽署金鑰
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
+          cat > android/key.properties <<PROPS
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storeFile=upload-keystore.jks
+          PROPS
+
+      - run: flutter pub get
+      - run: flutter test
+      - name: 建置 App Bundle
+        run: flutter build appbundle --release
+
+      - name: 建立 GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/app/outputs/bundle/release/app-release.aab
+          generate_release_notes: true

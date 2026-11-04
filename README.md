@@ -65,6 +65,10 @@ docs/                    產品、資料模型、架構、UI 規格、開發指�
 - [04 UI 規格](docs/04-UI規格.md)
 - [05 開發指南（含 Git 流程）](docs/05-開發指南.md)
 - [06 路線圖](docs/06-路線圖.md)
+- [07 GitHub 發佈](docs/07-GitHub發佈.md)
+- [08 Google Play 上架](docs/08-GooglePlay上架.md)（附 [商店文案](docs/store-listing-zh-TW.md)、[隱私權政策](docs/privacy-policy.md)）
+- [09 各階段建置提示詞](docs/09-建置提示詞.md)
+- [參與開發](CONTRIBUTING.md)
 - [CHANGELOG](CHANGELOG.md)
 
 ## 與網頁原型的關係

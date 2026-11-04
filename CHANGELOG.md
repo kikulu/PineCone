@@ -5,6 +5,8 @@
 ## [Unreleased]
 
 ### 新增
+- GitHub Actions（CI、Android 發佈）、Issue／PR 範本、CONTRIBUTING
+- Google Play 上架文件、商店文案、隱私權政策草稿、各階段建置提示詞
 - 首頁區塊可配置：拖曳排序、開關顯示、還原預設
 - 報表：本月依標籤圓餅圖（支出／熱量攝取／運動時間）
 - 報表：生活關聯圖（知識圖譜概念），點節點看標籤與帳戶的關聯
@@ -16,6 +18,7 @@
 - 標籤改由下方兩欄選擇器挑選（最近使用／本分頁／全部），可新增與管理
 
 ### 修正
+- 記一筆的返回與保存按鈕點不到；有輸入時取消會先確認
 - TagDef.parse 改用字元判斷，DropdownButtonFormField 改用 initialValue
 - 最低版本 Flutter 3.35 / Dart 3.9；文件註明 Windows 路徑不可含中文
 
