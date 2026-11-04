@@ -17,7 +17,7 @@ String encodeCsv(List<List<Object?>> rows, {bool bom = true}) {
 
 /// 解析 CSV。自動去除 BOM，自動判斷分隔符號（逗號、Tab、分號），略過完全空白的列。
 List<List<String>> decodeCsv(String text) {
-  var src = text.startsWith('﻿') ? text.substring(1) : text;
+  final src = text.startsWith('﻿') ? text.substring(1) : text;
   if (src.isEmpty) return [];
   final firstLine = src.split(RegExp(r'\r?\n')).first;
   final delim = _guessDelimiter(firstLine);

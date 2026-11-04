@@ -216,9 +216,9 @@ class _FlowPageState extends State<FlowPage> {
         ]);
 
     final children = <Widget>[
-      Padding(
-        padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
-        child: const Row(children: [
+      const Padding(
+        padding: EdgeInsets.fromLTRB(6, 2, 6, 6),
+        child: Row(children: [
           MuteText('← 收入・流入', size: 11),
           Spacer(),
           MuteText('支出・流出 →', size: 11),

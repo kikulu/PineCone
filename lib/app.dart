@@ -3,7 +3,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'state/ledger_store.dart';
 import 'state/ui_prefs.dart';
-import 'theme/app_theme.dart';
 import 'legal.dart';
 import 'ui/shell.dart';
 import 'ui/startup/startup_pages.dart';
