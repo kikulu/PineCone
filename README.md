@@ -1,4 +1,4 @@
-# 生活總帳 Life Ledger
+# PineCone Life Ledger
 
 把記帳、飲食、運動、喝水、睡眠等生活紀錄放進**同一本帳**的 Flutter App。
 
@@ -25,11 +25,11 @@
 需要 Flutter 3.41 以上。專案路徑請只用英文與數字，Windows 上中文路徑會讓分析工具與建置失敗。
 
 ```bash
-git clone <此 repo> life_ledger
-cd life_ledger
+git clone <此 repo> pinecone
+cd pinecone
 
 # 第一次：產生 Android / iOS 平台資料夾（repo 只收錄跨平台程式碼）
-flutter create . --org com.lifeledger --project-name life_ledger --platforms android,ios
+flutter create . --org com.kikulu --project-name pinecone --platforms android,ios
 
 flutter pub get
 flutter analyze

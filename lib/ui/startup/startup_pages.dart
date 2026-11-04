@@ -4,10 +4,11 @@ import '../../legal.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 
-/// App 標誌：漸層圓角方塊 + 帳本圖示。
+/// App 標誌：倉鼠抱著一顆堅果（assets/brand/logo.png，原檔 logo.svg）。
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 88});
+  const AppLogo({super.key, this.size = 88, this.shadow = true});
   final double size;
+  final bool shadow;
 
   @override
   Widget build(BuildContext context) {
@@ -16,11 +17,22 @@ class AppLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: p.actionGradient,
-        borderRadius: BorderRadius.circular(size * .28),
-        boxShadow: [BoxShadow(color: p.accent.withValues(alpha: .3), blurRadius: 24, offset: const Offset(0, 10))],
+        borderRadius: BorderRadius.circular(size * .24),
+        boxShadow: shadow
+            ? [BoxShadow(color: p.accent.withValues(alpha: .3), blurRadius: size * .27, offset: Offset(0, size * .11))]
+            : null,
       ),
-      child: Icon(Icons.auto_stories_rounded, color: p.onAccent, size: size * .52),
+      child: Image.asset(
+        'assets/brand/logo.png',
+        width: size,
+        height: size,
+        filterQuality: FilterQuality.medium,
+        semanticLabel: '$appName 標誌',
+        // 圖檔讀取失敗時（例如資產未打包）仍顯示主色方塊，不讓畫面壞掉
+        errorBuilder: (_, __, ___) => DecoratedBox(
+          decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(size * .24)),
+        ),
+      ),
     );
   }
 }
@@ -85,7 +97,7 @@ class _DisclaimerPageState extends State<DisclaimerPage> {
           const SizedBox(height: 16),
           const Center(child: AppLogo(size: 64)),
           const SizedBox(height: 14),
-          Center(child: Text('歡迎使用$appName', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+          Center(child: Text('歡迎使用 $appName', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
           const SizedBox(height: 4),
           const Center(child: MuteText('開始之前，請閱讀以下說明')),
           const SizedBox(height: 18),

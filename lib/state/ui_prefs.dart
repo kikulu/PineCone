@@ -31,7 +31,7 @@ class UiPrefs extends ChangeNotifier {
   static const _kDisclaimer = 'disclaimer_version';
   static const _kTheme = 'app_theme';
 
-  /// 目前主題，預設跟隨系統（囤囤淺色／深色）。
+  /// 目前主題，預設跟隨系統（松果淺色／深色）。
   AppTheme theme = AppTheme.fallback;
 
   bool oneHand = false;

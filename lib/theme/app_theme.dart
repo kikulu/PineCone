@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// 主題色票。預設為「囤囤」淺色／深色（倉鼠 × 松鼠的森林儲糧色系），
+/// 主題色票。預設為「松果」淺色／深色（倉鼠 × 松鼠的森林儲糧色系），
 /// 另保留原本的「薄荷」色系。見 docs/04-UI規格.md。
 @immutable
 class Palette extends ThemeExtension<Palette> {
@@ -38,8 +38,8 @@ class Palette extends ThemeExtension<Palette> {
     required this.chart,
   });
 
-  /// 囤囤・淺色：奶油底、蜂蜜橘主色、栗子棕、松針綠流入、赤松紅流出。
-  static const stashyLight = Palette(
+  /// 松果・淺色：奶油底、蜂蜜橘主色、栗子棕、松針綠流入、赤松紅流出。
+  static const pineconeLight = Palette(
     brightness: Brightness.light,
     bg: Color(0xFFFFF8EC),
     card: Color(0xFFFFFFFF),
@@ -67,8 +67,8 @@ class Palette extends ThemeExtension<Palette> {
     ],
   );
 
-  /// 囤囤・深色：夜巢底、暖蜂蜜主色、嫩芽綠流入、楓橘流出。
-  static const stashyDark = Palette(
+  /// 松果・深色：夜巢底、暖蜂蜜主色、嫩芽綠流入、楓橘流出。
+  static const pineconeDark = Palette(
     brightness: Brightness.dark,
     bg: Color(0xFF1E1712),
     card: Color(0xFF2B211A),
@@ -150,8 +150,8 @@ class Palette extends ThemeExtension<Palette> {
   ];
 
   /// 舊名稱相容。
-  static const light = stashyLight;
-  static const dark = stashyDark;
+  static const light = pineconeLight;
+  static const dark = pineconeDark;
 
   LinearGradient get heroGradient =>
       LinearGradient(colors: [hero1, hero2], begin: Alignment.topLeft, end: Alignment.bottomRight);
@@ -170,11 +170,11 @@ class Palette extends ThemeExtension<Palette> {
       other is Palette && t >= 0.5 ? other : this;
 }
 
-/// 可選的主題。[system] 依系統深淺色自動切換囤囤淺色／深色。
+/// 可選的主題。[system] 依系統深淺色自動切換松果淺色／深色。
 enum AppTheme {
-  system('system', '跟隨系統', '自動切換囤囤淺色／深色', Palette.stashyLight, Palette.stashyDark),
-  stashyLight('stashy_light', '囤囤・淺色', '奶油底 · 蜂蜜橘 · 栗子棕', Palette.stashyLight, null),
-  stashyDark('stashy_dark', '囤囤・深色', '夜巢底 · 暖蜂蜜 · 嫩芽綠', Palette.stashyDark, null),
+  system('system', '跟隨系統', '自動切換松果淺色／深色', Palette.pineconeLight, Palette.pineconeDark),
+  pineconeLight('pinecone_light', '松果・淺色', '奶油底 · 蜂蜜橘 · 栗子棕', Palette.pineconeLight, null),
+  pineconeDark('pinecone_dark', '松果・深色', '夜巢底 · 暖蜂蜜 · 嫩芽綠', Palette.pineconeDark, null),
   mintLight('mint_light', '薄荷・淺色', '原本的薄荷綠 + 天空藍', Palette.mintLight, null),
   mintDark('mint_dark', '薄荷・深色', '原本色系的深色版', Palette.mintDark, null);
 
@@ -189,7 +189,7 @@ enum AppTheme {
   /// 只有 [system] 有：深色時使用的色票。
   final Palette? darkPalette;
 
-  /// 預設：跟隨系統（囤囤淺色／深色）。
+  /// 預設：跟隨系統（松果淺色／深色）。
   static const fallback = AppTheme.system;
 
   static AppTheme fromId(String? id) =>
@@ -201,10 +201,10 @@ enum AppTheme {
       };
 
   /// 給 MaterialApp.theme 用的淺色主題。
-  ThemeData get light => buildTheme(palette.brightness == Brightness.light ? palette : Palette.stashyLight);
+  ThemeData get light => buildTheme(palette.brightness == Brightness.light ? palette : Palette.pineconeLight);
 
   /// 給 MaterialApp.darkTheme 用的深色主題。
-  ThemeData get dark => buildTheme(darkPalette ?? (palette.brightness == Brightness.dark ? palette : Palette.stashyDark));
+  ThemeData get dark => buildTheme(darkPalette ?? (palette.brightness == Brightness.dark ? palette : Palette.pineconeDark));
 }
 
 ThemeData buildTheme(Palette p) {

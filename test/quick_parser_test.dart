@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:life_ledger/data/defaults.dart';
-import 'package:life_ledger/logic/quick_parser.dart';
+import 'package:pinecone/data/defaults.dart';
+import 'package:pinecone/logic/quick_parser.dart';
 
 void main() {
   final s = defaultSettings();

@@ -6,7 +6,7 @@
 
 ```powershell
 # 在 GitHub 建立空的 repo（不要勾選 README、.gitignore、License）
-git remote add origin https://github.com/<帳號>/life_ledger.git
+git remote add origin https://github.com/<帳號>/pinecone.git
 git push -u origin main
 git push origin develop
 git push origin --tags
@@ -78,7 +78,7 @@ Actions 跑完後，在 **Releases** 頁面下載 `app-release.aab`，上傳到 
 Google Play 要求公開的隱私權政策網址。可以用 GitHub Pages 發佈 [privacy-policy.md](privacy-policy.md)：
 
 1. **Settings › Pages**，Source 選 `main` 分支的 `/docs` 資料夾
-2. 網址會是 `https://<帳號>.github.io/life_ledger/privacy-policy`
+2. 網址會是 `https://<帳號>.github.io/pinecone/privacy-policy`
 
 如果 repo 是 Private，GitHub Pages 需要付費方案；也可以另開一個公開 repo 只放隱私權政策。
 

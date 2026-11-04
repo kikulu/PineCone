@@ -1,4 +1,4 @@
-/// 生活總帳的資料模型。JSON 格式與網頁原型相同，見 docs/02-資料模型.md。
+/// PineCone 的資料模型。JSON 格式與網頁原型相同，見 docs/02-資料模型.md。
 library;
 
 enum Measure { inflow, outflow, net }

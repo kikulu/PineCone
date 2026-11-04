@@ -1,5 +1,5 @@
-name: life_ledger
-description: 生活總帳：記帳、飲食、運動、健康紀錄合在一本帳。
+name: pinecone
+description: PineCone：記帳、飲食、運動、健康紀錄合在一本帳。
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -22,6 +22,19 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/logo.png
+
+# App 圖示：倉鼠抱松果（原檔 assets/icon/*.svg）。產生指令：fvm dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/app_icon.png
+  remove_alpha_ios: true
+  min_sdk_android: 21
+  adaptive_icon_background: "#F4A340"
+  adaptive_icon_foreground: assets/icon/app_icon_foreground.png

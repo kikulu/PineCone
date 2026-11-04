@@ -8,8 +8,8 @@ import 'legal.dart';
 import 'ui/shell.dart';
 import 'ui/startup/startup_pages.dart';
 
-class LifeLedgerApp extends StatefulWidget {
-  const LifeLedgerApp({super.key, required this.store, required this.prefs, this.loading});
+class PineConeApp extends StatefulWidget {
+  const PineConeApp({super.key, required this.store, required this.prefs, this.loading});
   final LedgerStore store;
   final UiPrefs prefs;
 
@@ -17,10 +17,10 @@ class LifeLedgerApp extends StatefulWidget {
   final Future<void>? loading;
 
   @override
-  State<LifeLedgerApp> createState() => _LifeLedgerAppState();
+  State<PineConeApp> createState() => _PineConeAppState();
 }
 
-class _LifeLedgerAppState extends State<LifeLedgerApp> with WidgetsBindingObserver {
+class _PineConeAppState extends State<PineConeApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -50,7 +50,7 @@ class _LifeLedgerAppState extends State<LifeLedgerApp> with WidgetsBindingObserv
         child: ListenableBuilder(
           listenable: widget.prefs,
           builder: (context, _) => MaterialApp(
-          title: '生活總帳',
+          title: appName,
           debugShowCheckedModeBanner: false,
           theme: widget.prefs.theme.light,
           darkTheme: widget.prefs.theme.dark,

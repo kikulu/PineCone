@@ -4,7 +4,7 @@
 
 ## 1. 專案是什麼
 
-「生活總帳」（暫定新名稱：**囤囤 Stashy**）：用「收支」概念把記帳、飲食、運動、喝水、睡眠合在一個 App。
+**PineCone**（套件 `pinecone`、applicationId `com.kikulu.pinecone`，舊名「生活總帳」／life_ledger）：用「收支」概念把記帳、飲食、運動、喝水、睡眠合在一個 App。
 
 - 每種資源是一個**帳戶**（金錢、熱量、蛋白質、運動、喝水…），有流入／流出與目標
 - 每件事是一個**事件**（LedgerEvent），可拆成多筆**分錄**（LedgerLine）
@@ -42,7 +42,7 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 - 設定多層頁面：**主題**、單手模式、首頁區塊、帳戶與目標、身體指標、標籤、範本、備份匯入匯出、關於、免責聲明、授權
 - CSV 匯出／匯入（原生 15 欄格式）、其他 App（隨手記、CWMoney…）通用 CSV 匯入（自動欄位對應＋預覽）、JSON 備份
 - 啟動載入頁、首次免責聲明、MIT 授權
-- **主題**：預設「跟隨系統」→ 囤囤淺色／深色；另有薄荷淺色／深色。蜂蜜橘底上一律用 `p.onAccent`，不要用白字
+- **主題**：預設「跟隨系統」→ 松果淺色／深色；另有薄荷淺色／深色。蜂蜜橘底上一律用 `p.onAccent`，不要用白字
 - GitHub Actions、Google Play 上架文件
 
 ## 4. 交付與工作流程（重要）
@@ -55,7 +55,7 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
   fvm flutter analyze
   fvm flutter test
   ```
-- 新對話開始時：使用者會附上 `life_ledger-updates.bundle`，用 `git clone life_ledger-updates.bundle life_ledger` 取得完整歷史，在 `main` 上繼續 commit，再 `git bundle create life_ledger-updates.bundle main` 交回
+- 新對話開始時：使用者會附上 `life_ledger-updates.bundle`，用 `git clone life_ledger-updates.bundle pinecone` 取得完整歷史，在 `main` 上繼續 commit，再 `git bundle create life_ledger-updates.bundle main` 交回
 - Commit：Conventional Commits，繁體中文描述，作者 `kikulu <kikulu@gmail.com>`
 - 畫面變動同步更新 `docs/04-UI規格.md` 與 `CHANGELOG.md`；新邏輯附測試
 - 使用者回報錯誤會貼截圖或 `test_log.txt`
@@ -73,13 +73,13 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 ## 5. 品牌與研究（線上文件）
 
 - 品牌提案（名稱 5 組、Logo 3 方向、色票、首頁示意）：（見專案擁有者保存的連結）
-  推薦「囤囤 Stashy」＋ Logo A（倉鼠頰囊裡藏一枚 ＋ 硬幣）；**名稱尚未定案、未做商標檢索**
+  已定案：名稱 **PineCone**；標誌為倉鼠抱松果（`assets/brand/logo.svg`、`assets/icon/*.svg`，PNG 由 SVG 轉出）。**尚未做商標檢索**
 - 記帳 App 市場與競品分析：（見專案擁有者保存的連結）
   結論：台灣記帳 App 都只記錢；跨生活領域＋自動輸入是空位。建議追平：雲端發票匯入、桌面 Widget、連續記帳天數
 
 ## 6. 建議的下一步（依優先順序）
 
-1. 定案名稱後：替換 App 名稱（`legal.dart` 的 appName、MaterialApp title、AndroidManifest label、商店文案），用倉鼠 Logo 做 App 圖示（flutter_launcher_icons）與載入頁 `AppLogo`
+1. 使用者本機：重建 android 資料夾為 `com.kikulu.pinecone`、AndroidManifest label 改 PineCone、跑 `fvm dart run flutter_launcher_icons`（步驟見 docs/05）
 2. 連續記帳天數與每日提醒
 3. 財政部雲端發票 CSV 匯入
 4. 桌面 Widget 快速記帳（home_widget）

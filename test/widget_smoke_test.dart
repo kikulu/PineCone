@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:life_ledger/app.dart';
-import 'package:life_ledger/data/ledger_repository.dart';
-import 'package:life_ledger/legal.dart';
-import 'package:life_ledger/logic/dates.dart';
-import 'package:life_ledger/state/ledger_store.dart';
-import 'package:life_ledger/state/ui_prefs.dart';
+import 'package:pinecone/app.dart';
+import 'package:pinecone/data/ledger_repository.dart';
+import 'package:pinecone/legal.dart';
+import 'package:pinecone/logic/dates.dart';
+import 'package:pinecone/state/ledger_store.dart';
+import 'package:pinecone/state/ui_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -17,10 +17,10 @@ void main() {
 
     final store = LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero);
     final prefs = UiPrefs()..disclaimerAccepted = disclaimerVersion;
-    await tester.pumpWidget(LifeLedgerApp(store: store, prefs: prefs));
+    await tester.pumpWidget(PineConeApp(store: store, prefs: prefs));
     await tester.pumpAndSettle();
 
-    expect(find.text('生活總帳'), findsOneWidget);
+    expect(find.text('PineCone'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.add)); // 底部的 ＋
     await tester.pumpAndSettle();
 
@@ -55,7 +55,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final store = LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero);
-    await tester.pumpWidget(LifeLedgerApp(store: store, prefs: UiPrefs()..disclaimerAccepted = disclaimerVersion));
+    await tester.pumpWidget(PineConeApp(store: store, prefs: UiPrefs()..disclaimerAccepted = disclaimerVersion));
     await tester.pumpAndSettle();
 
     // 沒輸入：直接關閉
@@ -86,7 +86,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final prefs = UiPrefs();
-    await tester.pumpWidget(LifeLedgerApp(store: LedgerStore(MemoryLedgerRepository()), prefs: prefs));
+    await tester.pumpWidget(PineConeApp(store: LedgerStore(MemoryLedgerRepository()), prefs: prefs));
     await tester.pumpAndSettle();
     expect(find.text('我已閱讀並同意以上說明'), findsOneWidget);
 
@@ -100,6 +100,6 @@ void main() {
     await tester.tap(find.text('開始使用'));
     await tester.pumpAndSettle();
     expect(prefs.disclaimerAccepted, disclaimerVersion);
-    expect(find.text('生活總帳'), findsOneWidget);
+    expect(find.text('PineCone'), findsOneWidget);
   });
 }

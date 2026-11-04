@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../legal.dart';
 import '../../logic/csv_io.dart';
 import '../../logic/dates.dart';
 import '../../state/ledger_store.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 
-/// CSV 匯入：生活總帳格式直接預覽；其他 App 的 CSV 先做欄位對應再預覽。
+/// CSV 匯入：PineCone 格式直接預覽；其他 App 的 CSV 先做欄位對應再預覽。
 class CsvImportPage extends StatefulWidget {
   const CsvImportPage({super.key, required this.rows, required this.fileName});
   final List<List<String>> rows;
@@ -67,7 +68,7 @@ class _CsvImportPageState extends State<CsvImportPage> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(widget.fileName, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
                 MuteText(native
-                    ? '生活總帳格式，${widget.rows.length - 1} 列'
+                    ? '$appName 格式，${widget.rows.length - 1} 列'
                     : '其他 App 的格式，${widget.rows.length - 1} 列。請確認欄位對應，匯入的金額會記到「金錢」帳戶。'),
               ]),
             ),

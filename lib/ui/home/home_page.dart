@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../legal.dart';
 import '../../logic/dates.dart';
 import '../../logic/ledger_math.dart';
 import '../../logic/quick_parser.dart';
@@ -11,6 +12,7 @@ import '../common/widgets.dart';
 import '../record/event_editor.dart';
 import '../settings/settings_page.dart';
 import '../shell.dart';
+import '../startup/startup_pages.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -214,7 +216,9 @@ class _HomePageState extends State<HomePage> {
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
       children: [
         Row(children: [
-          const Text('生活總帳', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+          const AppLogo(size: 28, shadow: false),
+          const SizedBox(width: 8),
+          const Text(appName, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
           const Spacer(),
           MuteText('${now.month}月${now.day}日 週${weekdayZh[now.weekday - 1]}'),
         ]),

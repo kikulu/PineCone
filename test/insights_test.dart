@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:life_ledger/data/defaults.dart';
-import 'package:life_ledger/logic/insights.dart';
-import 'package:life_ledger/models/models.dart';
+import 'package:pinecone/data/defaults.dart';
+import 'package:pinecone/logic/insights.dart';
+import 'package:pinecone/models/models.dart';
 
 LedgerEvent ev(int i, List<String> tags, List<LedgerLine> lines) =>
     LedgerEvent(id: '$i', time: DateTime(2026, 11, 1, 8 + i), title: 'e$i', tags: tags, lines: lines);

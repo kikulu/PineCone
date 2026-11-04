@@ -3,7 +3,7 @@ library;
 
 /// 與 pubspec.yaml 的 version（+ 前的部分）保持一致。
 const appVersion = '0.1.0';
-const appName = '生活總帳';
+const appName = 'PineCone';
 const appTagline = '記一次，全部入帳';
 
 /// 免責聲明版本：內容有重大修改時遞增，使用者需要重新同意。

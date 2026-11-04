@@ -67,7 +67,7 @@ class SettingsPage extends StatelessWidget {
         ]),
         const SectionHeader('關於'),
         const _NavGroup(children: [
-          _NavTile(icon: Icons.info_outline, title: '關於生活總帳', value: 'v$appVersion', page: AboutPageZh()),
+          _NavTile(icon: Icons.info_outline, title: '關於 $appName', value: 'v$appVersion', page: AboutPageZh()),
           _NavTile(icon: Icons.gavel_outlined, title: '免責聲明', page: DisclaimerPage()),
           _NavTile(icon: Icons.description_outlined, title: '授權條款', value: 'MIT', page: LicensePageZh()),
         ]),
@@ -188,7 +188,7 @@ Future<bool> _confirm(BuildContext context, String title, String body) async {
 
 // ---------- 操作 ----------
 
-/// 主題選擇：預設「跟隨系統」，在囤囤淺色與深色之間自動切換。
+/// 主題選擇：預設「跟隨系統」，在松果淺色與深色之間自動切換。
 class ThemePage extends StatelessWidget {
   const ThemePage({super.key});
 
@@ -213,7 +213,7 @@ class ThemePage extends StatelessWidget {
       ]),
       const Padding(
         padding: EdgeInsets.fromLTRB(4, 12, 4, 0),
-        child: MuteText('預設為「跟隨系統」：手機切到深色模式時自動換成囤囤深色。這個設定只存在這台裝置。'),
+        child: MuteText('預設為「跟隨系統」：手機切到深色模式時自動換成松果深色。這個設定只存在這台裝置。'),
       ),
     ]);
   }
@@ -697,7 +697,7 @@ class DataPage extends StatelessWidget {
   Future<void> _exportCsv(BuildContext context) async {
     final store = LedgerScope.read(context);
     final csv = store.exportCsv();
-    final name = 'life_ledger_${_stamp()}.csv';
+    final name = 'pinecone_${_stamp()}.csv';
     final bytes = utf8.encode(csv);
     try {
       if (_desktop) {
@@ -719,7 +719,7 @@ class DataPage extends StatelessWidget {
         await f.writeAsBytes(bytes, flush: true);
         await SharePlus.instance.share(ShareParams(
           files: [XFile(f.path, mimeType: 'text/csv')],
-          subject: '生活總帳匯出 $name',
+          subject: '$appName 匯出 $name',
         ));
       }
     } catch (_) {
@@ -804,7 +804,7 @@ class DataPage extends StatelessWidget {
         ListTile(
           leading: Icon(Icons.file_open_outlined, color: p.accentDeep),
           title: const Text('匯入 CSV 檔案'),
-          subtitle: const Text('生活總帳匯出的檔案，或隨手記、CWMoney 等其他 App 的 CSV', style: TextStyle(fontSize: 12)),
+          subtitle: const Text('$appName 匯出的檔案，或隨手記、CWMoney 等其他 App 的 CSV', style: TextStyle(fontSize: 12)),
           onTap: () => _importCsvFile(context),
         ),
         ListTile(

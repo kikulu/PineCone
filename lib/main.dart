@@ -12,7 +12,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
   // 把本專案的 MIT 授權加到「第三方開放原始碼套件授權」頁
-  LicenseRegistry.addLicense(() => Stream.value(const LicenseEntryWithLineBreaks(['life_ledger'], mitLicense)));
+  LicenseRegistry.addLicense(() => Stream.value(const LicenseEntryWithLineBreaks(['pinecone'], mitLicense)));
 
   final store = LedgerStore(LocalLedgerRepository());
   final prefs = UiPrefs();
@@ -30,5 +30,5 @@ void main() {
     if (used.isNotEmpty) await PhotoStore.cleanupOrphans(used);
   });
 
-  runApp(LifeLedgerApp(store: store, prefs: prefs, loading: loading));
+  runApp(PineConeApp(store: store, prefs: prefs, loading: loading));
 }
