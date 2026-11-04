@@ -64,29 +64,100 @@ class _HomePageState extends State<HomePage> {
         actionLabel: '復原', onAction: () => store.removeEvent(e.id));
   }
 
-  /// 一句話記帳（記一筆請用底部的 ＋）。
-  Widget _recordBlock(Palette p) => Column(children: [
-        Row(children: [
-          Expanded(
-            child: TextField(
-              controller: quickCtl,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _quick(),
-              style: const TextStyle(fontSize: 14),
-              decoration: InputDecoration(
-                hintText: '一句話記：牛肉麵150 #午餐 #可降低',
-                fillColor: p.card,
+  /// 一句話記帳卡片（記一筆請用底部的 ＋）。
+  static const _examples = ['牛肉麵150 #午餐', '咖啡 85 #可降低', '喝水500', '跑步 40分鐘', '薪水'];
+
+  Widget _recordBlock(Palette p) => Container(
+        // 漸層外框，讓卡片在首頁上一眼就看得到
+        padding: const EdgeInsets.all(1.5),
+        decoration: BoxDecoration(gradient: p.actionGradient, borderRadius: BorderRadius.circular(20)),
+        child: Material(
+          color: p.card,
+          borderRadius: BorderRadius.circular(18.5),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(gradient: p.actionGradient, borderRadius: BorderRadius.circular(8)),
+                  child: const Icon(Icons.bolt, color: Colors.white, size: 18),
+                ),
+                const SizedBox(width: 8),
+                const Text('一句話記帳', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                const SizedBox(width: 8),
+                const Expanded(child: MuteText('打一句話，自動拆成多筆', size: 12)),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(
+                  child: TextField(
+                    controller: quickCtl,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _quick(),
+                    style: const TextStyle(fontSize: 16),
+                    decoration: InputDecoration(
+                      hintText: '例如：牛肉麵150 #午餐',
+                      fillColor: p.soft,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                      prefixIcon: Icon(Icons.edit_note, color: p.accentDeep),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: p.accent, width: 1.5),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Material(
+                  color: Colors.transparent,
+                  child: Ink(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(gradient: p.actionGradient, borderRadius: BorderRadius.circular(14)),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: _quick,
+                      child: const Tooltip(
+                        message: '記下來',
+                        child: Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 26),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 10),
+              // 範例：點一下填入輸入框，可再修改後送出
+              SizedBox(
+                height: 30,
+                child: ListView(scrollDirection: Axis.horizontal, children: [
+                  for (final ex in _examples)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: GestureDetector(
+                        onTap: () {
+                          quickCtl.text = ex;
+                          quickCtl.selection = TextSelection.collapsed(offset: ex.length);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: p.hero1,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(ex, style: TextStyle(fontSize: 12, color: p.accentDeep)),
+                        ),
+                      ),
+                    ),
+                ]),
               ),
-            ),
+            ]),
           ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: _quick,
-            style: TextButton.styleFrom(backgroundColor: p.card, foregroundColor: p.accentDeep),
-            child: const Text('記', style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ]),
-      ]);
+        ),
+      );
 
   Widget _todayBlock(LedgerStore store, DateTime now) => Column(children: [
         SectionHeader('今日流水',
