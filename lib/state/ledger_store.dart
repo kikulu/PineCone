@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../data/defaults.dart';
 import '../data/ledger_repository.dart';
+import '../logic/csv_io.dart';
 import '../logic/dates.dart';
 import '../logic/ledger_math.dart';
 import '../models/models.dart';
@@ -150,6 +151,7 @@ class LedgerStore extends ChangeNotifier {
       icon: t.icon.isEmpty ? null : t.icon,
       tab: t.tab.isEmpty ? null : t.tab,
       tags: t.tags.isEmpty ? null : List.of(t.tags),
+      need: t.need,
       lines: t.lines.map((l) => l.copy()).toList(),
     );
     addEvent(e);
@@ -227,6 +229,40 @@ class LedgerStore extends ChangeNotifier {
   }
 
   // ---------- 匯入匯出 ----------
+  /// CSV 匯出（紀錄與快照）。
+  String exportCsv() => exportNativeCsv(data);
+
+  /// 合併匯入結果，回傳實際新增的紀錄數。[skipDuplicates] 為 true 時略過看起來重複的紀錄。
+  int mergeImport(ImportResult r, {bool skipDuplicates = true}) {
+    for (final a in r.newAccounts) {
+      if (account(a.id) == null) accounts.add(a);
+    }
+    for (final m in r.newMetrics) {
+      if (!settings.metrics.any((x) => x.id == m.id)) settings.metrics.add(m);
+    }
+    var added = 0;
+    for (final e in r.events) {
+      if (e.lines.isEmpty) continue;
+      final month = _month(monthKey(e.time));
+      if (skipDuplicates && month.events.any((x) => looksDuplicate(x, e))) continue;
+      month.events.add(e);
+      added++;
+    }
+    for (final sn in r.snaps) {
+      final month = _month(monthKey(sn.time));
+      month.snaps.removeWhere((x) => x.metric == sn.metric && sameDay(x.time, sn.time));
+      month.snaps.add(sn);
+    }
+    _changed();
+    return added;
+  }
+
+  /// 所有紀錄用到的圖片檔名。
+  Set<String> get usedPhotos => {
+        for (final m in data.months.values)
+          for (final e in m.events) ...e.photos,
+      };
+
   String exportJson() => jsonEncode(data.toJson());
 
   /// 匯入網頁原型或本 App 匯出的 JSON；格式錯誤時丟出 [FormatException]。

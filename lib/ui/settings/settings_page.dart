@@ -1,7 +1,15 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart' show FilePicker, FileType;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams, XFile;
 
 import '../../legal.dart';
+import '../../logic/csv.dart';
 import '../../models/models.dart';
 import '../../models/record_tab.dart';
 import '../../state/ledger_store.dart';
@@ -9,6 +17,7 @@ import '../../state/ui_prefs.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../startup/startup_pages.dart';
+import 'import_page.dart';
 
 /// 設定首頁：分組清單，每一項進入自己的子頁，避免一頁塞滿。
 class SettingsPage extends StatelessWidget {
@@ -601,6 +610,108 @@ class TemplatesPage extends StatelessWidget {
 class DataPage extends StatelessWidget {
   const DataPage({super.key});
 
+  bool get _desktop =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.linux);
+
+  String _stamp() {
+    final n = DateTime.now();
+    String p2(int v) => v.toString().padLeft(2, '0');
+    return '${n.year}${p2(n.month)}${p2(n.day)}_${p2(n.hour)}${p2(n.minute)}';
+  }
+
+  Future<void> _exportCsv(BuildContext context) async {
+    final store = LedgerScope.read(context);
+    final csv = store.exportCsv();
+    final name = 'life_ledger_${_stamp()}.csv';
+    final bytes = utf8.encode(csv);
+    try {
+      if (_desktop) {
+        final path = await FilePicker.platform.saveFile(
+          dialogTitle: '匯出 CSV',
+          fileName: name,
+          type: FileType.custom,
+          allowedExtensions: ['csv'],
+          bytes: bytes,
+        );
+        if (path == null) return;
+        // 部分平台 saveFile 只回傳路徑，不寫檔
+        final f = File(path);
+        if (!await f.exists() || await f.length() == 0) await f.writeAsBytes(bytes, flush: true);
+        if (context.mounted) showToast(context, '已匯出到 $path');
+      } else {
+        final dir = await getTemporaryDirectory();
+        final f = File('${dir.path}${Platform.pathSeparator}$name');
+        await f.writeAsBytes(bytes, flush: true);
+        await SharePlus.instance.share(ShareParams(
+          files: [XFile(f.path, mimeType: 'text/csv')],
+          subject: '生活總帳匯出 $name',
+        ));
+      }
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: csv));
+      if (context.mounted) showToast(context, '無法儲存檔案，已改為複製 CSV 到剪貼簿');
+    }
+  }
+
+  Future<void> _importCsvFile(BuildContext context) async {
+    try {
+      final res = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['csv', 'txt'],
+        withData: true,
+      );
+      final file = res?.files.single;
+      if (file == null) return;
+      final bytes = file.bytes ?? (file.path == null ? null : await File(file.path!).readAsBytes());
+      if (bytes == null) return;
+      if (!context.mounted) return;
+      _openImport(context, utf8.decode(bytes, allowMalformed: true), file.name);
+    } catch (_) {
+      if (context.mounted) showToast(context, '無法開啟檔案');
+    }
+  }
+
+  Future<void> _importCsvText(BuildContext context) async {
+    final text = await _pasteDialog(context, '貼上 CSV', '從 Excel 或其他 App 複製的 CSV 內容');
+    if (text != null && context.mounted) _openImport(context, text, '貼上的內容');
+  }
+
+  void _openImport(BuildContext context, String text, String name) {
+    // 大量替代字元代表不是 UTF-8（例如 Big5、GBK）
+    final bad = '�'.allMatches(text).length;
+    if (bad > 3) {
+      showToast(context, '檔案不是 UTF-8 編碼，請用 Excel 開啟後另存為「CSV UTF-8」再匯入');
+      return;
+    }
+    final rows = decodeCsv(text);
+    if (rows.length < 2) {
+      showToast(context, '沒有讀到資料列');
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => CsvImportPage(rows: rows, fileName: name)));
+  }
+
+  Future<String?> _pasteDialog(BuildContext context, String title, String hint) async {
+    final ctl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: TextField(controller: ctl, maxLines: 8, decoration: InputDecoration(hintText: hint)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('下一步')),
+        ],
+      ),
+    );
+    final text = ctl.text;
+    ctl.dispose();
+    return ok == true && text.trim().isNotEmpty ? text : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
@@ -608,12 +719,38 @@ class DataPage extends StatelessWidget {
     return _SubPage(title: '備份、匯入與匯出', children: [
       const Padding(
         padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
-        child: MuteText('📱 資料存在這台裝置。匯出的 JSON 與網頁原型通用。'),
+        child: MuteText('📱 資料存在這台裝置。CSV 可以用 Excel、Google 試算表開啟；圖片不包含在 CSV 內。'),
       ),
+      const SectionHeader('CSV'),
+      _NavGroup(children: [
+        ListTile(
+          leading: Icon(Icons.ios_share, color: p.accentDeep),
+          title: const Text('匯出 CSV'),
+          subtitle: Text(_desktop ? '選擇存檔位置' : '用分享選單存到檔案、雲端硬碟或寄出', style: const TextStyle(fontSize: 12)),
+          onTap: () => _exportCsv(context),
+        ),
+        ListTile(
+          leading: Icon(Icons.file_open_outlined, color: p.accentDeep),
+          title: const Text('匯入 CSV 檔案'),
+          subtitle: const Text('生活總帳匯出的檔案，或隨手記、CWMoney 等其他 App 的 CSV', style: TextStyle(fontSize: 12)),
+          onTap: () => _importCsvFile(context),
+        ),
+        ListTile(
+          leading: Icon(Icons.content_paste, color: p.accentDeep),
+          title: const Text('貼上 CSV 文字匯入'),
+          onTap: () => _importCsvText(context),
+        ),
+      ]),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+        child: MuteText('其他 App 匯出的是 Excel（.xls／.xlsx）時，請先用 Excel 開啟，另存為「CSV UTF-8（逗號分隔）」再匯入。'),
+      ),
+      const SectionHeader('完整備份（JSON，含設定）'),
       _NavGroup(children: [
         ListTile(
           leading: Icon(Icons.copy_all_outlined, color: p.accentDeep),
-          title: const Text('匯出（複製 JSON）'),
+          title: const Text('複製完整備份'),
+          subtitle: const Text('包含帳戶、標籤、範本等設定，與網頁原型通用', style: TextStyle(fontSize: 12)),
           onTap: () async {
             final json = store.exportJson();
             await Clipboard.setData(ClipboardData(text: json));
@@ -621,9 +758,19 @@ class DataPage extends StatelessWidget {
           },
         ),
         ListTile(
-          leading: Icon(Icons.content_paste, color: p.accentDeep),
-          title: const Text('匯入（貼上 JSON）'),
-          onTap: () => _import(context),
+          leading: Icon(Icons.restore, color: p.accentDeep),
+          title: const Text('從完整備份還原'),
+          subtitle: const Text('會覆蓋目前所有資料', style: TextStyle(fontSize: 12)),
+          onTap: () async {
+            final raw = await _pasteDialog(context, '從完整備份還原', '貼上先前複製的 JSON（會覆蓋現有資料）');
+            if (raw == null || !context.mounted) return;
+            try {
+              LedgerScope.read(context).importJson(raw);
+              showToast(context, '還原完成');
+            } catch (_) {
+              showToast(context, '格式不正確');
+            }
+          },
         ),
       ]),
       const SizedBox(height: 24),
@@ -638,33 +785,5 @@ class DataPage extends StatelessWidget {
         child: const Text('清除全部資料'),
       ),
     ]);
-  }
-
-  Future<void> _import(BuildContext context) async {
-    final ctl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('匯入資料'),
-        content: TextField(
-          controller: ctl,
-          maxLines: 6,
-          decoration: const InputDecoration(hintText: '貼上先前匯出的 JSON（會覆蓋現有資料）'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('匯入')),
-        ],
-      ),
-    );
-    final raw = ctl.text;
-    ctl.dispose();
-    if (ok != true || !context.mounted) return;
-    try {
-      LedgerScope.read(context).importJson(raw);
-      showToast(context, '匯入完成');
-    } catch (_) {
-      showToast(context, '格式不正確');
-    }
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'data/ledger_repository.dart';
+import 'data/photo_store.dart';
 import 'legal.dart';
 import 'state/ledger_store.dart';
 import 'state/ui_prefs.dart';
@@ -20,8 +21,14 @@ void main() {
   final loading = Future.wait([
     store.load(),
     prefs.load(),
+    PhotoStore.init(),
     Future<void>.delayed(const Duration(milliseconds: 800)),
-  ]);
+  ]).then((_) async {
+    // 清掉沒有紀錄使用的圖片（刪除紀錄、放棄新增留下的檔案）。
+    // 沒有任何圖片引用時不清，避免資料讀取失敗時誤刪。
+    final used = store.usedPhotos;
+    if (used.isNotEmpty) await PhotoStore.cleanupOrphans(used);
+  });
 
   runApp(LifeLedgerApp(store: store, prefs: prefs, loading: loading));
 }

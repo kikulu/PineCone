@@ -56,4 +56,16 @@ void main() {
     expect(p['money']!.outflow, 350);
     expect(p['kcal']!.inflow, 1450);
   });
+
+  test('支出依性質加總', () {
+    final e = [
+      LedgerEvent(id: 'a', time: DateTime(2026, 11, 1), title: 'a', need: Need.essential, lines: [LedgerLine(acc: 'money', dir: -1, amt: 100)]),
+      LedgerEvent(id: 'b', time: DateTime(2026, 11, 1), title: 'b', need: Need.reducible, lines: [LedgerLine(acc: 'money', dir: -1, amt: 40)]),
+      LedgerEvent(id: 'c', time: DateTime(2026, 11, 1), title: 'c', lines: [LedgerLine(acc: 'money', dir: -1, amt: 10)]),
+    ];
+    final m = sumByNeed(e);
+    expect(m['必要'], 100);
+    expect(m['可降低'], 40);
+    expect(m['未設定'], 10);
+  });
 }

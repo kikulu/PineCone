@@ -6,11 +6,12 @@ import '../../models/models.dart';
 import '../../state/ledger_store.dart';
 import '../../state/ui_prefs.dart';
 import '../../theme/app_theme.dart';
+import '../common/photos.dart';
 import '../common/widgets.dart';
 import '../record/event_editor.dart';
 import '../shell.dart';
 
-enum FlowMode { list, calendar }
+enum FlowMode { list, timeline, calendar }
 
 class FlowPage extends StatefulWidget {
   const FlowPage({super.key});
@@ -24,6 +25,7 @@ class _FlowPageState extends State<FlowPage> {
   FlowMode mode = FlowMode.list;
   String? filterAcc;
   String? filterTag;
+  Need? filterNeed;
   int _seenRequest = 0;
 
   @override
@@ -61,6 +63,7 @@ class _FlowPageState extends State<FlowPage> {
     var events = all;
     if (filterAcc != null) events = events.where((e) => e.lines.any((l) => l.acc == filterAcc)).toList();
     if (filterTag != null) events = events.where((e) => e.effectiveTags.contains(filterTag)).toList();
+    if (filterNeed != null) events = events.where((e) => e.need == filterNeed).toList();
 
     final tagCount = <String, int>{};
     for (final e in all) {
@@ -77,7 +80,7 @@ class _FlowPageState extends State<FlowPage> {
         Row(children: [
           const Text('流水', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
           const Spacer(),
-          SizedBox(width: 148, child: _Segmented(value: mode, onChanged: (v) => setState(() => mode = v))),
+          SizedBox(width: 210, child: _Segmented(value: mode, onChanged: (v) => setState(() => mode = v))),
         ]),
         const SizedBox(height: 10),
         _MonthHero(month: month, sum: m, onShift: _shiftMonth),
@@ -90,29 +93,35 @@ class _FlowPageState extends State<FlowPage> {
               _Chip(label: '${a.icon} ${a.name}', on: filterAcc == a.id, onTap: () => setState(() => filterAcc = a.id)),
           ]),
         ),
-        if (usedTags.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 34,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (final t in usedTags)
-                _Chip(
-                  label: '#$t ${tagCount[t]}',
-                  on: filterTag == t,
-                  onTap: () => setState(() => filterTag = filterTag == t ? null : t),
-                ),
-            ]),
-          ),
-        ],
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 34,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final n in Need.values)
+              _Chip(
+                label: '${n.icon} ${n.label}',
+                on: filterNeed == n,
+                onTap: () => setState(() => filterNeed = filterNeed == n ? null : n),
+              ),
+            if (usedTags.isNotEmpty) Center(child: Container(width: 1, height: 18, margin: const EdgeInsets.only(right: 6), color: p.line)),
+            for (final t in usedTags)
+              _Chip(
+                label: '#$t ${tagCount[t]}',
+                on: filterTag == t,
+                onTap: () => setState(() => filterTag = filterTag == t ? null : t),
+              ),
+          ]),
+        ),
         if (filterAcc != null && store.account(filterAcc!) != null)
           _AccSummary(acc: store.account(filterAcc!)!, sum: sumAccount(filterAcc!, events), tag: filterTag)
-        else if (filterTag != null)
+        else if (filterTag != null || filterNeed != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: AppCard(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Text(
-                '#$filterTag　本月 ${events.length} 筆 · 支出 ${fmt(sumAccount('money', events).outflow)} 元',
+                '${[if (filterNeed != null) filterNeed!.label, if (filterTag != null) '#$filterTag'].join(' ')}'
+                '　本月 ${events.length} 筆 · 支出 ${fmt(sumAccount('money', events).outflow)} 元',
                 style: const TextStyle(fontSize: 14),
               ),
             ),
@@ -127,6 +136,8 @@ class _FlowPageState extends State<FlowPage> {
       body = _calendar(context, events);
     } else if (events.isEmpty) {
       body = const Center(child: MuteText('這個月沒有符合的紀錄', size: 13));
+    } else if (mode == FlowMode.timeline) {
+      body = _timeline(context, events);
     } else {
       body = ListView(
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 90),
@@ -189,6 +200,80 @@ class _FlowPageState extends State<FlowPage> {
       ),
     ];
   }
+
+  /// 河道（時間軸）：中間一條時間線，收入／流入在左、支出／流出在右，依日期由新到舊。
+  Widget _timeline(BuildContext context, List<LedgerEvent> events) {
+    final p = Palette.of(context);
+    final by = <String, List<LedgerEvent>>{};
+    for (final e in events) {
+      by.putIfAbsent(dayKey(e.time), () => []).add(e);
+    }
+    final keys = by.keys.toList()..sort((a, b) => b.compareTo(a));
+
+    Widget lineBehind(Widget child) => Stack(alignment: Alignment.center, children: [
+          Positioned.fill(child: Center(child: Container(width: 2, color: p.line))),
+          child,
+        ]);
+
+    final children = <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
+        child: const Row(children: [
+          MuteText('← 收入・流入', size: 11),
+          Spacer(),
+          MuteText('支出・流出 →', size: 11),
+        ]),
+      ),
+    ];
+    for (final k in keys) {
+      final list = by[k]!..sort((a, b) => b.time.compareTo(a.time));
+      final m = sumAccount('money', list);
+      children.add(lineBehind(Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: p.hero1,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: p.accent.withValues(alpha: .4)),
+          ),
+          child: Text(
+            '${dayLabel(list.first.time)}'
+            '${m.outflow > 0 ? '　支 ${fmt(m.outflow)}' : ''}${m.inflow > 0 ? '　收 ${fmt(m.inflow)}' : ''}',
+            style: TextStyle(fontSize: 12, color: p.accentDeep, fontWeight: FontWeight.w500),
+          ),
+        ),
+      )));
+      for (final e in list) {
+        final inflow = (e.mainLine?.dir ?? -1) > 0;
+        final card = _TimelineCard(event: e, alignEnd: inflow, onTap: () => openEventEditor(context, event: e));
+        final tab = tabOfEvent(e);
+        children.add(IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: inflow ? card : const SizedBox()),
+            SizedBox(
+              width: 44,
+              child: lineBehind(Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: p.card,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: tab.color, width: 2),
+                ),
+                child: Text(e.icon ?? store(context).account(e.mainLine?.acc ?? '')?.icon ?? '•', style: const TextStyle(fontSize: 14)),
+              )),
+            ),
+            Expanded(child: inflow ? const SizedBox() : card),
+          ]),
+        ));
+      }
+    }
+    return ListView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 90), children: children);
+  }
+
+  LedgerStore store(BuildContext context) => LedgerScope.read(context);
 
   /// 日曆模式：日曆固定，下方選定那天的紀錄可捲動。
   Widget _calendar(BuildContext context, List<LedgerEvent> events) {
@@ -367,7 +452,7 @@ class _Segmented extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(12)),
-      child: Row(children: [b(FlowMode.list, '列表'), b(FlowMode.calendar, '日曆')]),
+      child: Row(children: [b(FlowMode.list, '列表'), b(FlowMode.timeline, '河道'), b(FlowMode.calendar, '日曆')]),
     );
   }
 }
@@ -419,6 +504,68 @@ class _AccSummary extends StatelessWidget {
           row(['${acc.icon} ${acc.name}（本月${tag == null ? '' : ' #$tag'}）', acc.inLabel, acc.outLabel, '淨額'], head: true),
           row([acc.unit, fmt(sum.inflow), fmt(sum.outflow), fmt(sum.net)]),
         ]),
+      ),
+    );
+  }
+}
+
+class _TimelineCard extends StatelessWidget {
+  const _TimelineCard({required this.event, required this.alignEnd, required this.onTap});
+  final LedgerEvent event;
+  final bool alignEnd;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final l = event.mainLine;
+    final a = l == null ? null : store.account(l.acc);
+    final cross = alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start;
+    final others = event.lines.skip(1).map((x) {
+      final xa = store.account(x.acc);
+      return xa == null ? '' : '${xa.icon}${x.dir > 0 ? '+' : '−'}${fmt(x.amt)}';
+    }).where((t) => t.isNotEmpty).join(' ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Align(
+        alignment: alignEnd ? Alignment.centerRight : Alignment.centerLeft,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AppCard(
+            padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+            child: Column(crossAxisAlignment: cross, mainAxisSize: MainAxisSize.min, children: [
+              Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
+              if (l != null && a != null)
+                Text(
+                  '${l.dir > 0 ? '+' : '−'}${fmt(l.amt)}${a.id == 'money' ? '' : ' ${a.unit}'}',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: l.dir > 0 ? p.inflow : p.ink),
+                ),
+              Text(
+                [
+                  hm(event.time),
+                  ...event.effectiveTags.take(2).map((t) => '#$t'),
+                  if (event.need != null) event.need!.label,
+                ].join(' '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, color: p.mute),
+              ),
+              if (others.isNotEmpty) Text(others, style: TextStyle(fontSize: 11, color: p.mute), maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (event.photos.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  for (final ph in event.photos.take(3))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: PhotoThumb(ph, size: 40, onTap: () => openPhotoViewer(context, event.photos, event.photos.indexOf(ph))),
+                    ),
+                  if (event.photos.length > 3) MuteText('+${event.photos.length - 3}', size: 11),
+                ]),
+              ],
+            ]),
+          ),
+        ),
       ),
     );
   }

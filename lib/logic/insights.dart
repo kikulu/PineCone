@@ -22,6 +22,19 @@ Map<String, double> sumByTag(Iterable<LedgerEvent> events, String accId, int dir
   return out;
 }
 
+/// 金錢支出依性質（必要／非必要／可降低／未設定）加總。
+Map<String, double> sumByNeed(Iterable<LedgerEvent> events, {String unset = '未設定'}) {
+  final out = <String, double>{};
+  for (final e in events) {
+    for (final l in e.lines) {
+      if (l.acc != 'money' || l.dir > 0) continue;
+      final k = e.need?.label ?? unset;
+      out[k] = (out[k] ?? 0) + l.amt;
+    }
+  }
+  return out;
+}
+
 /// 圓餅圖切片：保留前 [maxSlices] 名，其餘合併為「其他」。
 List<(String, double)> topSlices(Map<String, double> data, {int maxSlices = 6, String other = '其他'}) {
   final list = data.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value));

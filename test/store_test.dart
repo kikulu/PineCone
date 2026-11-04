@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_ledger/data/defaults.dart';
 import 'package:life_ledger/data/ledger_repository.dart';
+import 'package:life_ledger/logic/csv_io.dart';
 import 'package:life_ledger/logic/dates.dart';
 import 'package:life_ledger/models/models.dart';
 import 'package:life_ledger/state/ledger_store.dart';
@@ -69,5 +70,20 @@ void main() {
     expect(TagDef.parse('#宵夜')!.name, '宵夜');
     expect(TagDef.parse('🍣壽司')!.name, '壽司');
     expect(TagDef.parse('午餐')!.icon, '');
+  });
+
+  test('合併匯入：略過重複、建立新帳戶', () {
+    final store = LedgerStore(MemoryLedgerRepository());
+    final t = DateTime(2026, 11, 3, 12);
+    LedgerEvent ev(String id) =>
+        LedgerEvent(id: id, time: t, title: '午餐', lines: [LedgerLine(acc: 'money', dir: -1, amt: 100)]);
+    store.addEvent(ev('a'));
+    final added = store.mergeImport(ImportResult(
+      events: [ev('b'), LedgerEvent(id: 'c', time: t, title: '咖啡', lines: [LedgerLine(acc: 'caffeine', dir: 1, amt: 80)])],
+      newAccounts: [Account(id: 'caffeine', name: '咖啡因', unit: 'mg', icon: '☕')],
+    ));
+    expect(added, 1);
+    expect(store.account('caffeine')?.name, '咖啡因');
+    expect(store.eventsOnDay(t).length, 2);
   });
 }

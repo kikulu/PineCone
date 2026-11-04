@@ -7,6 +7,25 @@ enum GoalKind { max, min }
 
 enum Period { day, month }
 
+/// 支出性質（參考隨手記的「項目」）：必要、非必要、可降低。
+enum Need {
+  essential('essential', '必要', '✅'),
+  optional('optional', '非必要', '🎈'),
+  reducible('reducible', '可降低', '📉');
+
+  const Need(this.id, this.label, this.icon);
+  final String id;
+  final String label;
+  final String icon;
+
+  static Need? fromId(Object? v) {
+    for (final n in Need.values) {
+      if (n.id == v || n.label == v) return n;
+    }
+    return null;
+  }
+}
+
 double _d(Object? v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
 int _dir(Object? v) => (v is num && v < 0) ? -1 : 1;
 String _s(Object? v, [String fallback = '']) => v == null ? fallback : '$v';
@@ -143,6 +162,12 @@ class LedgerEvent {
   List<String>? tags;
   List<LedgerLine> lines;
 
+  /// 支出性質；null 表示未設定。
+  Need? need;
+
+  /// 圖片檔名（存在 App 文件資料夾的 photos/ 下）。
+  List<String> photos;
+
   LedgerEvent({
     required this.id,
     required this.time,
@@ -151,7 +176,9 @@ class LedgerEvent {
     this.icon,
     this.tab,
     this.tags,
-  });
+    this.need,
+    List<String>? photos,
+  }) : photos = photos ?? [];
 
   factory LedgerEvent.fromJson(Map<String, dynamic> j) => LedgerEvent(
         id: _s(j['id']),
@@ -160,6 +187,8 @@ class LedgerEvent {
         icon: j['icon'] as String?,
         tab: j['tab'] as String?,
         tags: (j['tags'] as List?)?.map((e) => '$e').toList(),
+        need: Need.fromId(j['need']),
+        photos: (j['photos'] as List?)?.map((e) => '$e').toList(),
         lines: ((j['lines'] as List?) ?? const [])
             .map((e) => LedgerLine.fromJson((e as Map).cast<String, dynamic>()))
             .toList(),
@@ -172,6 +201,8 @@ class LedgerEvent {
         if (icon != null && icon!.isNotEmpty) 'icon': icon,
         if (tab != null && tab!.isNotEmpty) 'tab': tab,
         if (tags != null && tags!.isNotEmpty) 'tags': tags,
+        if (need != null) 'need': need!.id,
+        if (photos.isNotEmpty) 'photos': photos,
         'lines': lines.map((l) => l.toJson()).toList(),
       };
 
@@ -263,6 +294,7 @@ class Template {
   String tab;
   List<String> tags;
   List<LedgerLine> lines;
+  Need? need;
 
   Template({
     required this.id,
@@ -270,6 +302,7 @@ class Template {
     required this.lines,
     this.icon = '',
     this.tab = '',
+    this.need,
     List<String>? tags,
   }) : tags = tags ?? [];
 
@@ -279,6 +312,7 @@ class Template {
         icon: _s(j['icon']),
         tab: _s(j['tab']),
         tags: (j['tags'] as List?)?.map((e) => '$e').toList(),
+        need: Need.fromId(j['need']),
         lines: ((j['lines'] as List?) ?? const [])
             .map((e) => LedgerLine.fromJson((e as Map).cast<String, dynamic>()))
             .toList(),
@@ -290,6 +324,7 @@ class Template {
         'icon': icon,
         'tab': tab,
         'tags': tags,
+        if (need != null) 'need': need!.id,
         'lines': lines.map((l) => l.toJson()).toList(),
       };
 }

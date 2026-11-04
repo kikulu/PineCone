@@ -204,6 +204,8 @@ class FlowTile extends StatelessWidget {
               Text.rich(TextSpan(children: [
                 TextSpan(text: hm(event.time), style: TextStyle(color: p.mute)),
                 for (final t in tags) TextSpan(text: '  #$t', style: TextStyle(color: p.accentDeep)),
+                if (event.need != null) TextSpan(text: '  ${event.need!.label}', style: TextStyle(color: needColor(event.need!))),
+                if (event.photos.isNotEmpty) TextSpan(text: '  📷${event.photos.length}', style: TextStyle(color: p.mute)),
               ]), style: const TextStyle(fontSize: 12)),
               if (event.lines.length > 1)
                 Padding(
@@ -242,6 +244,13 @@ class _MiniPill extends StatelessWidget {
     );
   }
 }
+
+/// 支出性質的代表色。
+Color needColor(Need n) => switch (n) {
+      Need.essential => const Color(0xFF16A37A),
+      Need.optional => const Color(0xFFF5A524),
+      Need.reducible => const Color(0xFFF0694F),
+    };
 
 /// 依事件的 tab 或主分錄推斷所屬分頁（決定顏色）。
 RecordTab tabOfEvent(LedgerEvent e) {

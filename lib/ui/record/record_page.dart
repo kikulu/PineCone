@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/photo_store.dart';
 import '../../logic/dates.dart';
 import '../../logic/expression.dart';
 import '../../models/models.dart';
@@ -7,6 +8,7 @@ import '../../models/record_tab.dart';
 import '../../state/ledger_store.dart';
 import '../../state/ui_prefs.dart';
 import '../../theme/app_theme.dart';
+import '../common/photos.dart';
 import '../common/widgets.dart';
 import 'event_editor.dart';
 import 'keypad.dart';
@@ -36,6 +38,8 @@ class _RecordPageState extends State<RecordPage> {
   late String tabId;
   String? healthAcc;
   final selected = <String>[];
+  final photos = <String>[];
+  Need? need;
   final vals = <String, String>{'main': ''};
 
   /// 目前編輯的欄位：main、x0…（附加分錄）、tags、acc；null 表示收起面板。
@@ -187,8 +191,16 @@ class _RecordPageState extends State<RecordPage> {
       icon: icon,
       tab: tab.id,
       tags: selected.isEmpty ? null : List.of(selected),
+      need: need,
+      photos: List.of(photos),
       lines: lines,
     );
+  }
+
+  Future<void> _addPhotos(bool camera) async {
+    _focus(field);
+    final names = await pickPhotos(context, camera: camera);
+    if (names.isNotEmpty && mounted) setState(() => photos.addAll(names));
   }
 
   void _save({required bool again}) {
@@ -212,6 +224,8 @@ class _RecordPageState extends State<RecordPage> {
           ..['main'] = '';
         field = 'main';
         noteCtl.clear();
+        photos.clear();
+        need = null;
       });
       showToast(context, '已記「${e.title}」：$summary', actionLabel: '復原', onAction: () => s.removeEvent(e.id));
     } else {
@@ -233,6 +247,7 @@ class _RecordPageState extends State<RecordPage> {
       icon: e.icon ?? '',
       tab: tab.id,
       tags: e.tags ?? [],
+      need: e.need,
       lines: e.lines,
     ));
     showToast(context, '已存成範本「${e.title}」');
@@ -286,7 +301,11 @@ class _RecordPageState extends State<RecordPage> {
 
   /// 是否已經輸入內容（取消時要確認）。
   bool get _dirty =>
-      vals.values.any((v) => v.isNotEmpty) || selected.isNotEmpty || noteCtl.text.trim().isNotEmpty;
+      vals.values.any((v) => v.isNotEmpty) ||
+      selected.isNotEmpty ||
+      photos.isNotEmpty ||
+      need != null ||
+      noteCtl.text.trim().isNotEmpty;
 
   /// 取消：沒有輸入直接關閉；有輸入先確認要不要放棄。
   Future<void> _cancel() async {
@@ -299,7 +318,7 @@ class _RecordPageState extends State<RecordPage> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('放棄這筆紀錄？'),
-        content: const Text('已輸入的金額、標籤與備註不會保存。'),
+        content: const Text('已輸入的金額、標籤、圖片與備註不會保存。'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('繼續編輯')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('放棄')),
@@ -312,6 +331,8 @@ class _RecordPageState extends State<RecordPage> {
         ..['main'] = '';
       selected.clear();
       noteCtl.clear();
+      PhotoStore.delete(List.of(photos)); // 放棄的紀錄不留圖片
+      photos.clear();
       nav.pop();
     }
   }
@@ -452,6 +473,17 @@ class _RecordPageState extends State<RecordPage> {
           active: field == 'acc',
           onTap: () => _focus(field == 'acc' ? null : 'acc'),
         ),
+      if (tab.id != 'in')
+        _FieldRow(
+          icon: Icons.flag_outlined,
+          iconColor: const Color(0xFF16A37A),
+          label: '性質',
+          value: need == null ? null : '${need!.icon} ${need!.label}',
+          placeholder: '必要／非必要／可降低',
+          active: field == 'need',
+          onTap: () => _focus(field == 'need' ? null : 'need'),
+          onClear: need == null ? null : () => setState(() => need = null),
+        ),
       _FieldRow(
         icon: Icons.schedule,
         iconColor: const Color(0xFFF5A524),
@@ -477,6 +509,31 @@ class _RecordPageState extends State<RecordPage> {
             onClear: v.isEmpty ? null : () => setState(() => vals.remove('x$i')),
           );
         }),
+      _FieldRow(
+        icon: Icons.photo_library_outlined,
+        iconColor: const Color(0xFFF0694F),
+        label: '圖片',
+        value: photos.isEmpty ? null : '${photos.length} 張',
+        placeholder: PhotoStore.cameraSupported ? '拍照或從相簿選取' : '從檔案選取圖片',
+        active: false,
+        onTap: () => _addPhotos(false),
+        actions: [
+          if (PhotoStore.cameraSupported)
+            IconButton(tooltip: '拍照', onPressed: () => _addPhotos(true), icon: Icon(Icons.photo_camera_outlined, color: p.accentDeep)),
+          IconButton(tooltip: '相簿', onPressed: () => _addPhotos(false), icon: Icon(Icons.add_photo_alternate_outlined, color: p.accentDeep)),
+        ],
+      ),
+      if (photos.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
+          child: PhotoStrip(
+            photos: photos,
+            onRemove: (n) => setState(() {
+              photos.remove(n);
+              PhotoStore.delete([n]);
+            }),
+          ),
+        ),
       _FieldRow(
         icon: Icons.bookmark_border,
         iconColor: const Color(0xFF3B9CF0),
@@ -598,6 +655,9 @@ class _RecordPageState extends State<RecordPage> {
     } else if (f == 'acc') {
       title = '記錄項目';
       content = _accPicker(p);
+    } else if (f == 'need') {
+      title = '性質';
+      content = _needPicker(p);
     } else {
       final (acc, _) = _target();
       final xs = _extras(acc?.id);
@@ -717,6 +777,42 @@ class _RecordPageState extends State<RecordPage> {
                     ),
           ]),
         ),
+      ]),
+    );
+  }
+
+  Widget _needPicker(Palette p) {
+    const hints = {
+      Need.essential: '生活必需，例如房租、三餐、交通',
+      Need.optional: '可有可無，例如娛樂、零食、衝動購物',
+      Need.reducible: '必要但可以花少一點，例如外食改自煮',
+    };
+    return SizedBox(
+      height: 200,
+      child: ListView(children: [
+        for (final n in Need.values)
+          InkWell(
+            onTap: () => setState(() {
+              need = n;
+              field = 'main';
+            }),
+            child: Container(
+              height: 62,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              color: need == n ? tab.color.withValues(alpha: .08) : null,
+              child: Row(children: [
+                Text(n.icon, style: const TextStyle(fontSize: 20)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(n.label, style: const TextStyle(fontSize: 16)),
+                    MuteText(hints[n]!, size: 12),
+                  ]),
+                ),
+                if (need == n) Icon(Icons.check, color: tab.color, size: 20),
+              ]),
+            ),
+          ),
       ]),
     );
   }
@@ -854,6 +950,7 @@ class _FieldRow extends StatelessWidget {
     this.onTap,
     this.onClear,
     this.input,
+    this.actions = const [],
   });
   final IconData? icon;
   final Color? iconColor;
@@ -865,6 +962,7 @@ class _FieldRow extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onClear;
   final Widget? input;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -895,9 +993,10 @@ class _FieldRow extends StatelessWidget {
                       style: TextStyle(fontSize: 16, color: value == null ? p.mute.withValues(alpha: .7) : p.ink),
                     ),
               ),
+              ...actions,
               if (onClear != null)
                 IconButton(onPressed: onClear, icon: Icon(Icons.close, size: 18, color: p.mute))
-              else
+              else if (actions.isEmpty)
                 const SizedBox(width: 12),
             ]),
           ),

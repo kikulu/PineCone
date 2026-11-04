@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../logic/dates.dart';
+import '../../logic/ledger_math.dart';
 import '../../logic/quick_parser.dart';
 import '../../models/models.dart';
 import '../../state/ledger_store.dart';
@@ -38,13 +39,25 @@ class _HomePageState extends State<HomePage> {
       openEventEditor(context, title: r.title);
       return;
     }
+    // 「#必要」「#非必要」「#可降低」當作性質，不當標籤
+    Need? need;
+    final tags = <String>[];
+    for (final t in r.tags) {
+      final n = Need.fromId(t);
+      if (n != null) {
+        need = n;
+      } else {
+        tags.add(t);
+      }
+    }
     final e = LedgerEvent(
       id: newId(),
       time: DateTime.now(),
+      need: need,
       title: r.title,
-      icon: r.icon ?? (r.tags.isEmpty ? null : store.tagIcon(r.tags.first)),
+      icon: r.icon ?? (tags.isEmpty ? null : store.tagIcon(tags.first)),
       tab: r.tab,
-      tags: r.tags.isEmpty ? null : r.tags,
+      tags: tags.isEmpty ? null : tags,
       lines: r.lines,
     );
     store.addEvent(e);
@@ -63,7 +76,7 @@ class _HomePageState extends State<HomePage> {
               onSubmitted: (_) => _quick(),
               style: const TextStyle(fontSize: 14),
               decoration: InputDecoration(
-                hintText: '一句話記：牛肉麵150 #午餐、喝水500',
+                hintText: '一句話記：牛肉麵150 #午餐 #可降低',
                 fillColor: p.card,
               ),
             ),
@@ -160,7 +173,9 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final store = LedgerScope.of(context);
-    final m = store.sum('money', monthSpan(DateTime.now()));
+    final monthEvents = store.eventsIn(monthSpan(DateTime.now()));
+    final m = sumAccount('money', monthEvents);
+    final reducible = sumAccount('money', monthEvents.where((e) => e.need == Need.reducible)).outflow;
     final budget = money.goal.period == Period.month && money.goal.measure == Measure.outflow ? money.goal.value : 0.0;
     final used = budget > 0 ? m.outflow / budget : 0.0;
     final small = TextStyle(fontSize: 12, color: p.mute);
@@ -185,6 +200,11 @@ class _Hero extends StatelessWidget {
             Text(fmt(budget > 0 ? budget - m.outflow : m.net), style: mid),
           ]),
         ]),
+        if (reducible > 0) ...[
+          const SizedBox(height: 8),
+          Text('📉 其中「可降低」${fmt(reducible)} 元，是最容易省下來的部分',
+              style: TextStyle(fontSize: 12, color: p.mute)),
+        ],
         if (budget > 0) ...[
           const SizedBox(height: 12),
           ClipRRect(

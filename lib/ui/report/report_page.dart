@@ -114,36 +114,31 @@ class _PieCard extends StatefulWidget {
 }
 
 class _PieCardState extends State<_PieCard> {
-  static const _modes = [('money', -1, '支出'), ('kcal', 1, '熱量攝取'), ('exercise', -1, '運動時間')];
+  static const _modes = [('money', -1, '支出'), ('need', -1, '支出性質'), ('kcal', 1, '熱量攝取'), ('exercise', -1, '運動時間')];
   int mode = 0;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final store = LedgerScope.of(context);
-    final modes = _modes.where((m) => store.account(m.$1) != null).toList();
+    final modes = _modes.where((m) => store.account(m.$1 == 'need' ? 'money' : m.$1) != null).toList();
     if (modes.isEmpty) return const SizedBox.shrink();
     final m = modes[mode.clamp(0, modes.length - 1)];
-    final acc = store.account(m.$1)!;
-    final slices = topSlices(sumByTag(widget.events, m.$1, m.$2));
+    final isNeed = m.$1 == 'need';
+    final acc = store.account(isNeed ? 'money' : m.$1)!;
+    final slices = topSlices(isNeed ? sumByNeed(widget.events) : sumByTag(widget.events, m.$1, m.$2));
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Text('本月依標籤', style: TextStyle(fontWeight: FontWeight.w600)),
-          const Spacer(),
+        Text(isNeed ? '本月支出依性質' : '本月依標籤', style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 6, children: [
           for (final (i, x) in modes.indexed)
-            Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: GestureDetector(
-                onTap: () => setState(() => mode = i),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: x == m ? p.accent : p.soft,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(x.$3, style: TextStyle(fontSize: 12, color: x == m ? Colors.white : p.ink)),
-                ),
+            GestureDetector(
+              onTap: () => setState(() => mode = i),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: x == m ? p.accent : p.soft, borderRadius: BorderRadius.circular(99)),
+                child: Text(x.$3, style: TextStyle(fontSize: 12, color: x == m ? Colors.white : p.ink)),
               ),
             ),
         ]),
@@ -153,7 +148,7 @@ class _PieCardState extends State<_PieCard> {
         else
           DonutChart(key: ValueKey(m.$1), slices: slices, unit: acc.unit, centerLabel: '本月${m.$3}'),
         const SizedBox(height: 8),
-        const MuteText('點切片或圖例可凸顯；一筆有多個標籤時會分別計入，所以比例加總可能超過 100%。'),
+        MuteText(isNeed ? '點切片或圖例可凸顯；「可降低」就是最容易省下來的部分。' : '點切片或圖例可凸顯；一筆有多個標籤時會分別計入，所以比例加總可能超過 100%。'),
       ]),
     );
   }

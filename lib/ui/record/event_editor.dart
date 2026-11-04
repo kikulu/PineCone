@@ -4,6 +4,8 @@ import '../../logic/dates.dart';
 import '../../models/models.dart';
 import '../../state/ledger_store.dart';
 import '../../theme/app_theme.dart';
+import '../../data/photo_store.dart';
+import '../common/photos.dart';
 import '../common/widgets.dart';
 
 /// 進階多筆分錄編輯器：新增（帶入 [title]/[lines]）或修改／刪除既有 [event]。
@@ -47,6 +49,8 @@ class _EventEditorState extends State<EventEditor> {
   late DateTime time;
   final drafts = <_LineDraft>[];
   bool asTemplate = false;
+  Need? need;
+  final photos = <String>[];
 
   @override
   void initState() {
@@ -54,6 +58,8 @@ class _EventEditorState extends State<EventEditor> {
     final e = widget.event;
     titleCtl = TextEditingController(text: e?.title ?? widget.title ?? '');
     time = e?.time ?? DateTime.now();
+    need = e?.need;
+    photos.addAll(e?.photos ?? const []);
     final src = e?.lines ?? widget.lines ?? const <LedgerLine>[];
     for (final l in src) {
       drafts.add(_LineDraft(l.acc, l.dir, l.amt > 0 ? fmtPlain(l.amt) : '', l.cat));
@@ -81,6 +87,11 @@ class _EventEditorState extends State<EventEditor> {
     setState(() => time = DateTime(d.year, d.month, d.day, t?.hour ?? time.hour, t?.minute ?? time.minute));
   }
 
+  Future<void> _addPhotos(bool camera) async {
+    final names = await pickPhotos(context, camera: camera);
+    if (names.isNotEmpty && mounted) setState(() => photos.addAll(names));
+  }
+
   void _save() {
     final store = LedgerScope.read(context);
     final lines = <LedgerLine>[];
@@ -106,6 +117,8 @@ class _EventEditorState extends State<EventEditor> {
       icon: old?.icon,
       tab: old?.tab,
       tags: old?.tags,
+      need: need,
+      photos: List.of(photos),
       lines: lines,
     );
     if (old != null) {
@@ -120,6 +133,7 @@ class _EventEditorState extends State<EventEditor> {
         icon: e.icon ?? '',
         tab: e.tab ?? '',
         tags: e.tags ?? [],
+        need: need,
         lines: lines.map((l) => l.copy()).toList(),
       ));
     }
@@ -227,6 +241,35 @@ class _EventEditorState extends State<EventEditor> {
             icon: const Icon(Icons.add),
             label: const Text('加一行分錄'),
           ),
+          const SizedBox(height: 4),
+          const MuteText('性質'),
+          const SizedBox(height: 4),
+          Wrap(spacing: 8, children: [
+            for (final n in Need.values)
+              ChoiceChip(
+                label: Text('${n.icon} ${n.label}'),
+                selected: need == n,
+                showCheckmark: false,
+                onSelected: (v) => setState(() => need = v ? n : null),
+              ),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            const MuteText('圖片'),
+            const Spacer(),
+            if (PhotoStore.cameraSupported)
+              IconButton(
+                tooltip: '拍照',
+                onPressed: () => _addPhotos(true),
+                icon: Icon(Icons.photo_camera_outlined, color: p.accentDeep),
+              ),
+            IconButton(
+              tooltip: '相簿',
+              onPressed: () => _addPhotos(false),
+              icon: Icon(Icons.add_photo_alternate_outlined, color: p.accentDeep),
+            ),
+          ]),
+          PhotoStrip(photos: photos, onRemove: (n) => setState(() => photos.remove(n))),
           CheckboxListTile(
             value: asTemplate,
             onChanged: (v) => setState(() => asTemplate = v ?? false),
