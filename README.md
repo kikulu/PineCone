@@ -95,13 +95,14 @@ lib/
 test/              單元測試與 widget 測試
 tool/              字串產生器、語法檢查
 docs/              產品、資料模型、架構、UI 規格、開發與上架文件
+store/             Google Play 商店文案（四語）、圖示與主題圖片
 ```
 
 ## 文件
 
 - [產品概念](docs/01-產品概念.md) · [資料模型](docs/02-資料模型.md) · [架構](docs/03-架構.md) · [UI 規格](docs/04-UI規格.md)
 - [開發指南](docs/05-開發指南.md) · [路線圖](docs/06-路線圖.md) · [各階段建置提示詞](docs/09-建置提示詞.md)
-- [GitHub 發佈](docs/07-GitHub發佈.md) · [Google Play 上架](docs/08-GooglePlay上架.md) · [隱私權政策](docs/privacy-policy.md)
+- [GitHub 發佈](docs/07-GitHub發佈.md) · [Google Play 上架](docs/08-GooglePlay上架.md) · [上架審核資料](docs/10-上架審核資料.md) · [隱私權政策](docs/privacy-policy.md)
 - [CHANGELOG](CHANGELOG.md) · [參與開發](CONTRIBUTING.md)
 
 ## 參與開發

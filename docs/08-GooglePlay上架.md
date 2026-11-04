@@ -123,7 +123,7 @@ fvm flutter build appbundle --release
 | 金融功能聲明 | 屬於個人記帳／預算追蹤，不涉及付款、借貸、投資交易 |
 | 新聞、政府、COVID 等聲明 | 皆否 |
 
-**商店資訊**：文案與素材規格見 [store-listing-zh-TW.md](store-listing-zh-TW.md)。
+**商店資訊與各表單的填法**：見 [10 上架審核資料](10-上架審核資料.md)；四種語言文案在 [`store/listing/`](../store/listing/)，圖示與主題圖片在 [`store/graphics/`](../store/graphics/)。
 
 ## 7. 測試軌道
 

@@ -30,7 +30,8 @@ lib/
   theme/    app_theme.dart（Palette 色票、AppTheme 主題列舉、buildTheme）
   ui/       shell、home、record、flow、report、settings、startup、common
 test/       logic、quick_parser、store、insights、csv、widget_smoke
-docs/       01–09 規格與流程、store-listing、privacy-policy
+docs/       01–10 規格與流程（10 為上架審核資料）、privacy-policy（中、英）
+store/      listing/ 四語商店文案、graphics/ 圖示與主題圖片
 tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 ```
 

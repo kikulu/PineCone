@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### 新增
+- 上架審核資料：Play Console 各表單填法（docs/10）、四種語言商店文案與版本資訊（store/listing）、512 圖示與四語主題圖片（store/graphics）、英文隱私權政策
 - 多國語言：繁體中文、English、한국어、日本語，設定 › 語言可切換或跟隨系統；預設帳戶與標籤依語言建立；一句話記帳支援各語言單位與收入關鍵字
 - GitHub README（繁中、English）
 - 品牌：專案改名 PineCone（套件 `pinecone`、applicationId `com.kikulu.pinecone`）；倉鼠抱松果標誌用於載入頁、免責聲明、首頁標題列與 App 圖示（flutter_launcher_icons）

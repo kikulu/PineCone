@@ -95,6 +95,7 @@ lib/
 test/              unit and widget tests
 tool/              string generator, syntax check
 docs/              product, data model, architecture, UI spec, release docs (Chinese)
+store/             Google Play listings (4 languages), icon and feature graphics
 ```
 
 ## Contributing
