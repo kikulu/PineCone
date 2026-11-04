@@ -126,7 +126,7 @@ class _BottomBar extends StatelessWidget {
               border: Border.all(color: p.card, width: 4),
               boxShadow: [BoxShadow(color: p.accent.withValues(alpha: .3), blurRadius: 14, offset: const Offset(0, 6))],
             ),
-            child: const Icon(Icons.add, color: Colors.white, size: 30),
+            child: Icon(Icons.add, color: p.onAccent, size: 30),
           ),
         ),
       ),

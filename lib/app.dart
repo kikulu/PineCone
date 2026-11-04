@@ -47,11 +47,14 @@ class _LifeLedgerAppState extends State<LifeLedgerApp> with WidgetsBindingObserv
       store: widget.store,
       child: UiPrefsScope(
         prefs: widget.prefs,
-        child: MaterialApp(
+        child: ListenableBuilder(
+          listenable: widget.prefs,
+          builder: (context, _) => MaterialApp(
           title: '生活總帳',
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(Brightness.light),
-          darkTheme: buildTheme(Brightness.dark),
+          theme: widget.prefs.theme.light,
+          darkTheme: widget.prefs.theme.dark,
+          themeMode: widget.prefs.theme.mode,
           locale: const Locale('zh', 'TW'),
           supportedLocales: const [Locale('zh', 'TW'), Locale('en')],
           localizationsDelegates: const [
@@ -60,6 +63,7 @@ class _LifeLedgerAppState extends State<LifeLedgerApp> with WidgetsBindingObserv
             GlobalCupertinoLocalizations.delegate,
           ],
           home: _Root(loading: widget.loading),
+          ),
         ),
       ),
     );

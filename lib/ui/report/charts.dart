@@ -6,16 +6,6 @@ import '../../logic/insights.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 
-/// 圓餅圖用的分類色（亮暗模式都清楚）。
-const sliceColors = [
-  Color(0xFF14B8A6),
-  Color(0xFF38BDF8),
-  Color(0xFFF5A524),
-  Color(0xFFF0694F),
-  Color(0xFF9B7CF0),
-  Color(0xFF8B98A5),
-];
-
 /// 環狀圓餅圖 + 圖例。點圖例或切片可凸顯。
 class DonutChart extends StatefulWidget {
   const DonutChart({super.key, required this.slices, required this.unit, this.centerLabel = '合計'});
@@ -45,7 +35,7 @@ class _DonutChartState extends State<DonutChart> {
             setState(() => focus = i == focus ? null : i);
           },
           child: CustomPaint(
-            painter: _DonutPainter(widget.slices, total, f, p.soft),
+            painter: _DonutPainter(widget.slices, total, f, p.soft, p.chart),
             child: Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 MuteText(f == null ? widget.centerLabel : widget.slices[f].$1, size: 11),
@@ -71,7 +61,7 @@ class _DonutChartState extends State<DonutChart> {
                     Container(
                       width: 10,
                       height: 10,
-                      decoration: BoxDecoration(color: sliceColors[i % sliceColors.length], shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: p.chartColor(i), shape: BoxShape.circle),
                     ),
                     const SizedBox(width: 8),
                     Expanded(child: Text(widget.slices[i].$1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
@@ -104,11 +94,12 @@ class _DonutChartState extends State<DonutChart> {
 }
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.slices, this.total, this.focus, this.track);
+  _DonutPainter(this.slices, this.total, this.focus, this.track, this.colors);
   final List<(String, double)> slices;
   final double total;
   final int? focus;
   final Color track;
+  final List<Color> colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -129,7 +120,7 @@ class _DonutPainter extends CustomPainter {
       final sweep = slices[i].$2 / total * math.pi * 2;
       final on = focus == null || focus == i;
       final paint = Paint()
-        ..color = sliceColors[i % sliceColors.length].withValues(alpha: on ? 1 : .3)
+        ..color = colors[i % colors.length].withValues(alpha: on ? 1 : .3)
         ..style = PaintingStyle.stroke
         ..strokeWidth = focus == i ? thick + 6 : thick;
       canvas.drawArc(rect, start + (slices.length > 1 ? gap / 2 : 0),
@@ -139,7 +130,8 @@ class _DonutPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DonutPainter old) => old.focus != focus || old.total != total || old.slices != slices;
+  bool shouldRepaint(_DonutPainter old) =>
+      old.focus != focus || old.total != total || old.slices != slices || old.colors != colors;
 }
 
 /// 生活關聯圖（知識圖譜）：內圈是帳戶，外圈是標籤，線越粗代表一起出現越多次。

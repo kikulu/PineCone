@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../theme/app_theme.dart';
+
 enum Hand { left, right }
 
 /// 首頁可配置的區塊。
@@ -27,6 +29,10 @@ class UiPrefs extends ChangeNotifier {
   static const _kOrder = 'home_order';
   static const _kHidden = 'home_hidden';
   static const _kDisclaimer = 'disclaimer_version';
+  static const _kTheme = 'app_theme';
+
+  /// 目前主題，預設跟隨系統（囤囤淺色／深色）。
+  AppTheme theme = AppTheme.fallback;
 
   bool oneHand = false;
   Hand hand = Hand.right;
@@ -47,6 +53,7 @@ class UiPrefs extends ChangeNotifier {
     homeOrder = _normalizeOrder(p.getStringList(_kOrder));
     homeHidden = (p.getStringList(_kHidden) ?? const []).toSet();
     disclaimerAccepted = p.getInt(_kDisclaimer) ?? 0;
+    theme = AppTheme.fromId(p.getString(_kTheme));
     notifyListeners();
   }
 
@@ -70,6 +77,12 @@ class UiPrefs extends ChangeNotifier {
     hand = h;
     notifyListeners();
     (await SharedPreferences.getInstance()).setString(_kSide, h == Hand.left ? 'left' : 'right');
+  }
+
+  Future<void> setTheme(AppTheme t) async {
+    theme = t;
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setString(_kTheme, t.id);
   }
 
   bool get leftHanded => oneHand && hand == Hand.left;

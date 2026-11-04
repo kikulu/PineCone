@@ -83,7 +83,7 @@ class _HomePageState extends State<HomePage> {
                   height: 28,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(gradient: p.actionGradient, borderRadius: BorderRadius.circular(8)),
-                  child: const Icon(Icons.bolt, color: Colors.white, size: 18),
+                  child: Icon(Icons.bolt, color: p.onAccent, size: 18),
                 ),
                 const SizedBox(width: 8),
                 const Text('一句話記帳', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
@@ -121,9 +121,9 @@ class _HomePageState extends State<HomePage> {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: _quick,
-                      child: const Tooltip(
+                      child: Tooltip(
                         message: '記下來',
-                        child: Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 26),
+                        child: Icon(Icons.arrow_upward_rounded, color: p.onAccent, size: 26),
                       ),
                     ),
                   ),
@@ -373,7 +373,7 @@ class _PeriodRows extends StatelessWidget {
     final now = DateTime.now();
     final w = weekSpan(now);
     final rows = [
-      ('今天', daySpan(now), '${now.month}月${now.day}日', '${now.day}', const Color(0xFF14B8A6)),
+      ('今天', daySpan(now), '${now.month}月${now.day}日', '${now.day}', p.accent),
       ('本週', w, '${md(w.start)} - ${md(w.end.subtract(const Duration(days: 1)))}', '週', const Color(0xFFF5A524)),
       ('本月', monthSpan(now), '${now.month}月', '${now.month}', const Color(0xFF3B9CF0)),
       ('本年', yearSpan(now), '${now.year}年', '年', const Color(0xFF9B7CF0)),
@@ -482,7 +482,7 @@ class _MetricRowState extends State<_MetricRow> {
                       color: today?.value == i ? p.accent : p.soft,
                     ),
                     child: Text(m.scale == 5 ? faces[i - 1] : '$i',
-                        style: TextStyle(fontSize: m.scale == 5 ? 19 : 14, color: today?.value == i ? Colors.white : p.ink)),
+                        style: TextStyle(fontSize: m.scale == 5 ? 19 : 14, color: today?.value == i ? p.onAccent : p.ink)),
                   ),
                 ),
             ]),

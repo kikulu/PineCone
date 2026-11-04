@@ -36,6 +36,12 @@ class SettingsPage extends StatelessWidget {
         const SectionHeader('操作'),
         _NavGroup(children: [
           _NavTile(
+            icon: Icons.palette_outlined,
+            title: '主題',
+            value: prefs.theme.label,
+            page: const ThemePage(),
+          ),
+          _NavTile(
             icon: Icons.back_hand_outlined,
             title: '單手模式',
             value: prefs.oneHand ? (prefs.hand == Hand.left ? '開啟・左手' : '開啟・右手') : '關閉',
@@ -181,6 +187,72 @@ Future<bool> _confirm(BuildContext context, String title, String body) async {
 }
 
 // ---------- 操作 ----------
+
+/// 主題選擇：預設「跟隨系統」，在囤囤淺色與深色之間自動切換。
+class ThemePage extends StatelessWidget {
+  const ThemePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = UiPrefsScope.of(context);
+    final p = Palette.of(context);
+    return _SubPage(title: '主題', children: [
+      _NavGroup(children: [
+        for (final t in AppTheme.values)
+          ListTile(
+            leading: _ThemeSwatch(theme: t),
+            title: Text(t.label),
+            subtitle: Text(t.hint, style: const TextStyle(fontSize: 12)),
+            trailing: prefs.theme == t
+                ? Icon(Icons.check_circle, color: p.accentDeep)
+                : Icon(Icons.circle_outlined, color: p.line),
+            selected: prefs.theme == t,
+            selectedColor: p.ink,
+            onTap: () => prefs.setTheme(t),
+          ),
+      ]),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(4, 12, 4, 0),
+        child: MuteText('預設為「跟隨系統」：手機切到深色模式時自動換成囤囤深色。這個設定只存在這台裝置。'),
+      ),
+    ]);
+  }
+}
+
+/// 主題縮圖：底色上放主色、次色、流入、流出四個色點；跟隨系統則左右各半。
+class _ThemeSwatch extends StatelessWidget {
+  const _ThemeSwatch({required this.theme});
+  final AppTheme theme;
+
+  Widget _half(Palette p) => Expanded(
+        child: Container(
+          color: p.bg,
+          alignment: Alignment.center,
+          child: Wrap(spacing: 2, runSpacing: 2, children: [
+            for (final c in [p.accent, p.accentDeep, p.inflow, p.outflow])
+              Container(width: 7, height: 7, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+          ]),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = theme.darkPalette;
+    return Container(
+      width: 44,
+      height: 44,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Palette.of(context).line),
+      ),
+      child: Row(children: [
+        _half(theme.palette),
+        if (dark != null) _half(dark),
+      ]),
+    );
+  }
+}
 
 class OneHandPage extends StatelessWidget {
   const OneHandPage({super.key});

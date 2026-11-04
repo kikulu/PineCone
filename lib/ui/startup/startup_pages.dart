@@ -20,7 +20,7 @@ class AppLogo extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * .28),
         boxShadow: [BoxShadow(color: p.accent.withValues(alpha: .3), blurRadius: 24, offset: const Offset(0, 10))],
       ),
-      child: Icon(Icons.auto_stories_rounded, color: Colors.white, size: size * .52),
+      child: Icon(Icons.auto_stories_rounded, color: p.onAccent, size: size * .52),
     );
   }
 }

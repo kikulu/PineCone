@@ -43,7 +43,7 @@ class _ReportPageState extends State<ReportPage> {
                 selected: days == n,
                 onSelected: (_) => setState(() => days = n),
                 selectedColor: p.accent,
-                labelStyle: TextStyle(color: days == n ? Colors.white : p.ink),
+                labelStyle: TextStyle(color: days == n ? p.onAccent : p.ink),
                 showCheckmark: false,
               ),
             ),
@@ -138,7 +138,7 @@ class _PieCardState extends State<_PieCard> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: x == m ? p.accent : p.soft, borderRadius: BorderRadius.circular(99)),
-                child: Text(x.$3, style: TextStyle(fontSize: 12, color: x == m ? Colors.white : p.ink)),
+                child: Text(x.$3, style: TextStyle(fontSize: 12, color: x == m ? p.onAccent : p.ink)),
               ),
             ),
         ]),

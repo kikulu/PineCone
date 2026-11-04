@@ -38,7 +38,7 @@ class Keypad extends StatelessWidget {
                         style: TextStyle(
                           fontSize: isOk || isAgain ? 16 : 22,
                           fontWeight: isOk ? FontWeight.w500 : FontWeight.w300,
-                          color: isOk ? Colors.white : isAgain ? p.accentDeep : isOp ? p.mute : p.ink,
+                          color: isOk ? p.onAccent : isAgain ? p.accentDeep : isOp ? p.mute : p.ink,
                         ),
                       ),
               ),

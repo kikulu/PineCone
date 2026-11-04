@@ -95,9 +95,9 @@ class GradientButton extends StatelessWidget {
           onTap: onTap,
           child: Center(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) Icon(icon, color: Colors.white, size: 22),
+              if (icon != null) Icon(icon, color: p.onAccent, size: 22),
               if (icon != null) const SizedBox(width: 6),
-              Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
+              Text(label, style: TextStyle(color: p.onAccent, fontSize: 16, fontWeight: FontWeight.w500)),
             ]),
           ),
         ),

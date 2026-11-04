@@ -333,7 +333,7 @@ class _FlowPageState extends State<FlowPage> {
                               child: Text('${d.day}',
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: sel ? Colors.white : isToday ? p.accentDeep : p.ink,
+                                    color: sel ? p.onAccent : isToday ? p.accentDeep : p.ink,
                                     fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
                                   )),
                             ),
@@ -473,7 +473,7 @@ class _Chip extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(color: on ? p.accent : p.card, borderRadius: BorderRadius.circular(99)),
-          child: Text(label, style: TextStyle(fontSize: 13, color: on ? Colors.white : p.ink)),
+          child: Text(label, style: TextStyle(fontSize: 13, color: on ? p.onAccent : p.ink)),
         ),
       ),
     );
