@@ -84,4 +84,6 @@ Google Play 要求公開的隱私權政策網址。可以用 GitHub Pages 發佈
 
 ## 8. 授權條款
 
-repo 目前沒有 LICENSE。公開前請自行決定授權方式（例如保留所有權利、MIT、GPL），再加上 `LICENSE` 檔。
+本專案採 **MIT 授權**，全文在根目錄 `LICENSE`，App 內「設定 › 關於 › 授權條款」也可查看。GitHub 會自動辨識並在 repo 首頁顯示「MIT license」。
+
+修改著作權人名稱時，請同時更新 `LICENSE` 與 `lib/legal.dart` 的 `mitLicense`。

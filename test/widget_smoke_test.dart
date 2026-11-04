@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_ledger/app.dart';
 import 'package:life_ledger/data/ledger_repository.dart';
+import 'package:life_ledger/legal.dart';
 import 'package:life_ledger/logic/dates.dart';
 import 'package:life_ledger/state/ledger_store.dart';
 import 'package:life_ledger/state/ui_prefs.dart';
@@ -15,7 +16,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final store = LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero);
-    final prefs = UiPrefs();
+    final prefs = UiPrefs()..disclaimerAccepted = disclaimerVersion;
     await tester.pumpWidget(LifeLedgerApp(store: store, prefs: prefs));
     await tester.pumpAndSettle();
 
@@ -54,7 +55,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final store = LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero);
-    await tester.pumpWidget(LifeLedgerApp(store: store, prefs: UiPrefs()));
+    await tester.pumpWidget(LifeLedgerApp(store: store, prefs: UiPrefs()..disclaimerAccepted = disclaimerVersion));
     await tester.pumpAndSettle();
 
     // 沒輸入：直接關閉
@@ -76,5 +77,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('✓ 保存'), findsNothing);
     expect(store.eventsOnDay(DateTime.now()), isEmpty);
+  });
+
+  testWidgets('首次開啟：免責聲明需勾選同意才能進入主畫面', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final prefs = UiPrefs();
+    await tester.pumpWidget(LifeLedgerApp(store: LedgerStore(MemoryLedgerRepository()), prefs: prefs));
+    await tester.pumpAndSettle();
+    expect(find.text('我已閱讀並同意以上說明'), findsOneWidget);
+
+    // 未勾選時按「開始使用」沒有作用
+    await tester.tap(find.text('開始使用'));
+    await tester.pumpAndSettle();
+    expect(find.text('我已閱讀並同意以上說明'), findsOneWidget);
+
+    await tester.tap(find.text('我已閱讀並同意以上說明'));
+    await tester.pump();
+    await tester.tap(find.text('開始使用'));
+    await tester.pumpAndSettle();
+    expect(prefs.disclaimerAccepted, disclaimerVersion);
+    expect(find.text('生活總帳'), findsOneWidget);
   });
 }

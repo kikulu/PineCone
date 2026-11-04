@@ -1,0 +1,243 @@
+import 'package:flutter/material.dart';
+
+import '../../legal.dart';
+import '../../theme/app_theme.dart';
+import '../common/widgets.dart';
+
+/// App 標誌：漸層圓角方塊 + 帳本圖示。
+class AppLogo extends StatelessWidget {
+  const AppLogo({super.key, this.size = 88});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: p.actionGradient,
+        borderRadius: BorderRadius.circular(size * .28),
+        boxShadow: [BoxShadow(color: p.accent.withValues(alpha: .3), blurRadius: 24, offset: const Offset(0, 10))],
+      ),
+      child: Icon(Icons.auto_stories_rounded, color: Colors.white, size: size * .52),
+    );
+  }
+}
+
+/// 載入頁：讀取資料與偏好設定時顯示。
+class SplashPage extends StatelessWidget {
+  const SplashPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(gradient: p.heroGradient),
+        child: SafeArea(
+          child: Column(children: [
+            const Spacer(flex: 3),
+            const AppLogo(),
+            const SizedBox(height: 22),
+            Text(appName, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: p.ink, letterSpacing: 2)),
+            const SizedBox(height: 6),
+            Text(appTagline, style: TextStyle(fontSize: 14, color: p.mute, letterSpacing: 1)),
+            const Spacer(flex: 2),
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.4, color: p.accent),
+            ),
+            const SizedBox(height: 10),
+            const MuteText('載入中…'),
+            const Spacer(),
+            MuteText('v$appVersion', size: 11),
+            const SizedBox(height: 16),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// 免責聲明。[onAccept] 不為 null 時是首次開啟的同意頁（必須勾選同意才能開始）；
+/// 否則是從「設定 › 關於」進入的唯讀頁。
+class DisclaimerPage extends StatefulWidget {
+  const DisclaimerPage({super.key, this.onAccept});
+  final VoidCallback? onAccept;
+
+  @override
+  State<DisclaimerPage> createState() => _DisclaimerPageState();
+}
+
+class _DisclaimerPageState extends State<DisclaimerPage> {
+  bool agreed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final firstRun = widget.onAccept != null;
+    final content = ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      children: [
+        if (firstRun) ...[
+          const SizedBox(height: 16),
+          const Center(child: AppLogo(size: 64)),
+          const SizedBox(height: 14),
+          Center(child: Text('歡迎使用$appName', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+          const SizedBox(height: 4),
+          const Center(child: MuteText('開始之前，請閱讀以下說明')),
+          const SizedBox(height: 18),
+        ],
+        for (final (i, item) in disclaimerItems.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: AppCard(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: p.hero1, shape: BoxShape.circle),
+                  child: Text('${i + 1}', style: TextStyle(fontSize: 12, color: p.accentDeep, fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(item.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text(item.$2, style: TextStyle(fontSize: 13, color: p.ink, height: 1.55)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        const SizedBox(height: 4),
+        const MuteText('本軟體以 MIT 授權釋出，全文見「設定 › 關於 › 授權條款」。', size: 12),
+      ],
+    );
+
+    if (!firstRun) {
+      return Scaffold(appBar: AppBar(title: const Text('免責聲明')), body: content);
+    }
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(children: [
+          Expanded(child: content),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 8, 20, 16),
+            decoration: BoxDecoration(color: p.card, border: Border(top: BorderSide(color: p.line))),
+            child: Column(children: [
+              CheckboxListTile(
+                value: agreed,
+                onChanged: (v) => setState(() => agreed = v ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                title: const Text('我已閱讀並同意以上說明', style: TextStyle(fontSize: 14)),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                width: double.infinity,
+                child: Opacity(
+                  opacity: agreed ? 1 : .4,
+                  child: IgnorePointer(
+                    ignoring: !agreed,
+                    child: GradientButton(label: '開始使用', onTap: widget.onAccept!),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// MIT 授權全文 + 中文摘要 + 第三方開放原始碼授權入口。
+class LicensePageZh extends StatelessWidget {
+  const LicensePageZh({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('授權條款')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
+        AppCard(
+          color: p.hero1,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('MIT 授權（中文摘要）', style: TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Text(mitSummaryZh, style: TextStyle(fontSize: 13, height: 1.6, color: p.ink)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        AppCard(
+          child: SelectableText(
+            mitLicense,
+            style: TextStyle(fontSize: 12, height: 1.5, fontFamily: 'monospace', color: p.ink),
+          ),
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: () => showLicensePage(
+            context: context,
+            applicationName: appName,
+            applicationVersion: 'v$appVersion',
+            applicationLegalese: 'Copyright (c) 2026 kikulu · MIT License',
+          ),
+          icon: const Icon(Icons.inventory_2_outlined),
+          label: const Text('第三方開放原始碼套件授權'),
+        ),
+      ]),
+    );
+  }
+}
+
+/// 關於：版本、免責聲明、授權條款。
+class AboutPageZh extends StatelessWidget {
+  const AboutPageZh({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    void go(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    return Scaffold(
+      appBar: AppBar(title: const Text('關於')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+        const SizedBox(height: 12),
+        const Center(child: AppLogo(size: 72)),
+        const SizedBox(height: 12),
+        Center(child: Text(appName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+        Center(child: MuteText('v$appVersion · $appTagline')),
+        const SizedBox(height: 20),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(children: [
+            ListTile(
+              leading: Icon(Icons.info_outline, color: p.accentDeep),
+              title: const Text('免責聲明'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => go(const DisclaimerPage()),
+            ),
+            Divider(height: 1, indent: 52, color: p.line),
+            ListTile(
+              leading: Icon(Icons.gavel_outlined, color: p.accentDeep),
+              title: const Text('授權條款'),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('MIT', style: TextStyle(color: p.mute, fontSize: 13)),
+                const Icon(Icons.chevron_right),
+              ]),
+              onTap: () => go(const LicensePageZh()),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 20),
+        const Center(child: MuteText('Copyright (c) 2026 kikulu', size: 11)),
+      ]),
+    );
+  }
+}

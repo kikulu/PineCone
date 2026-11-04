@@ -5,6 +5,8 @@
 ## [Unreleased]
 
 ### 新增
+- 啟動載入頁、首次開啟的免責聲明同意頁
+- MIT 授權：LICENSE 檔、App 內授權條款頁（含中文摘要與第三方套件授權）、關於頁
 - GitHub Actions（CI、Android 發佈）、Issue／PR 範本、CONTRIBUTING
 - Google Play 上架文件、商店文案、隱私權政策草稿、各階段建置提示詞
 - 首頁區塊可配置：拖曳排序、開關顯示、還原預設

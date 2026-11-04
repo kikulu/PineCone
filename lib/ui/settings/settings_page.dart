@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../legal.dart';
 import '../../models/models.dart';
 import '../../models/record_tab.dart';
 import '../../state/ledger_store.dart';
 import '../../state/ui_prefs.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import '../startup/startup_pages.dart';
 
 /// 設定首頁：分組清單，每一項進入自己的子頁，避免一頁塞滿。
 class SettingsPage extends StatelessWidget {
@@ -48,8 +50,12 @@ class SettingsPage extends StatelessWidget {
         const _NavGroup(children: [
           _NavTile(icon: Icons.cloud_download_outlined, title: '備份、匯入與匯出', page: DataPage()),
         ]),
-        const SizedBox(height: 24),
-        const Center(child: MuteText('生活總帳 v0.1.0')),
+        const SectionHeader('關於'),
+        const _NavGroup(children: [
+          _NavTile(icon: Icons.info_outline, title: '關於生活總帳', value: 'v$appVersion', page: AboutPageZh()),
+          _NavTile(icon: Icons.gavel_outlined, title: '免責聲明', page: DisclaimerPage()),
+          _NavTile(icon: Icons.description_outlined, title: '授權條款', value: 'MIT', page: LicensePageZh()),
+        ]),
       ],
     );
   }

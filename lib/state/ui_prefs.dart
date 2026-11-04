@@ -26,6 +26,7 @@ class UiPrefs extends ChangeNotifier {
   static const _kSide = 'onehand_side';
   static const _kOrder = 'home_order';
   static const _kHidden = 'home_hidden';
+  static const _kDisclaimer = 'disclaimer_version';
 
   bool oneHand = false;
   Hand hand = Hand.right;
@@ -36,12 +37,16 @@ class UiPrefs extends ChangeNotifier {
   /// 隱藏的首頁區塊。
   Set<String> homeHidden = {};
 
+  /// 已同意的免責聲明版本（0 表示尚未同意）。
+  int disclaimerAccepted = 0;
+
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     oneHand = p.getBool(_kOn) ?? false;
     hand = p.getString(_kSide) == 'left' ? Hand.left : Hand.right;
     homeOrder = _normalizeOrder(p.getStringList(_kOrder));
     homeHidden = (p.getStringList(_kHidden) ?? const []).toSet();
+    disclaimerAccepted = p.getInt(_kDisclaimer) ?? 0;
     notifyListeners();
   }
 
@@ -68,6 +73,12 @@ class UiPrefs extends ChangeNotifier {
   }
 
   bool get leftHanded => oneHand && hand == Hand.left;
+
+  Future<void> acceptDisclaimer(int version) async {
+    disclaimerAccepted = version;
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setInt(_kDisclaimer, version);
+  }
 
   /// 首頁實際顯示的區塊（依順序、排除隱藏）。
   List<String> get visibleHome => [for (final id in homeOrder) if (!homeHidden.contains(id)) id];
