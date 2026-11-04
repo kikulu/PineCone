@@ -4,10 +4,12 @@ import '../../logic/dates.dart';
 import '../../logic/quick_parser.dart';
 import '../../models/models.dart';
 import '../../state/ledger_store.dart';
+import '../../state/ui_prefs.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../record/event_editor.dart';
 import '../record/record_page.dart';
+import '../settings/settings_page.dart';
 import '../shell.dart';
 
 class HomePage extends StatefulWidget {
@@ -50,24 +52,7 @@ class _HomePageState extends State<HomePage> {
         actionLabel: '復原', onAction: () => store.removeEvent(e.id));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final store = LedgerScope.of(context);
-    final now = DateTime.now();
-    final money = store.account('money');
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
-      children: [
-        Row(children: [
-          const Text('生活總帳', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
-          const Spacer(),
-          MuteText('${now.month}月${now.day}日 週${weekdayZh[now.weekday - 1]}'),
-        ]),
-        const SizedBox(height: 10),
-        if (money != null) _Hero(money: money),
-        const SizedBox(height: 14),
+  Widget _recordBlock(Palette p) => Column(children: [
         GradientButton(label: '記一筆', icon: Icons.add, onTap: () => openRecordPage(context)),
         const SizedBox(height: 10),
         Row(children: [
@@ -90,9 +75,9 @@ class _HomePageState extends State<HomePage> {
             child: const Text('記', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ]),
-        const _Rings(),
-        if (money != null) const _PeriodRows(),
-        const _Metrics(),
+      ]);
+
+  Widget _todayBlock(LedgerStore store, DateTime now) => Column(children: [
         SectionHeader('今日流水',
             trailing: GestureDetector(
               onTap: () => NavScope.read(context).go(1),
@@ -105,7 +90,7 @@ class _HomePageState extends State<HomePage> {
             if (events.isEmpty) {
               return const Padding(
                 padding: EdgeInsets.symmetric(vertical: 18),
-                child: MuteText('今天還沒記帳。\n點「記一筆」或在上方打「牛肉麵150」，\n會同時記到金錢、熱量和蛋白質。',
+                child: MuteText('今天還沒記帳。\n點「記一筆」或打「牛肉麵150」，\n會同時記到金錢、熱量和蛋白質。',
                     size: 13, align: TextAlign.center),
               );
             }
@@ -113,6 +98,54 @@ class _HomePageState extends State<HomePage> {
               for (final e in events) FlowTile(event: e, onTap: () => openEventEditor(context, event: e)),
             ]);
           }),
+        ),
+      ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final prefs = UiPrefsScope.of(context);
+    final now = DateTime.now();
+    final money = store.account('money');
+
+    // 依「設定 › 首頁版面」的順序與顯示設定組裝區塊
+    final blocks = <Widget>[];
+    for (final id in prefs.visibleHome) {
+      switch (id) {
+        case 'hero':
+          if (money != null) blocks.addAll([const SizedBox(height: 12), _Hero(money: money)]);
+        case 'record':
+          blocks.addAll([const SizedBox(height: 14), _recordBlock(p)]);
+        case 'rings':
+          blocks.add(const _Rings());
+        case 'period':
+          if (money != null) blocks.add(const _PeriodRows());
+        case 'metrics':
+          blocks.add(const _Metrics());
+        case 'today':
+          blocks.add(_todayBlock(store, now));
+      }
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+      children: [
+        Row(children: [
+          const Text('生活總帳', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+          const Spacer(),
+          MuteText('${now.month}月${now.day}日 週${weekdayZh[now.weekday - 1]}'),
+        ]),
+        ...blocks,
+        if (blocks.isEmpty)
+          const Padding(padding: EdgeInsets.all(32), child: Center(child: MuteText('所有區塊都已隱藏', size: 13))),
+        const SizedBox(height: 16),
+        Center(
+          child: TextButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HomeLayoutPage())),
+            icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+            label: const Text('調整首頁區塊'),
+          ),
         ),
       ],
     );

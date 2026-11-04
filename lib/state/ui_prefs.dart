@@ -3,19 +3,56 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 enum Hand { left, right }
 
-/// 只跟這台裝置有關的偏好（不同步）：單手模式、慣用手。
+/// 首頁可配置的區塊。
+class HomeSection {
+  final String id;
+  final String name;
+  final String hint;
+  const HomeSection(this.id, this.name, this.hint);
+}
+
+const homeSections = <HomeSection>[
+  HomeSection('hero', '本月收支', '本月支出、收入、預算餘額'),
+  HomeSection('record', '記一筆', '記一筆按鈕與一句話記帳'),
+  HomeSection('rings', '今日生活帳戶', '熱量、喝水、運動等進度圓環'),
+  HomeSection('period', '收支概覽', '今天／本週／本月／本年'),
+  HomeSection('metrics', '身體狀態', '體重、心情等快照'),
+  HomeSection('today', '今日流水', '今天的紀錄'),
+];
+
+/// 只跟這台裝置有關的偏好（不同步）：單手模式、慣用手、首頁版面。
 class UiPrefs extends ChangeNotifier {
   static const _kOn = 'onehand_on';
   static const _kSide = 'onehand_side';
+  static const _kOrder = 'home_order';
+  static const _kHidden = 'home_hidden';
 
   bool oneHand = false;
   Hand hand = Hand.right;
+
+  /// 首頁區塊順序（id）。
+  List<String> homeOrder = [for (final s in homeSections) s.id];
+
+  /// 隱藏的首頁區塊。
+  Set<String> homeHidden = {};
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     oneHand = p.getBool(_kOn) ?? false;
     hand = p.getString(_kSide) == 'left' ? Hand.left : Hand.right;
+    homeOrder = _normalizeOrder(p.getStringList(_kOrder));
+    homeHidden = (p.getStringList(_kHidden) ?? const []).toSet();
     notifyListeners();
+  }
+
+  /// 補上新增的區塊、移除不存在的區塊。
+  static List<String> _normalizeOrder(List<String>? saved) {
+    final ids = [for (final s in homeSections) s.id];
+    final out = [for (final id in saved ?? const <String>[]) if (ids.contains(id)) id];
+    for (final id in ids) {
+      if (!out.contains(id)) out.add(id);
+    }
+    return out;
   }
 
   Future<void> setOneHand(bool v) async {
@@ -31,6 +68,34 @@ class UiPrefs extends ChangeNotifier {
   }
 
   bool get leftHanded => oneHand && hand == Hand.left;
+
+  /// 首頁實際顯示的區塊（依順序、排除隱藏）。
+  List<String> get visibleHome => [for (final id in homeOrder) if (!homeHidden.contains(id)) id];
+
+  void reorderHome(int oldIndex, int newIndex) {
+    if (newIndex > oldIndex) newIndex -= 1;
+    final id = homeOrder.removeAt(oldIndex);
+    homeOrder.insert(newIndex, id);
+    _saveHome();
+  }
+
+  void setHomeVisible(String id, bool visible) {
+    visible ? homeHidden.remove(id) : homeHidden.add(id);
+    _saveHome();
+  }
+
+  void resetHome() {
+    homeOrder = _normalizeOrder(null);
+    homeHidden = {};
+    _saveHome();
+  }
+
+  Future<void> _saveHome() async {
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList(_kOrder, homeOrder);
+    await p.setStringList(_kHidden, homeHidden.toList());
+  }
 }
 
 class UiPrefsScope extends InheritedNotifier<UiPrefs> {

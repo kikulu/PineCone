@@ -8,92 +8,111 @@ import '../../state/ui_prefs.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 
+/// 設定首頁：分組清單，每一項進入自己的子頁，避免一頁塞滿。
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final store = LedgerScope.of(context);
+    final prefs = UiPrefsScope.of(context);
+    final s = store.settings;
+    final tagCount = s.tags.values.fold<int>(0, (n, l) => n + l.length);
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 32),
       children: [
         const Text('設定', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
-        const _OneHandCard(),
-        SectionHeader('帳戶', trailing: TextButton(onPressed: store.addAccount, child: const Text('＋ 新增帳戶'))),
-        const MuteText('每種資源一個帳戶。「每日基礎流出」用於熱量的基礎代謝，會算進熱量淨額。'
-            '新增的帳戶會出現在「記一筆 › 健康」的記錄項目。'),
-        const SizedBox(height: 8),
-        for (final a in List.of(store.accounts))
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: _AccountEditor(account: a, key: ValueKey(a.id))),
-        SectionHeader('身體狀態指標', trailing: TextButton(onPressed: store.addMetric, child: const Text('＋ 新增指標'))),
-        AppCard(
-          child: Column(children: [
-            for (final m in List.of(store.settings.metrics)) _MetricEditor(metric: m, key: ValueKey(m.id)),
-          ]),
-        ),
-        const SectionHeader('標籤', trailing: MuteText('點 × 刪除；舊紀錄不受影響')),
-        const _TagManager(),
-        const SectionHeader('常用範本', trailing: MuteText('記一筆時按「☆ 存範本」新增')),
-        AppCard(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          child: store.settings.templates.isEmpty
-              ? const Padding(padding: EdgeInsets.all(14), child: Center(child: MuteText('沒有範本')))
-              : Column(children: [
-                  for (final t in List.of(store.settings.templates))
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text('${t.icon} ${t.name}'.trim()),
-                      subtitle: Text(lineSummary(store, t.lines), style: const TextStyle(fontSize: 12)),
-                      trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => store.removeTemplate(t)),
-                    ),
-                ]),
-        ),
+        const SectionHeader('操作'),
+        _NavGroup(children: [
+          _NavTile(
+            icon: Icons.back_hand_outlined,
+            title: '單手模式',
+            value: prefs.oneHand ? (prefs.hand == Hand.left ? '開啟・左手' : '開啟・右手') : '關閉',
+            page: const OneHandPage(),
+          ),
+          _NavTile(
+            icon: Icons.dashboard_customize_outlined,
+            title: '首頁區塊',
+            value: '顯示 ${prefs.visibleHome.length}／${homeSections.length}',
+            page: const HomeLayoutPage(),
+          ),
+        ]),
+        const SectionHeader('記錄'),
+        _NavGroup(children: [
+          _NavTile(icon: Icons.account_balance_wallet_outlined, title: '帳戶與目標', value: '${s.accounts.length} 個', page: const AccountsPage()),
+          _NavTile(icon: Icons.monitor_weight_outlined, title: '身體狀態指標', value: '${s.metrics.length} 個', page: const MetricsPage()),
+          _NavTile(icon: Icons.sell_outlined, title: '標籤', value: '$tagCount 個', page: const TagsPage()),
+          _NavTile(icon: Icons.star_border, title: '常用範本', value: '${s.templates.length} 個', page: const TemplatesPage()),
+        ]),
         const SectionHeader('資料'),
-        const _DataCard(),
+        const _NavGroup(children: [
+          _NavTile(icon: Icons.cloud_download_outlined, title: '備份、匯入與匯出', page: DataPage()),
+        ]),
+        const SizedBox(height: 24),
+        const Center(child: MuteText('生活總帳 v0.1.0')),
       ],
     );
   }
 }
 
-class _OneHandCard extends StatelessWidget {
-  const _OneHandCard();
+// ---------- 共用元件 ----------
+
+class _NavGroup extends StatelessWidget {
+  const _NavGroup({required this.children});
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final prefs = UiPrefsScope.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SectionHeader('操作'),
-      AppCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: prefs.oneHand,
-            onChanged: prefs.setOneHand,
-            title: const Text('單手模式'),
-            subtitle: const Text('記一筆的分頁、標籤移到拇指附近，鍵盤靠向慣用手；＋ 按鈕移到角落', style: TextStyle(fontSize: 12)),
-          ),
-          Row(children: [
-            const Text('慣用手'),
-            const Spacer(),
-            SegmentedButton<Hand>(
-              segments: const [
-                ButtonSegment(value: Hand.left, label: Text('左手')),
-                ButtonSegment(value: Hand.right, label: Text('右手')),
-              ],
-              selected: {prefs.hand},
-              showSelectedIcon: false,
-              onSelectionChanged: (s) => prefs.setHand(s.first),
-            ),
-          ]),
-          const SizedBox(height: 8),
-          const MuteText('👆 左右滑動：首頁／報表切換頁面、流水切換月份、記一筆切換分頁。這個設定只存在這台裝置。'),
-        ]),
-      ),
-    ]);
+    final p = Palette.of(context);
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) Divider(height: 1, indent: 52, color: p.line),
+          children[i],
+        ],
+      ]),
+    );
   }
 }
 
-/// 小標題 + 輸入框。
+class _NavTile extends StatelessWidget {
+  const _NavTile({required this.icon, required this.title, required this.page, this.value, this.leading});
+  final IconData icon;
+  final String title;
+  final String? value;
+  final Widget page;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return ListTile(
+      leading: leading ?? Icon(icon, color: p.accentDeep),
+      title: Text(title),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (value != null) Text(value!, style: TextStyle(color: p.mute, fontSize: 13)),
+        Icon(Icons.chevron_right, color: p.mute),
+      ]),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)),
+    );
+  }
+}
+
+/// 子頁外框：返回鍵、標題、右上動作。
+class _SubPage extends StatelessWidget {
+  const _SubPage({required this.title, required this.children, this.actions = const []});
+  final String title;
+  final List<Widget> children;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title), actions: actions),
+        body: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 32), children: children),
+      );
+}
+
 class _Field extends StatelessWidget {
   const _Field(this.label, this.child);
   final String label;
@@ -110,7 +129,7 @@ Widget _text(String initial, ValueChanged<String> onChanged, {bool number = fals
       initialValue: initial,
       onChanged: onChanged,
       keyboardType: number ? const TextInputType.numberWithOptions(decimal: true) : null,
-      style: const TextStyle(fontSize: 14),
+      style: const TextStyle(fontSize: 15),
     );
 
 Widget _drop<T>(T value, Map<T, String> items, ValueChanged<T> onChanged) => DropdownButtonFormField<T>(
@@ -122,147 +141,357 @@ Widget _drop<T>(T value, Map<T, String> items, ValueChanged<T> onChanged) => Dro
       },
     );
 
-class _AccountEditor extends StatelessWidget {
-  const _AccountEditor({super.key, required this.account});
+String fmtPlain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
+
+String goalSummary(Account a) {
+  final g = a.goal;
+  if (!g.hasTarget) return '未設目標';
+  return '${g.period == Period.month ? '每月' : '每日'}${a.measureLabel()}'
+      '${g.kind == GoalKind.max ? '上限' : '至少'} ${fmt(g.value)} ${a.unit}';
+}
+
+Future<bool> _confirm(BuildContext context, String title, String body) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(title),
+      content: Text(body),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('確定')),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
+// ---------- 操作 ----------
+
+class OneHandPage extends StatelessWidget {
+  const OneHandPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = UiPrefsScope.of(context);
+    return _SubPage(title: '單手模式', children: [
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: prefs.oneHand,
+            onChanged: prefs.setOneHand,
+            title: const Text('單手模式'),
+            subtitle: const Text('記一筆的分頁與欄位移到拇指附近，鍵盤靠向慣用手；＋ 按鈕移到角落', style: TextStyle(fontSize: 12)),
+          ),
+          const SizedBox(height: 4),
+          Row(children: [
+            const Text('慣用手'),
+            const Spacer(),
+            SegmentedButton<Hand>(
+              segments: const [
+                ButtonSegment(value: Hand.left, label: Text('左手')),
+                ButtonSegment(value: Hand.right, label: Text('右手')),
+              ],
+              selected: {prefs.hand},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => prefs.setHand(s.first),
+            ),
+          ]),
+        ]),
+      ),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(4, 12, 4, 0),
+        child: MuteText('👆 左右滑動：首頁／報表切換頁面、流水切換月份、記一筆切換分頁。這個設定只存在這台裝置。'),
+      ),
+    ]);
+  }
+}
+
+class HomeLayoutPage extends StatelessWidget {
+  const HomeLayoutPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final prefs = UiPrefsScope.of(context);
+    final byId = {for (final s in homeSections) s.id: s};
+    return Scaffold(
+      appBar: AppBar(title: const Text('首頁區塊'), actions: [
+        TextButton(onPressed: prefs.resetHome, child: const Text('還原預設')),
+      ]),
+      body: Column(children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(18, 4, 18, 8),
+          child: MuteText('按住右側把手拖曳調整順序，開關決定是否顯示。這個設定只存在這台裝置。'),
+        ),
+        Expanded(
+          child: ReorderableListView(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+            buildDefaultDragHandles: false,
+            onReorder: prefs.reorderHome,
+            children: [
+              for (final (i, id) in prefs.homeOrder.indexed)
+                Container(
+                  key: ValueKey(id),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(14)),
+                  child: ListTile(
+                    leading: Switch(
+                      value: !prefs.homeHidden.contains(id),
+                      onChanged: (v) => prefs.setHomeVisible(id, v),
+                    ),
+                    title: Text(byId[id]?.name ?? id),
+                    subtitle: Text(byId[id]?.hint ?? '', style: const TextStyle(fontSize: 12)),
+                    trailing: ReorderableDragStartListener(index: i, child: Icon(Icons.drag_handle, color: p.mute)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+// ---------- 帳戶 ----------
+
+class AccountsPage extends StatelessWidget {
+  const AccountsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = LedgerScope.of(context);
+    return _SubPage(
+      title: '帳戶與目標',
+      actions: [
+        IconButton(
+          tooltip: '新增帳戶',
+          icon: const Icon(Icons.add),
+          onPressed: () {
+            store.addAccount();
+            final a = store.accounts.last;
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => AccountDetailPage(account: a)));
+          },
+        ),
+      ],
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: MuteText('每種資源一個帳戶。新增的帳戶會出現在「記一筆 › 健康 › 項目」。'),
+        ),
+        _NavGroup(children: [
+          for (final a in store.accounts)
+            ListTile(
+              leading: Text(a.icon, style: const TextStyle(fontSize: 22)),
+              title: Text('${a.name}（${a.unit}）'),
+              subtitle: Text(goalSummary(a), style: const TextStyle(fontSize: 12)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AccountDetailPage(account: a))),
+            ),
+        ]),
+      ],
+    );
+  }
+}
+
+class AccountDetailPage extends StatelessWidget {
+  const AccountDetailPage({super.key, required this.account});
   final Account account;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final store = LedgerScope.read(context);
+    final store = LedgerScope.of(context);
     final a = account;
     void changed() => store.settingsChanged();
     double toNum(String v) => double.tryParse(v) ?? 0;
+    Widget gap() => const SizedBox(height: 12);
 
-    return AppCard(
-      child: Column(children: [
-        Row(children: [
-          SizedBox(width: 56, child: _Field('圖示', _text(a.icon, (v) {
-            a.icon = v;
-            changed();
-          }))),
-          const SizedBox(width: 6),
-          Expanded(child: _Field('名稱', _text(a.name, (v) {
-            a.name = v;
-            changed();
-          }))),
-          const SizedBox(width: 6),
-          SizedBox(width: 76, child: _Field('單位', _text(a.unit, (v) {
-            a.unit = v;
-            changed();
-          }))),
+    return _SubPage(title: '${a.icon} ${a.name}', children: [
+      const SectionHeader('基本資料'),
+      AppCard(
+        child: Column(children: [
+          Row(children: [
+            SizedBox(width: 72, child: _Field('圖示', _text(a.icon, (v) {
+              a.icon = v;
+              changed();
+            }))),
+            const SizedBox(width: 8),
+            Expanded(child: _Field('名稱', _text(a.name, (v) {
+              a.name = v;
+              changed();
+            }))),
+            const SizedBox(width: 8),
+            SizedBox(width: 88, child: _Field('單位', _text(a.unit, (v) {
+              a.unit = v;
+              changed();
+            }))),
+          ]),
+          gap(),
+          Row(children: [
+            Expanded(child: _Field('流入的稱呼', _text(a.inLabel, (v) {
+              a.inLabel = v;
+              changed();
+            }))),
+            const SizedBox(width: 8),
+            Expanded(child: _Field('流出的稱呼', _text(a.outLabel, (v) {
+              a.outLabel = v;
+              changed();
+            }))),
+          ]),
+          gap(),
+          Row(children: [
+            Expanded(
+              child: _Field('一句話記帳的預設方向', _drop<int>(a.defaultDir, {1: '流入 +', -1: '流出 −'}, (v) {
+                a.defaultDir = v;
+                changed();
+              })),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _Field('每日基礎流出', _text(fmtPlain(a.base), (v) {
+                a.base = toNum(v);
+                changed();
+              }, number: true)),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          const Align(alignment: Alignment.centerLeft, child: MuteText('每日基礎流出用於熱量的基礎代謝，會算進熱量淨額。', size: 11)),
         ]),
-        const SizedBox(height: 6),
-        Row(children: [
-          Expanded(child: _Field('流入叫', _text(a.inLabel, (v) {
-            a.inLabel = v;
-            changed();
-          }))),
-          const SizedBox(width: 6),
-          Expanded(child: _Field('流出叫', _text(a.outLabel, (v) {
-            a.outLabel = v;
-            changed();
-          }))),
-          const SizedBox(width: 6),
-          Expanded(
-            child: _Field('預設方向', _drop<int>(a.defaultDir, {1: '流入 +', -1: '流出 −'}, (v) {
-              a.defaultDir = v;
-              changed();
-            })),
-          ),
-          const SizedBox(width: 6),
-          Expanded(child: _Field('每日基礎流出', _text(fmtPlain(a.base), (v) {
-            a.base = toNum(v);
-            changed();
-          }, number: true))),
+      ),
+      const SectionHeader('目標'),
+      AppCard(
+        child: Column(children: [
+          Row(children: [
+            Expanded(
+              child: _Field('看哪個數字', _drop<Measure>(a.goal.measure, {Measure.inflow: '流入', Measure.outflow: '流出', Measure.net: '淨額'}, (v) {
+                a.goal.measure = v;
+                changed();
+              })),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _Field('類型', _drop<GoalKind>(a.goal.kind, {GoalKind.max: '上限', GoalKind.min: '至少'}, (v) {
+                a.goal.kind = v;
+                changed();
+              })),
+            ),
+          ]),
+          gap(),
+          Row(children: [
+            Expanded(
+              child: _Field('數值（0 表示不設）', _text(fmtPlain(a.goal.value), (v) {
+                a.goal.value = toNum(v);
+                changed();
+              }, number: true)),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _Field('週期', _drop<Period>(a.goal.period, {Period.day: '每日', Period.month: '每月'}, (v) {
+                a.goal.period = v;
+                changed();
+              })),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Align(alignment: Alignment.centerLeft, child: MuteText('目前：${goalSummary(a)}', size: 12)),
         ]),
-        const SizedBox(height: 6),
-        Row(children: [
-          Expanded(
-            child: _Field('目標看', _drop<Measure>(a.goal.measure, {Measure.inflow: '流入', Measure.outflow: '流出', Measure.net: '淨額'}, (v) {
-              a.goal.measure = v;
-              changed();
-            })),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: _Field('類型', _drop<GoalKind>(a.goal.kind, {GoalKind.max: '上限', GoalKind.min: '至少'}, (v) {
-              a.goal.kind = v;
-              changed();
-            })),
-          ),
-          const SizedBox(width: 6),
-          Expanded(child: _Field('數值', _text(fmtPlain(a.goal.value), (v) {
-            a.goal.value = toNum(v);
-            changed();
-          }, number: true))),
-          const SizedBox(width: 6),
-          Expanded(
-            child: _Field('週期', _drop<Period>(a.goal.period, {Period.day: '每日', Period.month: '每月'}, (v) {
-              a.goal.period = v;
-              changed();
-            })),
-          ),
-        ]),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => _confirm(context, '刪除「${a.name}」帳戶？', '已記錄的分錄會保留，但不再顯示這個帳戶。', () => store.removeAccount(a)),
-            style: TextButton.styleFrom(foregroundColor: p.outflow, padding: EdgeInsets.zero),
-            child: const Text('刪除這個帳戶', style: TextStyle(fontSize: 12)),
-          ),
-        ),
-      ]),
-    );
+      ),
+      const SizedBox(height: 24),
+      OutlinedButton(
+        style: OutlinedButton.styleFrom(foregroundColor: p.outflow, minimumSize: const Size.fromHeight(46)),
+        onPressed: () async {
+          final ok = await _confirm(context, '刪除「${a.name}」帳戶？', '已記錄的分錄會保留，但不再顯示這個帳戶。');
+          if (!ok || !context.mounted) return;
+          store.removeAccount(a);
+          Navigator.of(context).pop();
+        },
+        child: const Text('刪除這個帳戶'),
+      ),
+    ]);
   }
 }
 
-String fmtPlain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
+// ---------- 指標 ----------
 
-class _MetricEditor extends StatelessWidget {
-  const _MetricEditor({super.key, required this.metric});
-  final Metric metric;
+class MetricsPage extends StatelessWidget {
+  const MetricsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final store = LedgerScope.read(context);
-    final m = metric;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: _Field('名稱', _text(m.name, (v) {
-            m.name = v;
-            store.settingsChanged();
-          }))),
-        const SizedBox(width: 6),
-        SizedBox(width: 70, child: _Field('單位', _text(m.unit, (v) {
-            m.unit = v;
-            store.settingsChanged();
-          }))),
-        const SizedBox(width: 6),
-        SizedBox(
-          width: 96,
-          child: _Field(
-              '評分制（0=數字）',
-              _text('${m.scale}', (v) {
-            m.scale = int.tryParse(v) ?? 0;
-            store.settingsChanged();
-          }, number: true)),
+    final store = LedgerScope.of(context);
+    return _SubPage(
+      title: '身體狀態指標',
+      actions: [IconButton(tooltip: '新增指標', icon: const Icon(Icons.add), onPressed: store.addMetric)],
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: MuteText('快照型資料，每天一筆、不累加，例如體重、血壓、心情。評分制填 5 會顯示表情按鈕。'),
         ),
-        IconButton(onPressed: () => store.removeMetric(m), icon: const Icon(Icons.close)),
-      ]),
+        for (final m in List.of(store.settings.metrics))
+          Padding(
+            key: ValueKey(m.id),
+            padding: const EdgeInsets.only(bottom: 10),
+            child: AppCard(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(child: _Field('名稱', _text(m.name, (v) {
+                  m.name = v;
+                  store.settingsChanged();
+                }))),
+                const SizedBox(width: 8),
+                SizedBox(width: 72, child: _Field('單位', _text(m.unit, (v) {
+                  m.unit = v;
+                  store.settingsChanged();
+                }))),
+                const SizedBox(width: 8),
+                SizedBox(width: 84, child: _Field('評分制', _text('${m.scale}', (v) {
+                  m.scale = int.tryParse(v) ?? 0;
+                  store.settingsChanged();
+                }, number: true))),
+                IconButton(onPressed: () => store.removeMetric(m), icon: const Icon(Icons.delete_outline)),
+              ]),
+            ),
+          ),
+      ],
     );
   }
 }
 
-class _TagManager extends StatefulWidget {
-  const _TagManager();
+// ---------- 標籤 ----------
+
+class TagsPage extends StatelessWidget {
+  const TagsPage({super.key});
+
   @override
-  State<_TagManager> createState() => _TagManagerState();
+  Widget build(BuildContext context) {
+    final store = LedgerScope.of(context);
+    return _SubPage(title: '標籤', children: [
+      const Padding(
+        padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
+        child: MuteText('標籤依「記一筆」的分頁分組。刪除標籤不會影響已經記錄的資料。'),
+      ),
+      _NavGroup(children: [
+        for (final rt in recordTabs)
+          _NavTile(
+            icon: Icons.sell_outlined,
+            leading: CircleAvatar(radius: 14, backgroundColor: rt.color.withValues(alpha: .15), child: Text(rt.icon, style: const TextStyle(fontSize: 14))),
+            title: rt.name,
+            value: '${store.tagsOf(rt.id).length} 個',
+            page: TagGroupPage(tabId: rt.id),
+          ),
+      ]),
+    ]);
+  }
 }
 
-class _TagManagerState extends State<_TagManager> {
-  String tab = recordTabs.first.id;
+class TagGroupPage extends StatefulWidget {
+  const TagGroupPage({super.key, required this.tabId});
+  final String tabId;
+  @override
+  State<TagGroupPage> createState() => _TagGroupPageState();
+}
+
+class _TagGroupPageState extends State<TagGroupPage> {
   final ctl = TextEditingController();
 
   @override
@@ -274,7 +503,7 @@ class _TagManagerState extends State<_TagManager> {
   void _add() {
     final t = TagDef.parse(ctl.text);
     if (t == null) return;
-    LedgerScope.read(context).addTag(tab, t);
+    LedgerScope.read(context).addTag(widget.tabId, t);
     ctl.clear();
   }
 
@@ -282,30 +511,11 @@ class _TagManagerState extends State<_TagManager> {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final store = LedgerScope.of(context);
-    return AppCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (final rt in recordTabs) ...[
-          Padding(padding: const EdgeInsets.only(top: 6, bottom: 6), child: MuteText(rt.name)),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final t in List.of(store.tagsOf(rt.id)))
-              InputChip(
-                label: Text(t.display, style: const TextStyle(fontSize: 13)),
-                backgroundColor: p.soft,
-                onDeleted: () {
-                  final i = store.removeTag(rt.id, t);
-                  showToast(context, '已刪除標籤「${t.name}」',
-                      actionLabel: '復原', onAction: () => store.restoreTag(rt.id, i, t));
-                },
-              ),
-          ]),
-        ],
-        const SizedBox(height: 12),
-        Row(children: [
-          SizedBox(
-            width: 96,
-            child: _drop<String>(tab, {for (final t in recordTabs) t.id: t.name}, (v) => setState(() => tab = v)),
-          ),
-          const SizedBox(width: 6),
+    final rt = tabById(widget.tabId);
+    final tags = List.of(store.tagsOf(widget.tabId));
+    return _SubPage(title: '${rt.name}標籤', children: [
+      AppCard(
+        child: Row(children: [
           Expanded(
             child: TextField(
               controller: ctl,
@@ -313,50 +523,112 @@ class _TagManagerState extends State<_TagManager> {
               decoration: const InputDecoration(hintText: '新標籤，如「🍣 壽司」'),
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           FilledButton(onPressed: _add, child: const Text('新增')),
         ]),
+      ),
+      const SizedBox(height: 12),
+      _NavGroup(children: [
+        if (tags.isEmpty) const Padding(padding: EdgeInsets.all(18), child: Center(child: MuteText('沒有標籤'))),
+        for (final t in tags)
+          ListTile(
+            leading: Text(t.icon.isEmpty ? '#' : t.icon, style: const TextStyle(fontSize: 20)),
+            title: Text(t.name),
+            trailing: IconButton(
+              icon: Icon(Icons.delete_outline, color: p.outflow),
+              onPressed: () {
+                final i = store.removeTag(widget.tabId, t);
+                showToast(context, '已刪除標籤「${t.name}」',
+                    actionLabel: '復原', onAction: () => store.restoreTag(widget.tabId, i, t));
+              },
+            ),
+          ),
       ]),
-    );
+    ]);
   }
 }
 
-class _DataCard extends StatelessWidget {
-  const _DataCard();
+// ---------- 範本 ----------
+
+class TemplatesPage extends StatelessWidget {
+  const TemplatesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final list = List.of(store.settings.templates);
+    return _SubPage(title: '常用範本', children: [
+      const Padding(
+        padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
+        child: MuteText('在「記一筆」按「存成範本」新增，之後在範本分頁點一下就能記錄。'),
+      ),
+      _NavGroup(children: [
+        if (list.isEmpty) const Padding(padding: EdgeInsets.all(18), child: Center(child: MuteText('沒有範本'))),
+        for (final t in list)
+          ListTile(
+            leading: EmojiCircle(t.icon.isEmpty ? tabById(t.tab).icon : t.icon, color: tabById(t.tab).color, size: 36),
+            title: Text(t.name),
+            subtitle: Text(lineSummary(store, t.lines), style: const TextStyle(fontSize: 12)),
+            trailing: IconButton(
+              icon: Icon(Icons.delete_outline, color: p.outflow),
+              onPressed: () {
+                final i = store.settings.templates.indexOf(t);
+                store.removeTemplate(t);
+                showToast(context, '已刪除範本「${t.name}」', actionLabel: '復原', onAction: () {
+                  store.settings.templates.insert(i.clamp(0, store.settings.templates.length), t);
+                  store.settingsChanged();
+                });
+              },
+            ),
+          ),
+      ]),
+    ]);
+  }
+}
+
+// ---------- 資料 ----------
+
+class DataPage extends StatelessWidget {
+  const DataPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final store = LedgerScope.read(context);
-    return AppCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const MuteText('📱 資料存在這台裝置。匯出的 JSON 與網頁原型通用。'),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () async {
-                final json = store.exportJson();
-                await Clipboard.setData(ClipboardData(text: json));
-                if (context.mounted) showToast(context, '已複製到剪貼簿（${(json.length / 1024).toStringAsFixed(1)} KB）');
-              },
-              child: const Text('匯出（複製 JSON）'),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(child: OutlinedButton(onPressed: () => _import(context), child: const Text('匯入'))),
-        ]),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(foregroundColor: p.outflow),
-            onPressed: () => _confirm(context, '清除全部資料？', '所有紀錄與設定都會回到預設，無法復原。建議先匯出備份。', store.clearAll),
-            child: const Text('清除全部資料'),
-          ),
+    return _SubPage(title: '備份、匯入與匯出', children: [
+      const Padding(
+        padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
+        child: MuteText('📱 資料存在這台裝置。匯出的 JSON 與網頁原型通用。'),
+      ),
+      _NavGroup(children: [
+        ListTile(
+          leading: Icon(Icons.copy_all_outlined, color: p.accentDeep),
+          title: const Text('匯出（複製 JSON）'),
+          onTap: () async {
+            final json = store.exportJson();
+            await Clipboard.setData(ClipboardData(text: json));
+            if (context.mounted) showToast(context, '已複製到剪貼簿（${(json.length / 1024).toStringAsFixed(1)} KB）');
+          },
+        ),
+        ListTile(
+          leading: Icon(Icons.content_paste, color: p.accentDeep),
+          title: const Text('匯入（貼上 JSON）'),
+          onTap: () => _import(context),
         ),
       ]),
-    );
+      const SizedBox(height: 24),
+      OutlinedButton(
+        style: OutlinedButton.styleFrom(foregroundColor: p.outflow, minimumSize: const Size.fromHeight(46)),
+        onPressed: () async {
+          if (await _confirm(context, '清除全部資料？', '所有紀錄與設定都會回到預設，無法復原。建議先匯出備份。')) {
+            store.clearAll();
+            if (context.mounted) showToast(context, '已清除');
+          }
+        },
+        child: const Text('清除全部資料'),
+      ),
+    ]);
   }
 
   Future<void> _import(BuildContext context) async {
@@ -386,19 +658,4 @@ class _DataCard extends StatelessWidget {
       showToast(context, '格式不正確');
     }
   }
-}
-
-Future<void> _confirm(BuildContext context, String title, String body, VoidCallback onOk) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(title),
-      content: Text(body),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('確定')),
-      ],
-    ),
-  );
-  if (ok == true) onOk();
 }

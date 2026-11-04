@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../logic/dates.dart';
+import '../../logic/insights.dart';
 import '../../logic/ledger_math.dart';
 import '../../models/models.dart';
 import '../../state/ledger_store.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import 'charts.dart';
 
 class ReportPage extends StatefulWidget {
   const ReportPage({super.key});
@@ -30,7 +32,7 @@ class _ReportPageState extends State<ReportPage> {
       children: [
         const Text('報表', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
-        if (store.account('money') != null) _TagRanking(events: store.eventsIn(monthSpan(today))),
+        _PieCard(events: store.eventsIn(monthSpan(today))),
         const SizedBox(height: 14),
         Row(children: [
           for (final n in const [7, 30])
@@ -48,6 +50,8 @@ class _ReportPageState extends State<ReportPage> {
         ]),
         const SizedBox(height: 10),
         if (store.account('exercise') != null) _CrossAnalysis(dayList: dayList, byDay: byDay),
+        const SizedBox(height: 12),
+        _GraphCard(events: [for (final d in dayList) ...byDay[dayKey(d)]!], days: days),
         for (final a in store.accounts)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -101,60 +105,134 @@ class _ReportPageState extends State<ReportPage> {
   }
 }
 
-class _TagRanking extends StatelessWidget {
-  const _TagRanking({required this.events});
+/// 本月圓餅圖：可切換「支出／熱量攝取／運動時間」，依標籤分組。
+class _PieCard extends StatefulWidget {
+  const _PieCard({required this.events});
   final List<LedgerEvent> events;
+  @override
+  State<_PieCard> createState() => _PieCardState();
+}
+
+class _PieCardState extends State<_PieCard> {
+  static const _modes = [('money', -1, '支出'), ('kcal', 1, '熱量攝取'), ('exercise', -1, '運動時間')];
+  int mode = 0;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final store = LedgerScope.of(context);
-    final byTag = moneyOutByTag(events);
-    final total = sumAccount('money', events).outflow;
-    final list = byTag.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    final mx = list.isEmpty ? 1.0 : list.first.value;
+    final modes = _modes.where((m) => store.account(m.$1) != null).toList();
+    if (modes.isEmpty) return const SizedBox.shrink();
+    final m = modes[mode.clamp(0, modes.length - 1)];
+    final acc = store.account(m.$1)!;
+    final slices = topSlices(sumByTag(widget.events, m.$1, m.$2));
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Text('本月支出標籤', style: TextStyle(fontWeight: FontWeight.w600)),
+          const Text('本月依標籤', style: TextStyle(fontWeight: FontWeight.w600)),
           const Spacer(),
-          MuteText('合計 ${fmt(total)} 元'),
-        ]),
-        const SizedBox(height: 6),
-        if (list.isEmpty)
-          const Padding(padding: EdgeInsets.all(14), child: Center(child: MuteText('本月還沒有支出', size: 13)))
-        else ...[
-          for (final e in list)
+          for (final (i, x) in modes.indexed)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(children: [
-                SizedBox(
-                  width: 82,
-                  child: Text('${store.tagIcon(e.key) ?? '#'} ${e.key}',
-                      style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
-                ),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: e.value / mx,
-                      minHeight: 8,
-                      backgroundColor: p.soft,
-                      valueColor: AlwaysStoppedAnimation(p.accent),
-                    ),
+              padding: const EdgeInsets.only(left: 4),
+              child: GestureDetector(
+                onTap: () => setState(() => mode = i),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: x == m ? p.accent : p.soft,
+                    borderRadius: BorderRadius.circular(99),
                   ),
+                  child: Text(x.$3, style: TextStyle(fontSize: 12, color: x == m ? Colors.white : p.ink)),
                 ),
-                SizedBox(
-                  width: 96,
-                  child: Text('${fmt(e.value)} · ${total > 0 ? (e.value / total * 100).round() : 0}%',
-                      textAlign: TextAlign.right, style: const TextStyle(fontSize: 12)),
-                ),
-              ]),
+              ),
             ),
-          const MuteText('一筆支出有多個標籤時，會分別計入每個標籤。'),
+        ]),
+        const SizedBox(height: 12),
+        if (slices.isEmpty)
+          const Padding(padding: EdgeInsets.all(18), child: Center(child: MuteText('本月還沒有資料', size: 13)))
+        else
+          DonutChart(key: ValueKey(m.$1), slices: slices, unit: acc.unit, centerLabel: '本月${m.$3}'),
+        const SizedBox(height: 8),
+        const MuteText('點切片或圖例可凸顯；一筆有多個標籤時會分別計入，所以比例加總可能超過 100%。'),
+      ]),
+    );
+  }
+}
+
+/// 生活關聯圖：用知識圖譜的方式呈現「哪些事情影響哪些資源、哪些情境常一起發生」。
+class _GraphCard extends StatefulWidget {
+  const _GraphCard({required this.events, required this.days});
+  final List<LedgerEvent> events;
+  final int days;
+  @override
+  State<_GraphCard> createState() => _GraphCardState();
+}
+
+class _GraphCardState extends State<_GraphCard> {
+  String? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final g = buildRelationGraph(widget.events, store.accounts, tagIcon: store.tagIcon);
+    final sel = selected == null ? null : g.node(selected!);
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Text('生活關聯圖', style: TextStyle(fontWeight: FontWeight.w600)),
+          const Spacer(),
+          MuteText('近 ${widget.days} 天'),
+        ]),
+        const SizedBox(height: 2),
+        const MuteText('內圈是帳戶、外圈是標籤；線越粗代表越常在同一筆紀錄裡出現。點節點看關聯。'),
+        const SizedBox(height: 6),
+        if (g.isEmpty || g.edges.isEmpty)
+          const Padding(padding: EdgeInsets.all(24), child: Center(child: MuteText('紀錄加上標籤後，這裡會畫出關聯', size: 13)))
+        else
+          RelationGraphView(graph: g, selected: sel?.id, onSelect: (id) => setState(() => selected = id)),
+        if (sel != null) ...[
+          Divider(color: p.line),
+          if (sel.kind == NodeKind.tag)
+            _tagDetail(store, sel)
+          else
+            _accountDetail(store, g, sel),
         ],
       ]),
     );
+  }
+
+  Widget _tagDetail(LedgerStore store, GraphNode n) {
+    final profile = tagProfile(widget.events, n.key);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('${n.icon.isEmpty ? '#' : n.icon} ${n.label}・${n.count} 筆', style: const TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      for (final e in profile.entries)
+        if (store.account(e.key) case final a?)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Text(
+              '${a.icon} ${a.name}　'
+              '${e.value.inflow > 0 ? '${a.inLabel} ${fmt(e.value.inflow)} ' : ''}'
+              '${e.value.outflow > 0 ? '${a.outLabel} ${fmt(e.value.outflow)} ' : ''}${a.unit}',
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+    ]);
+  }
+
+  Widget _accountDetail(LedgerStore store, RelationGraph g, GraphNode n) {
+    final tags = g.edgesOf(n.id).where((e) => g.other(e, n.id).startsWith('t:')).take(5).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('${n.icon} ${n.label}・${n.count} 筆', style: const TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      Text(
+        tags.isEmpty
+            ? '還沒有和標籤一起出現'
+            : '最常一起出現：${tags.map((e) => '#${g.node(g.other(e, n.id))?.label} ${e.weight} 次').join('、')}',
+        style: const TextStyle(fontSize: 13),
+      ),
+    ]);
   }
 }
 

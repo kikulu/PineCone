@@ -8,7 +8,6 @@ import '../../state/ui_prefs.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../record/event_editor.dart';
-import '../record/record_page.dart';
 import '../shell.dart';
 
 enum FlowMode { list, calendar }
@@ -71,20 +70,20 @@ class _FlowPageState extends State<FlowPage> {
     }
     final usedTags = tagCount.keys.toList()..sort((a, b) => tagCount[b]!.compareTo(tagCount[a]!));
 
-    final list = ListView(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 90),
-      children: [
-        const Text('流水', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+    // 固定在上方、不隨紀錄捲動的區塊
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Text('流水', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+          const Spacer(),
+          SizedBox(width: 148, child: _Segmented(value: mode, onChanged: (v) => setState(() => mode = v))),
+        ]),
         const SizedBox(height: 10),
         _MonthHero(month: month, sum: m, onShift: _shiftMonth),
-        const SizedBox(height: 12),
-        _Segmented(
-          value: mode,
-          onChanged: (v) => setState(() => mode = v),
-        ),
         const SizedBox(height: 10),
         SizedBox(
-          height: 36,
+          height: 34,
           child: ListView(scrollDirection: Axis.horizontal, children: [
             _Chip(label: '全部', on: filterAcc == null, onTap: () => setState(() => filterAcc = null)),
             for (final a in store.accounts)
@@ -94,7 +93,7 @@ class _FlowPageState extends State<FlowPage> {
         if (usedTags.isNotEmpty) ...[
           const SizedBox(height: 6),
           SizedBox(
-            height: 36,
+            height: 34,
             child: ListView(scrollDirection: Axis.horizontal, children: [
               for (final t in usedTags)
                 _Chip(
@@ -109,25 +108,38 @@ class _FlowPageState extends State<FlowPage> {
           _AccSummary(acc: store.account(filterAcc!)!, sum: sumAccount(filterAcc!, events), tag: filterTag)
         else if (filterTag != null)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: 8),
             child: AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Text(
                 '#$filterTag　本月 ${events.length} 筆 · 支出 ${fmt(sumAccount('money', events).outflow)} 元',
                 style: const TextStyle(fontSize: 14),
               ),
             ),
           ),
-        if (mode == FlowMode.calendar)
-          ..._calendar(context, events)
-        else if (events.isEmpty)
-          const Padding(padding: EdgeInsets.all(24), child: Center(child: MuteText('這個月沒有符合的紀錄', size: 13)))
-        else
-          ..._dayGroups(context, events),
-      ],
+        const SizedBox(height: 4),
+      ]),
     );
 
+    // 只有這一塊會捲動
+    final Widget body;
+    if (mode == FlowMode.calendar) {
+      body = _calendar(context, events);
+    } else if (events.isEmpty) {
+      body = const Center(child: MuteText('這個月沒有符合的紀錄', size: 13));
+    } else {
+      body = ListView(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 90),
+        children: _dayGroups(context, events),
+      );
+    }
+
     return Stack(children: [
-      GestureDetector(behavior: HitTestBehavior.translucent, onHorizontalDragEnd: _onSwipe, child: list),
+      GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: _onSwipe,
+        child: Column(children: [header, Expanded(child: body)]),
+      ),
       if (prefs.oneHand)
         Positioned(
           bottom: 16,
@@ -162,7 +174,7 @@ class _FlowPageState extends State<FlowPage> {
     final m = sumAccount('money', list);
     return [
       Padding(
-        padding: const EdgeInsets.fromLTRB(4, 16, 4, 6),
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
         child: Row(children: [
           MuteText(dayLabel(list.first.time)),
           const Spacer(),
@@ -178,7 +190,8 @@ class _FlowPageState extends State<FlowPage> {
     ];
   }
 
-  List<Widget> _calendar(BuildContext context, List<LedgerEvent> events) {
+  /// 日曆模式：日曆固定，下方選定那天的紀錄可捲動。
+  Widget _calendar(BuildContext context, List<LedgerEvent> events) {
     final p = Palette.of(context);
     final by = <String, List<LedgerEvent>>{};
     for (final e in events) {
@@ -194,100 +207,93 @@ class _FlowPageState extends State<FlowPage> {
       cells.add(d);
     }
     final dayEvents = (by[dayKey(selectedDay)] ?? [])..sort((a, b) => b.time.compareTo(a.time));
-    final dayOut = sumAccount('money', dayEvents).outflow;
-    final isToday = sameDay(selectedDay, today);
+    final dayMoney = sumAccount('money', dayEvents);
 
-    return [
-      const SizedBox(height: 12),
-      AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        child: Column(children: [
-          Row(children: [
-            for (final w in const ['日', '一', '二', '三', '四', '五', '六'])
-              Expanded(child: Center(child: MuteText(w, size: 11))),
-          ]),
-          const SizedBox(height: 4),
-          GridView.count(
-            crossAxisCount: 7,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: .8,
-            children: [
-              for (final d in cells)
-                Builder(builder: (_) {
-                  final list = by[dayKey(d)] ?? const <LedgerEvent>[];
-                  final out = sumAccount('money', list).outflow;
-                  final sel = sameDay(d, selectedDay);
-                  final inMonth = d.month == month.month;
-                  return GestureDetector(
-                    onTap: () => setState(() => selectedDay = d),
-                    child: Opacity(
-                      opacity: inMonth ? 1 : .25,
-                      child: Container(
-                        margin: const EdgeInsets.all(1),
-                        decoration: BoxDecoration(
-                          color: sel ? p.hero1 : null,
-                          borderRadius: BorderRadius.circular(12),
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+        child: AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          child: Column(children: [
+            Row(children: [
+              for (final w in const ['日', '一', '二', '三', '四', '五', '六'])
+                Expanded(child: Center(child: MuteText(w, size: 11))),
+            ]),
+            const SizedBox(height: 2),
+            GridView.count(
+              crossAxisCount: 7,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              childAspectRatio: 1.15,
+              children: [
+                for (final d in cells)
+                  Builder(builder: (_) {
+                    final list = by[dayKey(d)] ?? const <LedgerEvent>[];
+                    final out = sumAccount('money', list).outflow;
+                    final sel = sameDay(d, selectedDay);
+                    final isToday = sameDay(d, today);
+                    return GestureDetector(
+                      onTap: () => setState(() => selectedDay = d),
+                      child: Opacity(
+                        opacity: d.month == month.month ? 1 : .25,
+                        child: Container(
+                          margin: const EdgeInsets.all(1),
+                          decoration: BoxDecoration(color: sel ? p.hero1 : null, borderRadius: BorderRadius.circular(10)),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Container(
+                              width: 24,
+                              height: 24,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: sel ? p.accent : null, shape: BoxShape.circle),
+                              child: Text('${d.day}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: sel ? Colors.white : isToday ? p.accentDeep : p.ink,
+                                    fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
+                                  )),
+                            ),
+                            const SizedBox(height: 1),
+                            if (out > 0)
+                              Text('−${fmt(out)}', style: TextStyle(fontSize: 9, color: p.outflow), maxLines: 1)
+                            else if (list.isNotEmpty)
+                              Container(width: 4, height: 4, decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle))
+                            else
+                              const SizedBox(height: 4),
+                          ]),
                         ),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Container(
-                            width: 26,
-                            height: 26,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: sel ? p.accent : null, shape: BoxShape.circle),
-                            child: Text('${d.day}',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: sel ? Colors.white : sameDay(d, today) ? p.accentDeep : p.ink,
-                                  fontWeight: sameDay(d, today) ? FontWeight.w700 : FontWeight.w400,
-                                )),
-                          ),
-                          const SizedBox(height: 2),
-                          if (out > 0)
-                            Text('−${fmt(out)}', style: TextStyle(fontSize: 9.5, color: p.outflow), maxLines: 1)
-                          else if (list.isNotEmpty)
-                            Container(width: 4, height: 4, decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle))
-                          else
-                            const SizedBox(height: 4),
-                        ]),
                       ),
-                    ),
-                  );
-                }),
-            ],
-          ),
-        ]),
+                    );
+                  }),
+              ],
+            ),
+          ]),
+        ),
       ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(4, 14, 0, 6),
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
         child: Row(children: [
-          MuteText('${dayLabel(selectedDay)}${dayOut > 0 ? '　支 ${fmt(dayOut)}' : ''}'),
+          MuteText(dayLabel(selectedDay)),
           const Spacer(),
-          FilledButton.icon(
-            onPressed: () => openRecordPage(context, day: selectedDay),
-            icon: const Icon(Icons.add, size: 18),
-            label: Text(isToday ? '記一筆' : '補記這天'),
-            style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, shape: const StadiumBorder()),
-          ),
+          MuteText('${dayEvents.length} 筆${dayMoney.outflow > 0 ? '・支 ${fmt(dayMoney.outflow)}' : ''}'
+              '${dayMoney.inflow > 0 ? '・收 ${fmt(dayMoney.inflow)}' : ''}'),
         ]),
       ),
-      AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      Expanded(
         child: dayEvents.isEmpty
-            ? Padding(
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                child: Center(
-                  child: MuteText(
-                    selectedDay.isBefore(today) ? '這天沒有紀錄，忘了記的話點「補記這天」' : '這天沒有紀錄',
-                    size: 13,
+            ? const Center(child: MuteText('這天沒有紀錄', size: 13))
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 90),
+                children: [
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                    child: Column(children: [
+                      for (final e in dayEvents) FlowTile(event: e, onTap: () => openEventEditor(context, event: e)),
+                    ]),
                   ),
-                ),
-              )
-            : Column(children: [
-                for (final e in dayEvents) FlowTile(event: e, onTap: () => openEventEditor(context, event: e)),
-              ]),
+                ],
+              ),
       ),
-    ];
+    ]);
   }
 }
 
