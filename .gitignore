@@ -38,3 +38,6 @@ ios/Runner/GeneratedPluginRegistrant.*
 # Python（tool/ 的產生器）
 __pycache__/
 *.pyc
+
+# 上架截圖的原始擷取（加框後的成品放 store/screenshots/）
+screenshots/raw/

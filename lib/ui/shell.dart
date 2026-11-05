@@ -106,6 +106,7 @@ class _BottomBar extends StatelessWidget {
       final c = on ? p.accentDeep : p.mute;
       return Expanded(
         child: InkWell(
+          key: ValueKey('nav$i'),
           onTap: () => nav.go(i),
           child: Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 6),
@@ -122,6 +123,7 @@ class _BottomBar extends StatelessWidget {
     final fab = Expanded(
       child: Center(
         child: GestureDetector(
+          key: const ValueKey('fab'),
           onTap: () => nav.index == 1
               ? openRecordPage(context, account: nav.flowFilterAccount, day: nav.flowRecordDay)
               : openRecordPage(context),

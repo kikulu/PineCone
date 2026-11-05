@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### 新增
+
+- 上架截圖自動擷取：`integration_test/screenshots_test.dart` 用示範資料跑過 8 個主要畫面，支援四種語言。
+- `tool/frame_screenshots.py`：為截圖加上標語，輸出 Play 規格的 1080 × 1920 圖片。
+
 ## [0.2.0] - 2026-11-05
 
 ### 新增
