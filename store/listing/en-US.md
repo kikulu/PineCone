@@ -67,7 +67,7 @@ Create your own accounts too, such as caffeine, reading time or steps.
 PineCone is for personal record keeping only and is not medical, nutritional, financial or legal advice.
 ```
 
-## Release notes (v0.1.0)
+## Release notes (v0.2.0)
 
 ```
 First release:

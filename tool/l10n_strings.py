@@ -388,6 +388,9 @@ STRINGS = [
     ('tagFees', '', '手續費', 'Fees', '수수료', '手数料'),
     ('tagMisc', '', '雜項', 'Misc', '잡비', '雑費'),
     # 標籤補全、建議標籤
+    ('selectedLabel', '', '已選', 'Selected', '선택됨', '選択中'),
+    ('openSourceTitle', '', '使用的開源項目', 'Open source components', '사용한 오픈소스', '使用しているオープンソース'),
+    ('openSourceNote', '', '各項目的完整授權條文（含間接相依的套件）請見下方「第三方開放原始碼套件授權」。', 'Full license texts for each component, including indirect dependencies, are under "Open source licenses" below.', '간접 의존 패키지를 포함한 전체 라이선스 문구는 아래 「오픈소스 라이선스」에서 볼 수 있습니다.', '間接的な依存パッケージを含む各ライセンスの全文は、下の「オープンソースライセンス」をご覧ください。'),
     ('searchOrAddTag', '', '搜尋或新增標籤', 'Search or add a tag', '태그 검색 또는 추가', 'タグを検索または追加'),
     ('addTagNamed', 'String name', '新增「$name」', 'Add "$name"', '「$name」 추가', '「$name」を追加'),
     ('addSuggestedTags', '', '加入建議標籤', 'Add suggested tags', '추천 태그 추가', 'おすすめのタグを追加'),

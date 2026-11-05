@@ -853,9 +853,42 @@ class _RecordPageState extends State<RecordPage> {
     // 分頁與全部：依大類（食衣住行育樂…）加上小標題
     final grouped = !searching && tagGroup != 'recent' && tags.any((t) => t.group.isNotEmpty);
 
+    // 已勾選的內容（性質＋標籤）排成一列，點 × 取消
+    final chosen = <(String, VoidCallback)>[
+      if (need != null && tab.id != 'in') ('${need!.icon} ${need!.label}', () => setState(() => need = null)),
+      for (final t in selected)
+        ('${store.tagIcon(t) ?? '#'} $t', () => setState(() => selected.remove(t))),
+    ];
+
     return SizedBox(
-      height: 320,
+      height: chosen.isEmpty || manageTags ? 320 : 360,
       child: Column(children: [
+        if (chosen.isNotEmpty && !manageTags)
+          Container(
+            height: 42,
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+            child: Row(children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 16, right: 8),
+                child: MuteText(tr.selectedLabel, size: 12),
+              ),
+              Expanded(
+                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(right: 12), children: [
+                  for (final c in chosen)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: InputChip(
+                        label: Text(c.$1, style: const TextStyle(fontSize: 13)),
+                        visualDensity: VisualDensity.compact,
+                        backgroundColor: tab.color.withValues(alpha: .10),
+                        side: BorderSide.none,
+                        onDeleted: c.$2,
+                      ),
+                    ),
+                ]),
+              ),
+            ]),
+          ),
         // 性質：標籤的優先項，單選，可再點一次取消
         if (tab.id != 'in' && !manageTags)
           SizedBox(

@@ -199,6 +199,29 @@ class LicensePageZh extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        Text(tr.openSourceTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Column(children: [
+            for (final c in openSourceComponents)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(c.$1, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                      SelectableText(c.$3, style: TextStyle(fontSize: 11, color: p.mute)),
+                    ]),
+                  ),
+                  Text(c.$2, style: TextStyle(fontSize: 12, color: p.accentDeep)),
+                ]),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        MuteText(tr.openSourceNote, size: 12),
+        const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => showLicensePage(
             context: context,

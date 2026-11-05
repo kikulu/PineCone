@@ -4,7 +4,7 @@ library;
 import 'l10n/l10n.dart';
 
 /// 與 pubspec.yaml 的 version（+ 前的部分）保持一致。
-const appVersion = '0.1.0';
+const appVersion = '0.2.0';
 const appName = 'PineCone';
 
 /// 標語（依目前語言）。
@@ -50,3 +50,17 @@ SOFTWARE.
 
 /// MIT 授權的摘要（依目前語言；僅供理解，以英文全文為準）。
 String get mitSummary => tr.mitSummary;
+
+/// App 內使用（會隨 App 發佈）的開源項目。完整授權條文由 Flutter 的授權頁自動收錄（含間接相依）。
+/// 新增或移除套件時請同步更新本表與專案根目錄的 THIRD_PARTY_NOTICES.md。
+const openSourceComponents = <(String name, String license, String url)>[
+  ('Flutter', 'BSD-3-Clause', 'https://github.com/flutter/flutter'),
+  ('Dart SDK', 'BSD-3-Clause', 'https://github.com/dart-lang/sdk'),
+  ('flutter_localizations', 'BSD-3-Clause', 'https://github.com/flutter/flutter'),
+  ('shared_preferences', 'BSD-3-Clause', 'https://github.com/flutter/packages'),
+  ('path_provider', 'BSD-3-Clause', 'https://github.com/flutter/packages'),
+  ('image_picker', 'BSD-3-Clause', 'https://github.com/flutter/packages'),
+  ('file_picker', 'MIT', 'https://github.com/miguelpruivo/flutter_file_picker'),
+  ('share_plus', 'BSD-3-Clause', 'https://github.com/fluttercommunity/plus_plugins'),
+  ('Material Icons', 'Apache-2.0', 'https://github.com/google/material-design-icons'),
+];

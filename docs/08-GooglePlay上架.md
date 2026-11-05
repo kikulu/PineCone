@@ -24,7 +24,7 @@
 | --- | --- | --- |
 | applicationId | `com.kikulu.pinecone` | `flutter create --org com.kikulu` 產生，上架後**不可更改**。要換請在第一次上傳前改 `android/app/build.gradle.kts` 的 `applicationId` |
 | 顯示名稱 | PineCone | `android/app/src/main/AndroidManifest.xml` 的 `android:label` |
-| 版本 | `pubspec.yaml` 的 `version: 0.1.0+1` | `+` 前為 versionName，後為 versionCode，每次上傳必須遞增 |
+| 版本 | `pubspec.yaml` 的 `version: 0.2.0+2` | `+` 前為 versionName，後為 versionCode，每次上傳必須遞增 |
 | 圖示 | 倉鼠抱松果（`assets/icon/`） | `fvm dart run flutter_launcher_icons` 產生各尺寸與 Android 自適應圖示 |
 
 ## 3. 目標 API 等級

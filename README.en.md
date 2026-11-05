@@ -109,6 +109,6 @@ Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING
 
 ## License and disclaimer
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). Open source components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 PineCone is for personal record keeping only and is not medical, nutritional, financial or legal advice. The full disclaimer is shown when you first open the app.

@@ -116,6 +116,6 @@ store/             Google Play 商店文案（四語）、圖示與主題圖片
 
 ## 授權與免責
 
-本專案以 [MIT 授權](LICENSE) 釋出。
+本專案以 [MIT 授權](LICENSE) 釋出。使用的開源項目與授權見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 PineCone 的內容僅供個人紀錄參考，不構成醫療、營養、財務或法律建議。App 首次開啟時會顯示完整的免責聲明。

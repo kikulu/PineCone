@@ -341,6 +341,9 @@ abstract class S {
   String get tagDonation;
   String get tagFees;
   String get tagMisc;
+  String get selectedLabel;
+  String get openSourceTitle;
+  String get openSourceNote;
   String get searchOrAddTag;
   String addTagNamed(String name);
   String get addSuggestedTags;
@@ -1229,6 +1232,12 @@ class SZhTw extends S {
   String get tagFees => '手續費';
   @override
   String get tagMisc => '雜項';
+  @override
+  String get selectedLabel => '已選';
+  @override
+  String get openSourceTitle => '使用的開源項目';
+  @override
+  String get openSourceNote => '各項目的完整授權條文（含間接相依的套件）請見下方「第三方開放原始碼套件授權」。';
   @override
   String get searchOrAddTag => '搜尋或新增標籤';
   @override
@@ -2330,6 +2339,12 @@ class SEn extends S {
   @override
   String get tagMisc => 'Misc';
   @override
+  String get selectedLabel => 'Selected';
+  @override
+  String get openSourceTitle => 'Open source components';
+  @override
+  String get openSourceNote => 'Full license texts for each component, including indirect dependencies, are under "Open source licenses" below.';
+  @override
   String get searchOrAddTag => 'Search or add a tag';
   @override
   String addTagNamed(String name) => 'Add "$name"';
@@ -3430,6 +3445,12 @@ class SKo extends S {
   @override
   String get tagMisc => '잡비';
   @override
+  String get selectedLabel => '선택됨';
+  @override
+  String get openSourceTitle => '사용한 오픈소스';
+  @override
+  String get openSourceNote => '간접 의존 패키지를 포함한 전체 라이선스 문구는 아래 「오픈소스 라이선스」에서 볼 수 있습니다.';
+  @override
   String get searchOrAddTag => '태그 검색 또는 추가';
   @override
   String addTagNamed(String name) => '「$name」 추가';
@@ -4529,6 +4550,12 @@ class SJa extends S {
   String get tagFees => '手数料';
   @override
   String get tagMisc => '雑費';
+  @override
+  String get selectedLabel => '選択中';
+  @override
+  String get openSourceTitle => '使用しているオープンソース';
+  @override
+  String get openSourceNote => '間接的な依存パッケージを含む各ライセンスの全文は、下の「オープンソースライセンス」をご覧ください。';
   @override
   String get searchOrAddTag => 'タグを検索または追加';
   @override

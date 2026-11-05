@@ -1,6 +1,6 @@
 # 接手說明（給新對話的 AI 助手）
 
-最後更新：2026-11-04。這份檔案讓新的對話能接著開發，不必重看舊對話。
+最後更新：2026-11-05。目前版本 **v0.2.0**（`pubspec.yaml` 0.2.0+2，git tag `v0.2.0`；上一版 `v0.1.0`）。這份檔案讓新的對話能接著開發，不必重看舊對話。
 
 ## 1. 專案是什麼
 
@@ -60,6 +60,8 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
   ```
 - 新對話開始時：使用者會附上 `life_ledger-updates.bundle`，用 `git clone life_ledger-updates.bundle pinecone` 取得完整歷史，在 `main` 上繼續 commit，再 `git bundle create life_ledger-updates.bundle main` 交回
 - Commit：Conventional Commits，繁體中文描述，作者 `kikulu <kikulu@gmail.com>`
+- 發版：改 `pubspec.yaml` 的 version 與 `lib/legal.dart` 的 appVersion，CHANGELOG 把 [Unreleased] 改成版本與日期，commit `chore(release): vX.Y.Z` 後打 annotated tag；bundle 要帶 tag（`git bundle create … main --tags`）
+- 新增套件：同步更新 `THIRD_PARTY_NOTICES.md` 與 `lib/legal.dart` 的 `openSourceComponents`
 - 畫面變動同步更新 `docs/04-UI規格.md` 與 `CHANGELOG.md`；新邏輯附測試；新介面文字加到 `tool/l10n_strings.py`（四語）
 - 使用者回報錯誤會貼截圖或 `test_log.txt`
 
