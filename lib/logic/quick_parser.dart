@@ -31,6 +31,27 @@ const _unitGroups = <String, List<String>>{
   'g': ['g', '克', '公克', '그램', 'グラム'],
 };
 
+/// 沒寫單位時，用名稱判斷要記到哪個內建帳戶（例如「睡覺 7」記到睡眠，而不是記成花了 7 元）。
+const _accountWords = <String, List<String>>{
+  'sleep': ['睡覺', '睡眠', '睡了', '午睡', '小睡', 'sleep', 'slept', '수면', '낮잠', '昼寝'],
+  'water': ['喝水', '飲水', 'drink water', 'drank water', '물 마심', '水分', '水を飲'],
+};
+
+Account? _accountByName(String name, List<Account> accounts) {
+  final n = name.trim().toLowerCase();
+  if (n.isEmpty) return null;
+  // 帳戶名稱完全相同（含自訂帳戶，例如「步數 8000」）
+  final exact = accounts.where((a) => a.name.toLowerCase() == n).firstOrNull;
+  if (exact != null) return exact;
+  for (final e in _accountWords.entries) {
+    if (e.value.any((w) => n.contains(w))) {
+      final a = accounts.where((a) => a.id == e.key).firstOrNull;
+      if (a != null) return a;
+    }
+  }
+  return null;
+}
+
 /// 單位代號；不認得的單位原樣回傳（小寫）。
 String canonUnit(String unit) {
   final u = unit.trim().toLowerCase();
@@ -140,7 +161,7 @@ QuickResult? parseQuick(
     return QuickResult(title: name, lines: const [], tags: tags, needsEditor: true);
   }
 
-  final acc = unitAcc ?? accById('money') ?? (accounts.isEmpty ? null : accounts.first);
+  final acc = unitAcc ?? _accountByName(name, accounts) ?? accById('money') ?? (accounts.isEmpty ? null : accounts.first);
   if (acc == null) return null;
   var dir = acc.defaultDir;
   if (acc.id == 'money') dir = _incomeWords.hasMatch(name) ? 1 : -1;

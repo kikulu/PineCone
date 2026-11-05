@@ -70,7 +70,7 @@ class _RecordPageState extends State<RecordPage> {
     final tabs = _liveTabs();
     tabId = tabs.any((t) => t.id == widget.initialTab) ? widget.initialTab! : tabs.first.id;
     final ha = _healthAccounts();
-    healthAcc = ha.isEmpty ? null : ha.first.id;
+    healthAcc = _lastHealthAccount(ha) ?? (ha.isEmpty ? null : ha.first.id);
     final now = DateTime.now();
     final d = widget.day;
     time = (d == null || sameDay(d, now)) ? now : DateTime(d.year, d.month, d.day, now.hour, now.minute);
@@ -88,6 +88,19 @@ class _RecordPageState extends State<RecordPage> {
   LedgerStore get store => LedgerScope.read(context);
   bool get isTpl => tabId == _tplTab;
   RecordTab get tab => tabById(isTpl ? 'out' : tabId);
+
+  /// 健康分頁上次記錄的項目（例如上次記睡眠，這次預設還是睡眠）。
+  String? _lastHealthAccount(List<Account> ha) {
+    final ids = {for (final a in ha) a.id};
+    LedgerEvent? last;
+    for (final m in LedgerScope.read(context).data.months.values) {
+      for (final e in m.events) {
+        if (e.tab != 'health' || e.lines.isEmpty || !ids.contains(e.lines.first.acc)) continue;
+        if (last == null || e.time.isAfter(last.time)) last = e;
+      }
+    }
+    return last?.lines.first.acc;
+  }
 
   List<Account> _healthAccounts() =>
       LedgerScope.read(context).accounts.where((a) => !coreAccountIds.contains(a.id)).toList();

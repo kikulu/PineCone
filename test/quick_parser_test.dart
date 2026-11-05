@@ -41,4 +41,15 @@ void main() {
     expect(p('不知道是什麼')!.needsEditor, isTrue);
     expect(p('   '), isNull);
   });
+
+  test('沒寫單位：依名稱記到睡眠、喝水，不會記成花錢', () {
+    final sleep = p('睡眠 7.5')!;
+    expect(sleep.lines.single.acc, 'sleep');
+    expect(sleep.lines.single.dir, 1);
+    expect(sleep.lines.single.amt, 7.5);
+    expect(p('午睡 1')!.lines.single.acc, 'sleep');
+    expect(p('喝水 300')!.lines.single.acc, 'water');
+    // 不相干的名稱仍然是金錢支出
+    expect(p('睡衣 500')!.lines.single.acc, 'money');
+  });
 }
