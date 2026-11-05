@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -278,12 +279,21 @@ void showToast(BuildContext context, String msg, {String? actionLabel, VoidCallb
 
 /// 關閉頁面前先取得 messenger，關閉後仍可顯示提示。
 void showToastOn(ScaffoldMessengerState m, String msg, {String? actionLabel, VoidCallback? onAction}) {
+  final duration = Duration(seconds: actionLabel == null ? 2 : 4);
   m.hideCurrentSnackBar();
-  m.showSnackBar(SnackBar(
+  final c = m.showSnackBar(SnackBar(
     content: Text(msg),
-    duration: Duration(seconds: actionLabel == null ? 2 : 5),
+    duration: duration,
+    dismissDirection: DismissDirection.horizontal,
     action: actionLabel == null ? null : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),
   ));
+  // 系統開啟無障礙服務時（部分手機的系統工具也會觸發），含按鈕的提示不會自動消失，
+  // 這裡自己計時關閉。已被新提示取代或手動關閉的就不再處理，避免關到別的提示。
+  var closed = false;
+  c.closed.whenComplete(() => closed = true);
+  Timer(duration, () {
+    if (!closed && m.mounted) c.close();
+  });
 }
 
 /// 每日長條圖，含目標虛線。
