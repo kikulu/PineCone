@@ -17,6 +17,11 @@ class NavController extends ChangeNotifier {
   String? flowAccount;
   int flowRequest = 0;
 
+  /// 流水頁目前的帳戶篩選與日曆選取的日期（由流水頁回報，不觸發重繪）。
+  /// 在流水頁按 ＋ 時，記一筆會直接帶入這個帳戶與日期。
+  String? flowFilterAccount;
+  DateTime? flowRecordDay;
+
   void go(int i) {
     if (i == index) return;
     index = i;
@@ -117,7 +122,9 @@ class _BottomBar extends StatelessWidget {
     final fab = Expanded(
       child: Center(
         child: GestureDetector(
-          onTap: () => openRecordPage(context),
+          onTap: () => nav.index == 1
+              ? openRecordPage(context, account: nav.flowFilterAccount, day: nav.flowRecordDay)
+              : openRecordPage(context),
           child: Container(
             width: 54,
             height: 54,

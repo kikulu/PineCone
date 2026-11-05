@@ -82,7 +82,7 @@ const recordTabs = <RecordTab>[
     id: 'sport',
     zh: '運動',
     acc: 'exercise',
-    dir: -1,
+    dir: 1,
     color: Color(0xFF3B9CF0),
     icon: '🏃',
     extras: [ExtraLine('kcal', -1, '消耗'), ExtraLine('money', -1, '花費')],

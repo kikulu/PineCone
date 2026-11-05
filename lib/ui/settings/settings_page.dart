@@ -16,6 +16,7 @@ import '../../state/ledger_store.dart';
 import '../../state/ui_prefs.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import '../record/record_page.dart';
 import '../startup/startup_pages.dart';
 import 'import_page.dart';
 import '../../l10n/l10n.dart';
@@ -67,6 +68,7 @@ class SettingsPage extends StatelessWidget {
           _NavTile(icon: Icons.monitor_weight_outlined, title: tr.bodyMetrics, value: tr.countUnit(s.metrics.length), page: const MetricsPage()),
           _NavTile(icon: Icons.sell_outlined, title: tr.tags, value: tr.countUnit(tagCount), page: const TagsPage()),
           _NavTile(icon: Icons.star_border, title: tr.commonTemplates, value: tr.countUnit(s.templates.length), page: const TemplatesPage()),
+          _NavTile(icon: Icons.edit_note, title: tr.recordDefaults, page: const RecordDefaultsPage()),
         ]),
         SectionHeader(tr.secData),
         _NavGroup(children: [
@@ -538,6 +540,180 @@ class AccountDetailPage extends StatelessWidget {
         },
         child: Text(tr.deleteThisAccount),
       ),
+    ]);
+  }
+}
+
+// ---------- 記一筆預設 ----------
+
+/// 記一筆預設：開啟時的分頁，以及各分頁的預設標籤、性質、項目與附加欄位。
+class RecordDefaultsPage extends StatelessWidget {
+  const RecordDefaultsPage({super.key});
+
+  static String summary(LedgerStore store, String tabId) {
+    final d = store.settings.recordDefaults[tabId];
+    if (d == null || d.isEmpty) return tr.unset;
+    return [
+      if (d.account != null) store.account(d.account!)?.name ?? '',
+      if (d.tags.isNotEmpty) tr.tagsN(d.tags.length),
+      if (d.need != null) d.need!.label,
+      if (d.hiddenExtras.isNotEmpty) tr.hiddenFieldsN(d.hiddenExtras.length),
+    ].where((x) => x.isNotEmpty).join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = LedgerScope.of(context);
+    final s = store.settings;
+    final tabs = recordTabs.where((t) => t.acc == null || store.account(t.acc!) != null).toList();
+    final starts = <String, String>{
+      '': tr.firstTab,
+      recordTemplateTabId: tr.templates,
+      for (final t in tabs) t.id: '${t.icon} ${t.name}',
+    };
+    return _SubPage(title: tr.recordDefaults, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+        child: MuteText(tr.recordDefaultsNote),
+      ),
+      AppCard(
+        child: _Field(
+          tr.startTab,
+          _drop<String>(starts.containsKey(s.startTab) ? s.startTab : '', starts, (v) {
+            s.startTab = v;
+            store.settingsChanged();
+          }),
+        ),
+      ),
+      SectionHeader(tr.perTabDefaults),
+      _NavGroup(children: [
+        for (final t in tabs)
+          _NavTile(
+            icon: Icons.tune,
+            leading: CircleAvatar(
+              radius: 14,
+              backgroundColor: t.color.withValues(alpha: .15),
+              child: Text(t.icon, style: const TextStyle(fontSize: 14)),
+            ),
+            title: t.name,
+            value: summary(store, t.id),
+            page: TabDefaultsPage(tabId: t.id),
+          ),
+      ]),
+    ]);
+  }
+}
+
+/// 單一分頁的預設欄位。
+class TabDefaultsPage extends StatelessWidget {
+  const TabDefaultsPage({super.key, required this.tabId});
+  final String tabId;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final rt = tabById(tabId);
+    final current = store.settings.recordDefaults[tabId];
+    TabDefaults edit() => store.settings.defaultsOf(tabId);
+    void changed() => store.settingsChanged();
+
+    final healthAccounts = store.accounts.where((a) => !coreAccountIds.contains(a.id)).toList();
+    final extras = rt.extras.where((x) => store.account(x.acc) != null).toList();
+    final tags = store.tagsOf(tabId);
+    final selectedTags = current?.tags ?? const <String>[];
+
+    return _SubPage(title: '${rt.icon} ${rt.name}', children: [
+      if (rt.acc == null && healthAccounts.isNotEmpty) ...[
+        SectionHeader(tr.defaultItem),
+        AppCard(
+          child: _drop<String>(
+            current?.account ?? '',
+            {
+              '': tr.lastUsedItem,
+              for (final a in healthAccounts) a.id: '${a.icon} ${a.name}',
+            },
+            (v) {
+              edit().account = v.isEmpty ? null : v;
+              changed();
+            },
+          ),
+        ),
+      ],
+      SectionHeader(tr.defaultTags),
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (tags.isEmpty)
+            MuteText(tr.noTags)
+          else
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final t in tags)
+                FilterChip(
+                  label: Text('${t.icon} ${t.name}'.trim()),
+                  selected: selectedTags.contains(t.name),
+                  showCheckmark: false,
+                  selectedColor: p.accent,
+                  labelStyle: TextStyle(color: selectedTags.contains(t.name) ? p.onAccent : p.ink),
+                  onSelected: (on) {
+                    final d = edit();
+                    on ? d.tags.add(t.name) : d.tags.remove(t.name);
+                    changed();
+                  },
+                ),
+            ]),
+          const SizedBox(height: 8),
+          MuteText(tr.defaultTagsNote, size: 12),
+        ]),
+      ),
+      if (tabId != 'in') ...[
+        SectionHeader(tr.defaultNeed),
+        AppCard(
+          child: Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final n in <Need?>[null, ...Need.values])
+              ChoiceChip(
+                label: Text(n == null ? tr.noneOption : '${n.icon} ${n.label}'),
+                selected: current?.need == n,
+                showCheckmark: false,
+                selectedColor: p.accent,
+                labelStyle: TextStyle(color: current?.need == n ? p.onAccent : p.ink),
+                onSelected: (_) {
+                  edit().need = n;
+                  changed();
+                },
+              ),
+          ]),
+        ),
+      ],
+      if (extras.isNotEmpty) ...[
+        SectionHeader(tr.extraFields),
+        _NavGroup(children: [
+          for (final x in extras)
+            SwitchListTile(
+              secondary: Text(store.account(x.acc)?.icon ?? '', style: const TextStyle(fontSize: 20)),
+              title: Text(x.label),
+              value: !(current?.hiddenExtras.contains(x.acc) ?? false),
+              onChanged: (on) {
+                final d = edit();
+                on ? d.hiddenExtras.remove(x.acc) : d.hiddenExtras.add(x.acc);
+                changed();
+              },
+            ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+          child: MuteText(tr.extraFieldsNote, size: 12),
+        ),
+      ],
+      const SizedBox(height: 20),
+      if (current != null && !current.isEmpty)
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+          onPressed: () {
+            store.settings.recordDefaults.remove(tabId);
+            changed();
+          },
+          child: Text(tr.clearTabDefaults),
+        ),
     ]);
   }
 }

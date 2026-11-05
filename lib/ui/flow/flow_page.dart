@@ -76,6 +76,10 @@ class _FlowPageState extends State<FlowPage> {
     final p = Palette.of(context);
     final store = LedgerScope.of(context);
     final prefs = UiPrefsScope.of(context);
+    // 告訴底部 ＋：在流水頁新增時帶入目前篩選的帳戶，日曆模式再帶入選取的日期
+    NavScope.read(context)
+      ..flowFilterAccount = filterAcc
+      ..flowRecordDay = mode == FlowMode.calendar ? selectedDay : null;
     final all = store.eventsIn(monthSpan(month));
     final m = sumAccount('money', all);
     var events = all;

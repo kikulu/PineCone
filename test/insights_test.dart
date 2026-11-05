@@ -17,7 +17,7 @@ void main() {
       LedgerLine(acc: 'kcal', dir: 1, amt: 800),
     ]),
     ev(3, ['重訓'], [
-      LedgerLine(acc: 'exercise', dir: -1, amt: 60),
+      LedgerLine(acc: 'exercise', dir: 1, amt: 60),
       LedgerLine(acc: 'kcal', dir: -1, amt: 400),
       LedgerLine(acc: 'money', dir: -1, amt: 100),
     ]),

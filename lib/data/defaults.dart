@@ -23,8 +23,8 @@ LedgerSettings defaultSettings() {
           id: 'water', name: t.dWater, unit: 'ml', icon: '💧', inLabel: t.dDrink, outLabel: '—',
           goal: Goal(measure: Measure.inflow, kind: GoalKind.min, value: 2000)),
       Account(
-          id: 'exercise', name: t.dExercise, unit: t.dMinUnit, icon: '🏃', inLabel: '—', outLabel: t.dExercise, defaultDir: -1,
-          goal: Goal(measure: Measure.outflow, kind: GoalKind.min, value: 30)),
+          id: 'exercise', name: t.dExercise, unit: t.dMinUnit, icon: '🏃', inLabel: t.dExercise, outLabel: '—',
+          goal: Goal(measure: Measure.inflow, kind: GoalKind.min, value: 30)),
       Account(
           id: 'sleep', name: t.dSleep, unit: t.dHourUnit, icon: '😴', inLabel: t.dSleep, outLabel: '—',
           goal: Goal(measure: Measure.inflow, kind: GoalKind.min, value: 7)),
@@ -40,9 +40,9 @@ LedgerSettings defaultSettings() {
         ln('money', -1, 79, t.tagDining), ln('kcal', 1, 450, t.tagDining), ln('protein', 1, 15, t.tagDining)]),
       Template(id: 't3', name: t.tplWater, icon: '💧', tab: 'health', lines: [ln('water', 1, 500)]),
       Template(id: 't4', name: t.tplGym, icon: '🏋️', tab: 'sport', tags: [t.tagWeights], lines: [
-        ln('exercise', -1, 60, t.tagWeights), ln('kcal', -1, 400, t.tagWeights), ln('money', -1, 100, t.tagWeights)]),
+        ln('exercise', 1, 60, t.tagWeights), ln('kcal', -1, 400, t.tagWeights), ln('money', -1, 100, t.tagWeights)]),
       Template(id: 't5', name: t.tplJog, icon: '🏃', tab: 'sport', tags: [t.tagRun], lines: [
-        ln('exercise', -1, 30, t.tagRun), ln('kcal', -1, 300, t.tagRun)]),
+        ln('exercise', 1, 30, t.tagRun), ln('kcal', -1, 300, t.tagRun)]),
       Template(id: 't6', name: t.tplSleep, icon: '😴', tab: 'health', lines: [ln('sleep', 1, 7)]),
       Template(id: 't7', name: t.tplSalary, icon: '💼', tab: 'in', tags: [t.tagSalary], lines: [ln('money', 1, 40000, t.tagSalary)]),
     ],

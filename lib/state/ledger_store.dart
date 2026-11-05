@@ -11,6 +11,7 @@ import '../logic/dates.dart';
 import '../logic/ledger_math.dart';
 import '../models/models.dart';
 import '../l10n/l10n.dart';
+import '../logic/migrations.dart';
 
 String newId() {
   final r = Random();
@@ -35,7 +36,11 @@ class LedgerStore extends ChangeNotifier {
     final d = await _repo.load();
     if (d != null) data = d;
     loaded = true;
-    notifyListeners();
+    if (migrateExerciseToInflow(data)) {
+      _changed();
+    } else {
+      notifyListeners();
+    }
   }
 
   // ---------- 存檔 ----------
@@ -242,8 +247,11 @@ class LedgerStore extends ChangeNotifier {
       if (!settings.metrics.any((x) => x.id == m.id)) settings.metrics.add(m);
     }
     var added = 0;
+    final exerciseIsInflow = (account('exercise')?.defaultDir ?? 1) > 0;
     for (final e in r.events) {
       if (e.lines.isEmpty) continue;
+      // 舊版匯出的運動時間是流出，匯入時轉成目前的累加方式
+      if (exerciseIsInflow) flipExerciseLines(e.lines);
       final month = _month(monthKey(e.time));
       if (skipDuplicates && month.events.any((x) => looksDuplicate(x, e))) continue;
       month.events.add(e);
@@ -273,6 +281,7 @@ class LedgerStore extends ChangeNotifier {
       throw const FormatException('缺少 settings 或 months');
     }
     data = LedgerData.fromJson(j.cast<String, dynamic>(), defaultSettings());
+    migrateExerciseToInflow(data);
     _changed();
   }
 

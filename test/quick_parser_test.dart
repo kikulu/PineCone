@@ -33,7 +33,7 @@ void main() {
   test('單位對應帳戶', () {
     final r = p('游泳 40分鐘')!;
     expect(r.lines.single.acc, 'exercise');
-    expect(r.lines.single.dir, -1);
+    expect(r.lines.single.dir, 1); // 運動時間是累加
     expect(r.lines.single.amt, 40);
   });
 

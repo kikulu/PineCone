@@ -15,21 +15,28 @@ import 'keypad.dart';
 import '../../l10n/l10n.dart';
 
 /// 開啟「記一筆」。[day] 不是今天時為補記，時間預設為那天的現在時刻。
-Future<void> openRecordPage(BuildContext context, {String? tab, DateTime? day}) {
+/// 開啟記一筆。[account] 為帳戶 id 時（例如從流水的帳戶篩選進來），直接切到記錄該帳戶的分頁與項目。
+Future<void> openRecordPage(BuildContext context, {String? tab, DateTime? day, String? account}) {
   return Navigator.of(context).push(MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => RecordPage(initialTab: tab, day: day),
+    builder: (_) => RecordPage(initialTab: tab, day: day, initialAccount: account),
   ));
 }
 
 /// 「範本」分頁的 id（不是 RecordTab）。
-const _tplTab = 'tpl';
+const _tplTab = recordTemplateTabId;
+
+/// 「範本」分頁的 id（設定頁也會用到）。
+const recordTemplateTabId = 'tpl';
 
 /// 記一筆：上方分頁、大金額、欄位清單；下方面板依目前欄位切換成鍵盤或選擇器。
 class RecordPage extends StatefulWidget {
-  const RecordPage({super.key, this.initialTab, this.day});
+  const RecordPage({super.key, this.initialTab, this.day, this.initialAccount});
   final String? initialTab;
   final DateTime? day;
+
+  /// 要記錄的帳戶 id；會選擇對應的分頁（健康分頁則選為記錄項目）。
+  final String? initialAccount;
 
   @override
   State<RecordPage> createState() => _RecordPageState();
@@ -68,9 +75,29 @@ class _RecordPageState extends State<RecordPage> {
     if (_inited) return;
     _inited = true;
     final tabs = _liveTabs();
-    tabId = tabs.any((t) => t.id == widget.initialTab) ? widget.initialTab! : tabs.first.id;
     final ha = _healthAccounts();
-    healthAcc = _lastHealthAccount(ha) ?? (ha.isEmpty ? null : ha.first.id);
+    final settings = store.settings;
+    final acc = widget.initialAccount;
+    final accTab = acc == null ? null : tabs.where((t) => t.acc == acc).firstOrNull?.id;
+    final accIsHealth = acc != null && ha.any((a) => a.id == acc);
+    final start = settings.startTab;
+    if (tabs.any((t) => t.id == widget.initialTab)) {
+      tabId = widget.initialTab!;
+    } else if (accTab != null) {
+      tabId = accTab;
+    } else if (accIsHealth && tabs.any((t) => t.id == 'health')) {
+      tabId = 'health';
+    } else if (start == _tplTab || tabs.any((t) => t.id == start)) {
+      tabId = start;
+    } else {
+      tabId = tabs.first.id;
+    }
+    final defHealth = settings.recordDefaults['health']?.account;
+    healthAcc = accIsHealth
+        ? acc
+        : (ha.any((a) => a.id == defHealth) ? defHealth : null) ?? _lastHealthAccount(ha) ?? (ha.isEmpty ? null : ha.first.id);
+    if (tabId == _tplTab) field = null;
+    _applyDefaults();
     final now = DateTime.now();
     final d = widget.day;
     time = (d == null || sameDay(d, now)) ? now : DateTime(d.year, d.month, d.day, now.hour, now.minute);
@@ -121,8 +148,25 @@ class _RecordPageState extends State<RecordPage> {
     return (a, a?.defaultDir ?? 1);
   }
 
-  List<ExtraLine> _extras(String? mainAcc) =>
-      tab.extras.where((x) => store.account(x.acc) != null && x.acc != mainAcc).toList();
+  List<ExtraLine> _extras(String? mainAcc) {
+    final hidden = store.settings.recordDefaults[tab.id]?.hiddenExtras ?? const <String>[];
+    return tab.extras.where((x) => store.account(x.acc) != null && x.acc != mainAcc && !hidden.contains(x.acc)).toList();
+  }
+
+  /// 套用目前分頁的預設標籤與性質（設定 › 記一筆預設）。
+  void _applyDefaults() {
+    final d = isTpl ? null : store.settings.recordDefaults[tab.id];
+    _defTags = List.of(d?.tags ?? const <String>[]);
+    _defNeed = tab.id == 'in' ? null : d?.need;
+    selected
+      ..clear()
+      ..addAll(_defTags);
+    need = _defNeed;
+  }
+
+  /// 目前分頁套用的預設值；和預設相同時不算「已輸入」。
+  List<String> _defTags = const [];
+  Need? _defNeed;
 
   /// 這個分頁最近用過的標籤（新到舊，最多 12 個）。
   List<TagDef> _recentTags() {
@@ -152,7 +196,7 @@ class _RecordPageState extends State<RecordPage> {
 
   void _switchTab(String id) => setState(() {
         tabId = id;
-        selected.clear();
+        _applyDefaults();
         vals.removeWhere((k, _) => k != 'main');
         field = id == _tplTab ? null : 'main';
         manageTags = false;
@@ -314,11 +358,13 @@ class _RecordPageState extends State<RecordPage> {
   }
 
   /// 是否已經輸入內容（取消時要確認）。
+  static bool _sameTags(List<String> a, List<String> b) => a.length == b.length && a.toSet().containsAll(b);
+
   bool get _dirty =>
       vals.values.any((v) => v.isNotEmpty) ||
-      selected.isNotEmpty ||
+      !_sameTags(selected, _defTags) ||
       photos.isNotEmpty ||
-      need != null ||
+      need != _defNeed ||
       noteCtl.text.trim().isNotEmpty;
 
   /// 取消：沒有輸入直接關閉；有輸入先確認要不要放棄。

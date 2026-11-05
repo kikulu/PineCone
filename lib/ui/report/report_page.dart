@@ -115,7 +115,7 @@ class _PieCard extends StatefulWidget {
 }
 
 class _PieCardState extends State<_PieCard> {
-  static const _modes = [('money', -1), ('need', -1), ('kcal', 1), ('exercise', -1)];
+  static const _modes = [('money', -1), ('need', -1), ('kcal', 1), ('exercise', 1)];
 
   static String _modeLabel(String id) => switch (id) {
         'money' => tr.pieExpense,
@@ -253,7 +253,10 @@ class _CrossAnalysis extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = LedgerScope.of(context);
     List<LedgerEvent> ev(DateTime d) => byDay[dayKey(d)]!;
-    final exDays = dayList.where((d) => sumAccount('exercise', ev(d)).outflow > 0).toList();
+    final exDays = dayList.where((d) {
+      final f = sumAccount('exercise', ev(d));
+      return f.inflow + f.outflow > 0;
+    }).toList();
     final noDays = dayList.where((d) => !exDays.contains(d) && ev(d).isNotEmpty).toList();
     String avg(List<DateTime> ds, String id, bool inflow) {
       if (ds.isEmpty) return '—';

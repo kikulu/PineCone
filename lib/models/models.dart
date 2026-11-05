@@ -340,18 +340,66 @@ class Template {
       };
 }
 
+/// 記一筆某個分頁的預設欄位（設定 › 記一筆預設）。
+class TabDefaults {
+  /// 預設勾選的標籤。
+  List<String> tags;
+
+  /// 預設性質。
+  Need? need;
+
+  /// 健康分頁預設的記錄項目（帳戶 id）；null 表示沿用上次記錄的項目。
+  String? account;
+
+  /// 不顯示的附加欄位（帳戶 id），例如支出分頁不需要「蛋白質」。
+  List<String> hiddenExtras;
+
+  TabDefaults({List<String>? tags, this.need, this.account, List<String>? hiddenExtras})
+      : tags = tags ?? [],
+        hiddenExtras = hiddenExtras ?? [];
+
+  bool get isEmpty => tags.isEmpty && need == null && account == null && hiddenExtras.isEmpty;
+
+  static List<String> _strs(Object? v) => v is List ? [for (final e in v) '$e'] : [];
+
+  factory TabDefaults.fromJson(Map<String, dynamic> j) => TabDefaults(
+        tags: _strs(j['tags']),
+        need: Need.fromId(j['need']),
+        account: j['acc'] is String ? j['acc'] as String : null,
+        hiddenExtras: _strs(j['hideX']),
+      );
+
+  Map<String, dynamic> toJson() => {
+        if (tags.isNotEmpty) 'tags': tags,
+        if (need != null) 'need': need!.id,
+        if (account != null) 'acc': account,
+        if (hiddenExtras.isNotEmpty) 'hideX': hiddenExtras,
+      };
+}
+
 class LedgerSettings {
   List<Account> accounts;
   List<Metric> metrics;
   List<Template> templates;
   Map<String, List<TagDef>> tags;
 
+  /// 開啟「記一筆」時的分頁 id（含 `tpl` 範本）；空字串表示第一個分頁。
+  String startTab;
+
+  /// 記一筆各分頁的預設欄位，key 為分頁 id。
+  Map<String, TabDefaults> recordDefaults;
+
   LedgerSettings({
     required this.accounts,
     required this.metrics,
     required this.templates,
     required this.tags,
-  });
+    this.startTab = '',
+    Map<String, TabDefaults>? recordDefaults,
+  }) : recordDefaults = recordDefaults ?? {};
+
+  /// 某分頁的預設欄位；沒有設定時建立一份空的（呼叫端修改後要存檔）。
+  TabDefaults defaultsOf(String tabId) => recordDefaults.putIfAbsent(tabId, TabDefaults.new);
 
   /// 缺少的欄位以 [fallback] 補上，確保舊資料也能讀。
   factory LedgerSettings.fromJson(Map<String, dynamic> j, LedgerSettings fallback) {
@@ -369,11 +417,18 @@ class LedgerSettings {
           ? v.map((e) => TagDef.fromJson((e as Map).cast<String, dynamic>())).toList()
           : fallback.tags[key]!;
     }
+    final rec = j['recDef'] is Map ? (j['recDef'] as Map).cast<String, dynamic>() : const <String, dynamic>{};
+    final recTabs = rec['tabs'] is Map ? (rec['tabs'] as Map).cast<String, dynamic>() : const <String, dynamic>{};
     return LedgerSettings(
       accounts: list('accounts', Account.fromJson, fallback.accounts),
       metrics: list('metrics', Metric.fromJson, fallback.metrics),
       templates: list('templates', Template.fromJson, fallback.templates),
       tags: tags,
+      startTab: rec['start'] is String ? rec['start'] as String : '',
+      recordDefaults: {
+        for (final e in recTabs.entries)
+          if (e.value is Map) e.key: TabDefaults.fromJson((e.value as Map).cast<String, dynamic>()),
+      },
     );
   }
 
@@ -382,6 +437,13 @@ class LedgerSettings {
         'metrics': metrics.map((e) => e.toJson()).toList(),
         'templates': templates.map((e) => e.toJson()).toList(),
         'tags': tags.map((k, v) => MapEntry(k, v.map((t) => t.toJson()).toList())),
+        'recDef': {
+          'start': startTab,
+          'tabs': {
+            for (final e in recordDefaults.entries)
+              if (!e.value.isEmpty) e.key: e.value.toJson(),
+          },
+        },
       };
 }
 

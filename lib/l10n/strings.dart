@@ -278,6 +278,22 @@ abstract class S {
   String get swipeNote;
   String get resetDefault;
   String get homeSectionsNote;
+  String get recordDefaults;
+  String get recordDefaultsNote;
+  String get startTab;
+  String get firstTab;
+  String get perTabDefaults;
+  String get defaultItem;
+  String get lastUsedItem;
+  String get defaultTags;
+  String get defaultTagsNote;
+  String get defaultNeed;
+  String get noneOption;
+  String get extraFields;
+  String get extraFieldsNote;
+  String get clearTabDefaults;
+  String tagsN(int n);
+  String hiddenFieldsN(int n);
   String get addAccount;
   String get accountsNote;
   String get basicInfo;
@@ -1001,6 +1017,38 @@ class SZhTw extends S {
   String get resetDefault => '還原預設';
   @override
   String get homeSectionsNote => '按住右側把手拖曳調整順序，開關決定是否顯示。這個設定只存在這台裝置。';
+  @override
+  String get recordDefaults => '記一筆預設';
+  @override
+  String get recordDefaultsNote => '設定按 ＋ 記一筆時，各分頁一開始就帶入的欄位。從流水的帳戶篩選按 ＋，會直接切到記錄該帳戶的分頁。';
+  @override
+  String get startTab => '開啟時的分頁';
+  @override
+  String get firstTab => '第一個分頁';
+  @override
+  String get perTabDefaults => '各分頁預設';
+  @override
+  String get defaultItem => '預設記錄項目';
+  @override
+  String get lastUsedItem => '沿用上次記錄的項目';
+  @override
+  String get defaultTags => '預設標籤';
+  @override
+  String get defaultTagsNote => '開啟這個分頁時自動勾選，記錄前仍可修改。';
+  @override
+  String get defaultNeed => '預設性質';
+  @override
+  String get noneOption => '不指定';
+  @override
+  String get extraFields => '附加欄位';
+  @override
+  String get extraFieldsNote => '關閉的欄位不會出現在記一筆，例如支出不需要記蛋白質。';
+  @override
+  String get clearTabDefaults => '清除這個分頁的預設';
+  @override
+  String tagsN(int n) => '$n 個標籤';
+  @override
+  String hiddenFieldsN(int n) => '隱藏 $n 欄';
   @override
   String get addAccount => '新增帳戶';
   @override
@@ -1898,6 +1946,38 @@ class SEn extends S {
   @override
   String get homeSectionsNote => 'Drag the handle on the right to reorder; use the switch to show or hide. This setting is saved on this device only.';
   @override
+  String get recordDefaults => 'New record defaults';
+  @override
+  String get recordDefaultsNote => 'Fields that are filled in when you tap ＋ to record. Tapping ＋ while Records is filtered by an account opens the matching tab.';
+  @override
+  String get startTab => 'Opening tab';
+  @override
+  String get firstTab => 'First tab';
+  @override
+  String get perTabDefaults => 'Per-tab defaults';
+  @override
+  String get defaultItem => 'Default item';
+  @override
+  String get lastUsedItem => 'Same as last time';
+  @override
+  String get defaultTags => 'Default tags';
+  @override
+  String get defaultTagsNote => 'Selected automatically when this tab opens; you can still change them.';
+  @override
+  String get defaultNeed => 'Default type';
+  @override
+  String get noneOption => 'None';
+  @override
+  String get extraFields => 'Extra fields';
+  @override
+  String get extraFieldsNote => 'Turned-off fields are hidden when recording, e.g. protein for expenses.';
+  @override
+  String get clearTabDefaults => 'Clear defaults for this tab';
+  @override
+  String tagsN(int n) => '$n tags';
+  @override
+  String hiddenFieldsN(int n) => '$n hidden';
+  @override
   String get addAccount => 'Add account';
   @override
   String get accountsNote => 'One account per resource. New accounts appear under New record › Health › Item.';
@@ -2794,6 +2874,38 @@ class SKo extends S {
   @override
   String get homeSectionsNote => '오른쪽 손잡이를 끌어 순서를 바꾸고, 스위치로 표시 여부를 정합니다. 이 설정은 이 기기에만 저장됩니다.';
   @override
+  String get recordDefaults => '새 기록 기본값';
+  @override
+  String get recordDefaultsNote => '＋를 눌러 기록할 때 각 탭에 미리 채워지는 항목입니다. 내역을 계정으로 필터링한 상태에서 ＋를 누르면 해당 탭이 열립니다.';
+  @override
+  String get startTab => '처음 열리는 탭';
+  @override
+  String get firstTab => '첫 번째 탭';
+  @override
+  String get perTabDefaults => '탭별 기본값';
+  @override
+  String get defaultItem => '기본 기록 항목';
+  @override
+  String get lastUsedItem => '지난번 항목 그대로';
+  @override
+  String get defaultTags => '기본 태그';
+  @override
+  String get defaultTagsNote => '이 탭을 열면 자동으로 선택되며, 기록 전에 바꿀 수 있습니다.';
+  @override
+  String get defaultNeed => '기본 성격';
+  @override
+  String get noneOption => '지정 안 함';
+  @override
+  String get extraFields => '추가 항목';
+  @override
+  String get extraFieldsNote => '끈 항목은 기록 화면에 표시되지 않습니다 (예: 지출의 단백질).';
+  @override
+  String get clearTabDefaults => '이 탭의 기본값 지우기';
+  @override
+  String tagsN(int n) => '태그 $n개';
+  @override
+  String hiddenFieldsN(int n) => '$n개 숨김';
+  @override
   String get addAccount => '계정 추가';
   @override
   String get accountsNote => '자원마다 계정 하나입니다. 새 계정은 「새 기록 › 건강 › 항목」에 표시됩니다.';
@@ -3689,6 +3801,38 @@ class SJa extends S {
   String get resetDefault => 'リセット';
   @override
   String get homeSectionsNote => '右のハンドルをドラッグして並べ替え、スイッチで表示を切り替えます。この設定はこの端末にのみ保存されます。';
+  @override
+  String get recordDefaults => '記録の初期値';
+  @override
+  String get recordDefaultsNote => '＋ で記録するときに各タブへ最初から入る項目です。明細をアカウントで絞り込んだ状態で ＋ を押すと、そのアカウントのタブが開きます。';
+  @override
+  String get startTab => '開いたときのタブ';
+  @override
+  String get firstTab => '最初のタブ';
+  @override
+  String get perTabDefaults => 'タブごとの初期値';
+  @override
+  String get defaultItem => '既定の記録項目';
+  @override
+  String get lastUsedItem => '前回と同じ項目';
+  @override
+  String get defaultTags => '既定のタグ';
+  @override
+  String get defaultTagsNote => 'このタブを開くと自動で選択され、記録前に変更できます。';
+  @override
+  String get defaultNeed => '既定の性質';
+  @override
+  String get noneOption => '指定なし';
+  @override
+  String get extraFields => '追加の項目';
+  @override
+  String get extraFieldsNote => 'オフにした項目は記録画面に表示されません（例：支出のたんぱく質）。';
+  @override
+  String get clearTabDefaults => 'このタブの初期値をクリア';
+  @override
+  String tagsN(int n) => 'タグ $n 件';
+  @override
+  String hiddenFieldsN(int n) => '$n 項目を非表示';
   @override
   String get addAccount => 'アカウントを追加';
   @override
