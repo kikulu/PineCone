@@ -5,6 +5,7 @@ import '../models/models.dart';
 LedgerSettings defaultSettings() {
   final t = tr;
   List<TagDef> tags(List<List<String>> l) => l.map((e) => TagDef(e[0], e[1])).toList();
+  List<TagDef> group(String g, List<List<String>> l) => l.map((e) => TagDef(e[0], e[1], g)).toList();
   LedgerLine ln(String acc, int dir, double amt, [String cat = '']) =>
       LedgerLine(acc: acc, dir: dir, amt: amt, cat: cat);
 
@@ -47,10 +48,41 @@ LedgerSettings defaultSettings() {
       Template(id: 't7', name: t.tplSalary, icon: '💼', tab: 'in', tags: [t.tagSalary], lines: [ln('money', 1, 40000, t.tagSalary)]),
     ],
     tags: {
-      'out': tags([
-        [t.tagDining, '🍜'], [t.tagTransport, '🚇'], [t.tagShopping, '🛍️'], [t.tagDaily, '🧻'], [t.tagHome, '🏠'],
-        [t.tagFun, '🎮'], [t.tagMedical, '💊'], [t.tagLearning, '📚'], [t.tagSocial, '🎉'], [t.tagSubscription, '📱'],
-      ]),
+      // 支出依食、衣、住、行、育、樂、醫、其他八大類分組；每組第一個是大類本身的標籤
+      'out': [
+        ...group('food', [
+          [t.tagDining, '🍜'], [t.tagBreakfast, '🥐'], [t.tagLunch, '🍱'], [t.tagDinner, '🍲'], [t.tagDrink, '🧋'],
+          [t.tagSnack, '🍰'], [t.tagLateNight, '🌙'], [t.tagGroceries, '🥬'], [t.tagDelivery, '🛵'],
+        ]),
+        ...group('clothing', [
+          [t.tagShopping, '🛍️'], [t.tagClothes, '👕'], [t.tagShoes, '👟'], [t.tagAccessories, '👜'],
+          [t.tagBeauty, '💄'], [t.tagHaircut, '💇'], [t.tagLaundry, '🧺'],
+        ]),
+        ...group('housing', [
+          [t.tagHome, '🏠'], [t.tagRent, '🔑'], [t.tagUtilities, '💡'], [t.tagInternet, '📶'], [t.tagDaily, '🧻'],
+          [t.tagFurniture, '🛋️'], [t.tagMgmtFee, '🏢'], [t.tagRepair, '🔧'],
+        ]),
+        ...group('transport', [
+          [t.tagTransport, '🚇'], [t.tagTransit, '🚌'], [t.tagTaxi, '🚕'], [t.tagFuel, '⛽'], [t.tagParking, '🅿️'],
+          [t.tagCarCare, '🛠️'], [t.tagTrain, '🚄'], [t.tagFlight, '✈️'],
+        ]),
+        ...group('education', [
+          [t.tagLearning, '📚'], [t.tagTuition, '🎓'], [t.tagBooks, '📖'], [t.tagCourses, '🧑‍🏫'],
+          [t.tagStationery, '✏️'], [t.tagSubscription, '📱'],
+        ]),
+        ...group('fun', [
+          [t.tagFun, '🎮'], [t.tagMovies, '🎬'], [t.tagGames, '🕹️'], [t.tagTravel, '🏖️'], [t.tagFitness, '🏋️'],
+          [t.tagHobby, '🎨'],
+        ]),
+        ...group('medical', [
+          [t.tagMedical, '🏥'], [t.tagClinic, '🩺'], [t.tagMedicine, '💊'], [t.tagDental, '🦷'], [t.tagInsurance, '🛡️'],
+          [t.tagSupplement, '🧴'],
+        ]),
+        ...group('other', [
+          [t.tagSocial, '🎉'], [t.tagGift, '🧧'], [t.tagPets, '🐶'], [t.tagDonation, '🙏'], [t.tagFees, '🏦'],
+          [t.tagMisc, '📌'],
+        ]),
+      ],
       'in': tags([[t.tagSalary, '💼'], [t.tagBonus, '🎁'], [t.tagInvest, '📈'], [t.tagSideJob, '🧑‍💻'], [t.tagRefund, '↩️'], [t.tagGift, '🧧']]),
       'food': tags([
         [t.tagBreakfast, '🥐'], [t.tagLunch, '🍱'], [t.tagDinner, '🍲'], [t.tagSnack, '🍰'],

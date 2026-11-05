@@ -295,6 +295,58 @@ abstract class S {
   String get clearTabDefaults;
   String tagsN(int n);
   String hiddenFieldsN(int n);
+  String get grpFood;
+  String get grpClothing;
+  String get grpHousing;
+  String get grpTransport;
+  String get grpEducation;
+  String get grpFun;
+  String get grpMedical;
+  String get grpOther;
+  String get tagGroceries;
+  String get tagDelivery;
+  String get tagClothes;
+  String get tagShoes;
+  String get tagAccessories;
+  String get tagBeauty;
+  String get tagHaircut;
+  String get tagLaundry;
+  String get tagRent;
+  String get tagUtilities;
+  String get tagInternet;
+  String get tagFurniture;
+  String get tagMgmtFee;
+  String get tagRepair;
+  String get tagTransit;
+  String get tagTaxi;
+  String get tagFuel;
+  String get tagParking;
+  String get tagCarCare;
+  String get tagTrain;
+  String get tagFlight;
+  String get tagTuition;
+  String get tagBooks;
+  String get tagCourses;
+  String get tagStationery;
+  String get tagMovies;
+  String get tagGames;
+  String get tagTravel;
+  String get tagFitness;
+  String get tagHobby;
+  String get tagClinic;
+  String get tagMedicine;
+  String get tagDental;
+  String get tagInsurance;
+  String get tagPets;
+  String get tagDonation;
+  String get tagFees;
+  String get tagMisc;
+  String get searchOrAddTag;
+  String addTagNamed(String name);
+  String get addSuggestedTags;
+  String addedSuggestedTags(int n);
+  String get noNewSuggestedTags;
+  String autoFilledFrom(String name);
   String get chooseIcon;
   String get noIcon;
   String get tapIconToChange;
@@ -1085,6 +1137,110 @@ class SZhTw extends S {
   String tagsN(int n) => '$n 個標籤';
   @override
   String hiddenFieldsN(int n) => '隱藏 $n 欄';
+  @override
+  String get grpFood => '食';
+  @override
+  String get grpClothing => '衣';
+  @override
+  String get grpHousing => '住';
+  @override
+  String get grpTransport => '行';
+  @override
+  String get grpEducation => '育';
+  @override
+  String get grpFun => '樂';
+  @override
+  String get grpMedical => '醫';
+  @override
+  String get grpOther => '其他';
+  @override
+  String get tagGroceries => '生鮮食材';
+  @override
+  String get tagDelivery => '外送';
+  @override
+  String get tagClothes => '服飾';
+  @override
+  String get tagShoes => '鞋子';
+  @override
+  String get tagAccessories => '配件';
+  @override
+  String get tagBeauty => '美妝保養';
+  @override
+  String get tagHaircut => '美髮';
+  @override
+  String get tagLaundry => '洗衣';
+  @override
+  String get tagRent => '房租';
+  @override
+  String get tagUtilities => '水電瓦斯';
+  @override
+  String get tagInternet => '網路電話';
+  @override
+  String get tagFurniture => '家具家電';
+  @override
+  String get tagMgmtFee => '管理費';
+  @override
+  String get tagRepair => '修繕';
+  @override
+  String get tagTransit => '大眾運輸';
+  @override
+  String get tagTaxi => '計程車';
+  @override
+  String get tagFuel => '加油';
+  @override
+  String get tagParking => '停車';
+  @override
+  String get tagCarCare => '車輛保養';
+  @override
+  String get tagTrain => '高鐵火車';
+  @override
+  String get tagFlight => '機票';
+  @override
+  String get tagTuition => '學費';
+  @override
+  String get tagBooks => '書籍';
+  @override
+  String get tagCourses => '課程';
+  @override
+  String get tagStationery => '文具';
+  @override
+  String get tagMovies => '電影';
+  @override
+  String get tagGames => '遊戲';
+  @override
+  String get tagTravel => '旅遊';
+  @override
+  String get tagFitness => '健身';
+  @override
+  String get tagHobby => '嗜好';
+  @override
+  String get tagClinic => '看診';
+  @override
+  String get tagMedicine => '藥品';
+  @override
+  String get tagDental => '牙醫';
+  @override
+  String get tagInsurance => '保險';
+  @override
+  String get tagPets => '寵物';
+  @override
+  String get tagDonation => '捐款';
+  @override
+  String get tagFees => '手續費';
+  @override
+  String get tagMisc => '雜項';
+  @override
+  String get searchOrAddTag => '搜尋或新增標籤';
+  @override
+  String addTagNamed(String name) => '新增「$name」';
+  @override
+  String get addSuggestedTags => '加入建議標籤';
+  @override
+  String addedSuggestedTags(int n) => '已加入 $n 個標籤';
+  @override
+  String get noNewSuggestedTags => '建議標籤都已經有了';
+  @override
+  String autoFilledFrom(String name) => '已帶入「$name」的熱量與蛋白質';
   @override
   String get chooseIcon => '選擇圖示';
   @override
@@ -2082,6 +2238,110 @@ class SEn extends S {
   @override
   String hiddenFieldsN(int n) => '$n hidden';
   @override
+  String get grpFood => 'Food';
+  @override
+  String get grpClothing => 'Clothing';
+  @override
+  String get grpHousing => 'Housing';
+  @override
+  String get grpTransport => 'Transport';
+  @override
+  String get grpEducation => 'Education';
+  @override
+  String get grpFun => 'Leisure';
+  @override
+  String get grpMedical => 'Health';
+  @override
+  String get grpOther => 'Other';
+  @override
+  String get tagGroceries => 'Groceries';
+  @override
+  String get tagDelivery => 'Delivery';
+  @override
+  String get tagClothes => 'Clothes';
+  @override
+  String get tagShoes => 'Shoes';
+  @override
+  String get tagAccessories => 'Accessories';
+  @override
+  String get tagBeauty => 'Beauty';
+  @override
+  String get tagHaircut => 'Hair';
+  @override
+  String get tagLaundry => 'Laundry';
+  @override
+  String get tagRent => 'Rent';
+  @override
+  String get tagUtilities => 'Utilities';
+  @override
+  String get tagInternet => 'Phone & internet';
+  @override
+  String get tagFurniture => 'Furniture & appliances';
+  @override
+  String get tagMgmtFee => 'Building fees';
+  @override
+  String get tagRepair => 'Repairs';
+  @override
+  String get tagTransit => 'Public transit';
+  @override
+  String get tagTaxi => 'Taxi';
+  @override
+  String get tagFuel => 'Fuel';
+  @override
+  String get tagParking => 'Parking';
+  @override
+  String get tagCarCare => 'Vehicle care';
+  @override
+  String get tagTrain => 'Trains';
+  @override
+  String get tagFlight => 'Flights';
+  @override
+  String get tagTuition => 'Tuition';
+  @override
+  String get tagBooks => 'Books';
+  @override
+  String get tagCourses => 'Courses';
+  @override
+  String get tagStationery => 'Stationery';
+  @override
+  String get tagMovies => 'Movies';
+  @override
+  String get tagGames => 'Games';
+  @override
+  String get tagTravel => 'Travel';
+  @override
+  String get tagFitness => 'Fitness';
+  @override
+  String get tagHobby => 'Hobbies';
+  @override
+  String get tagClinic => 'Doctor visits';
+  @override
+  String get tagMedicine => 'Medicine';
+  @override
+  String get tagDental => 'Dentist';
+  @override
+  String get tagInsurance => 'Insurance';
+  @override
+  String get tagPets => 'Pets';
+  @override
+  String get tagDonation => 'Donations';
+  @override
+  String get tagFees => 'Fees';
+  @override
+  String get tagMisc => 'Misc';
+  @override
+  String get searchOrAddTag => 'Search or add a tag';
+  @override
+  String addTagNamed(String name) => 'Add "$name"';
+  @override
+  String get addSuggestedTags => 'Add suggested tags';
+  @override
+  String addedSuggestedTags(int n) => 'Added $n tags';
+  @override
+  String get noNewSuggestedTags => 'You already have all suggested tags';
+  @override
+  String autoFilledFrom(String name) => 'Filled in calories and protein from "$name"';
+  @override
   String get chooseIcon => 'Choose icon';
   @override
   String get noIcon => 'No icon';
@@ -3078,6 +3338,110 @@ class SKo extends S {
   @override
   String hiddenFieldsN(int n) => '$n개 숨김';
   @override
+  String get grpFood => '식비';
+  @override
+  String get grpClothing => '의류';
+  @override
+  String get grpHousing => '주거';
+  @override
+  String get grpTransport => '교통';
+  @override
+  String get grpEducation => '교육';
+  @override
+  String get grpFun => '여가';
+  @override
+  String get grpMedical => '의료';
+  @override
+  String get grpOther => '기타';
+  @override
+  String get tagGroceries => '장보기';
+  @override
+  String get tagDelivery => '배달';
+  @override
+  String get tagClothes => '옷';
+  @override
+  String get tagShoes => '신발';
+  @override
+  String get tagAccessories => '액세서리';
+  @override
+  String get tagBeauty => '뷰티';
+  @override
+  String get tagHaircut => '미용실';
+  @override
+  String get tagLaundry => '세탁';
+  @override
+  String get tagRent => '월세';
+  @override
+  String get tagUtilities => '공과금';
+  @override
+  String get tagInternet => '통신비';
+  @override
+  String get tagFurniture => '가구·가전';
+  @override
+  String get tagMgmtFee => '관리비';
+  @override
+  String get tagRepair => '수리';
+  @override
+  String get tagTransit => '대중교통';
+  @override
+  String get tagTaxi => '택시';
+  @override
+  String get tagFuel => '주유';
+  @override
+  String get tagParking => '주차';
+  @override
+  String get tagCarCare => '차량 정비';
+  @override
+  String get tagTrain => '기차';
+  @override
+  String get tagFlight => '항공권';
+  @override
+  String get tagTuition => '학비';
+  @override
+  String get tagBooks => '도서';
+  @override
+  String get tagCourses => '강의';
+  @override
+  String get tagStationery => '문구';
+  @override
+  String get tagMovies => '영화';
+  @override
+  String get tagGames => '게임';
+  @override
+  String get tagTravel => '여행';
+  @override
+  String get tagFitness => '헬스';
+  @override
+  String get tagHobby => '취미';
+  @override
+  String get tagClinic => '진료';
+  @override
+  String get tagMedicine => '약';
+  @override
+  String get tagDental => '치과';
+  @override
+  String get tagInsurance => '보험';
+  @override
+  String get tagPets => '반려동물';
+  @override
+  String get tagDonation => '기부';
+  @override
+  String get tagFees => '수수료';
+  @override
+  String get tagMisc => '잡비';
+  @override
+  String get searchOrAddTag => '태그 검색 또는 추가';
+  @override
+  String addTagNamed(String name) => '「$name」 추가';
+  @override
+  String get addSuggestedTags => '추천 태그 추가';
+  @override
+  String addedSuggestedTags(int n) => '태그 $n개 추가';
+  @override
+  String get noNewSuggestedTags => '추천 태그가 이미 모두 있습니다';
+  @override
+  String autoFilledFrom(String name) => '「$name」의 칼로리와 단백질을 채웠습니다';
+  @override
   String get chooseIcon => '아이콘 선택';
   @override
   String get noIcon => '아이콘 없음';
@@ -4073,6 +4437,110 @@ class SJa extends S {
   String tagsN(int n) => 'タグ $n 件';
   @override
   String hiddenFieldsN(int n) => '$n 項目を非表示';
+  @override
+  String get grpFood => '食';
+  @override
+  String get grpClothing => '衣';
+  @override
+  String get grpHousing => '住';
+  @override
+  String get grpTransport => '交通';
+  @override
+  String get grpEducation => '教育';
+  @override
+  String get grpFun => '娯楽';
+  @override
+  String get grpMedical => '医療';
+  @override
+  String get grpOther => 'その他';
+  @override
+  String get tagGroceries => '食材';
+  @override
+  String get tagDelivery => 'デリバリー';
+  @override
+  String get tagClothes => '衣類';
+  @override
+  String get tagShoes => '靴';
+  @override
+  String get tagAccessories => '小物';
+  @override
+  String get tagBeauty => 'コスメ';
+  @override
+  String get tagHaircut => '美容院';
+  @override
+  String get tagLaundry => 'クリーニング';
+  @override
+  String get tagRent => '家賃';
+  @override
+  String get tagUtilities => '光熱費';
+  @override
+  String get tagInternet => '通信費';
+  @override
+  String get tagFurniture => '家具・家電';
+  @override
+  String get tagMgmtFee => '管理費';
+  @override
+  String get tagRepair => '修繕';
+  @override
+  String get tagTransit => '公共交通';
+  @override
+  String get tagTaxi => 'タクシー';
+  @override
+  String get tagFuel => 'ガソリン';
+  @override
+  String get tagParking => '駐車場';
+  @override
+  String get tagCarCare => '車の整備';
+  @override
+  String get tagTrain => '電車・新幹線';
+  @override
+  String get tagFlight => '航空券';
+  @override
+  String get tagTuition => '学費';
+  @override
+  String get tagBooks => '書籍';
+  @override
+  String get tagCourses => '講座';
+  @override
+  String get tagStationery => '文房具';
+  @override
+  String get tagMovies => '映画';
+  @override
+  String get tagGames => 'ゲーム';
+  @override
+  String get tagTravel => '旅行';
+  @override
+  String get tagFitness => 'フィットネス';
+  @override
+  String get tagHobby => '趣味';
+  @override
+  String get tagClinic => '診察';
+  @override
+  String get tagMedicine => '薬';
+  @override
+  String get tagDental => '歯科';
+  @override
+  String get tagInsurance => '保険';
+  @override
+  String get tagPets => 'ペット';
+  @override
+  String get tagDonation => '寄付';
+  @override
+  String get tagFees => '手数料';
+  @override
+  String get tagMisc => '雑費';
+  @override
+  String get searchOrAddTag => 'タグを検索または追加';
+  @override
+  String addTagNamed(String name) => '「$name」を追加';
+  @override
+  String get addSuggestedTags => 'おすすめのタグを追加';
+  @override
+  String addedSuggestedTags(int n) => 'タグを $n 件追加しました';
+  @override
+  String get noNewSuggestedTags => 'おすすめのタグはすべて追加済みです';
+  @override
+  String autoFilledFrom(String name) => '「$name」のカロリーとたんぱく質を入力しました';
   @override
   String get chooseIcon => 'アイコンを選択';
   @override

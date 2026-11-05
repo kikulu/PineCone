@@ -6,6 +6,7 @@ import 'package:pinecone/data/ledger_repository.dart';
 import 'package:pinecone/logic/csv_io.dart';
 import 'package:pinecone/logic/dates.dart';
 import 'package:pinecone/models/models.dart';
+import 'package:pinecone/models/record_tab.dart';
 import 'package:pinecone/state/ledger_store.dart';
 
 void main() {
@@ -85,5 +86,23 @@ void main() {
     expect(added, 1);
     expect(store.account('caffeine')?.name, '咖啡因');
     expect(store.eventsOnDay(t).length, 2);
+  });
+
+  test('支出標籤依八大類分組；加入建議標籤只補缺少的', () {
+    final out = defaultSettings().tags['out']!;
+    expect(out.every((t) => t.group.isNotEmpty), isTrue);
+    final groups = groupTags(out).map((g) => g.$1).toList();
+    expect(groups, tagGroups);
+
+    final store = LedgerStore(MemoryLedgerRepository());
+    store.tagsOf('out')
+      ..clear()
+      ..add(TagDef('房租')); // 舊標籤沒有大類與圖示
+    final added = store.addSuggestedTags('out');
+    expect(added, out.length - 1);
+    final rent = store.tagsOf('out').firstWhere((t) => t.name == '房租');
+    expect(rent.group, 'housing');
+    expect(rent.icon, isNotEmpty);
+    expect(store.addSuggestedTags('out'), 0);
   });
 }

@@ -67,6 +67,39 @@ class _HomePageState extends State<HomePage> {
         actionLabel: tr.undo, onAction: () => store.removeEvent(e.id));
   }
 
+  /// 游標前正在輸入的「#…」；沒有時回傳 null。
+  String? _tagQuery() {
+    final m = RegExp(r'#(\S*)$').firstMatch(quickCtl.text);
+    return m?.group(1);
+  }
+
+  /// 標籤補全：(要填入的名稱, 顯示文字)。性質排最前，再來是開頭相符、包含的標籤。
+  List<(String, String)> _tagSuggestions(String q) {
+    final store = LedgerScope.read(context);
+    final k = q.toLowerCase();
+    bool hit(String name) => k.isEmpty || name.toLowerCase().contains(k);
+    final out = <(String, String)>[
+      for (final n in Need.values)
+        if (hit(n.label) || hit(n.id)) (n.label, '${n.icon} ${n.label}'),
+    ];
+    final seen = <String>{};
+    final tags = [
+      for (final list in store.settings.tags.values)
+        for (final t in list)
+          if (seen.add(t.name) && hit(t.name)) t,
+    ]..sort((a, b) => (a.name.toLowerCase().startsWith(k) ? 0 : 1).compareTo(b.name.toLowerCase().startsWith(k) ? 0 : 1));
+    for (final t in tags.take(12)) {
+      out.add((t.name, t.icon.isEmpty ? '#${t.name}' : '${t.icon} ${t.name}'));
+    }
+    return out;
+  }
+
+  void _completeTag(String name) {
+    final text = quickCtl.text.replaceFirst(RegExp(r'#\S*$'), '#$name ');
+    quickCtl.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    setState(() {});
+  }
+
   /// 一句話記帳卡片（記一筆請用底部的 ＋）。
   static List<String> get _examples => tr.quickExamples.split('|');
 
@@ -99,6 +132,7 @@ class _HomePageState extends State<HomePage> {
                   child: TextField(
                     controller: quickCtl,
                     textInputAction: TextInputAction.done,
+                    onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _quick(),
                     style: const TextStyle(fontSize: 16),
                     decoration: InputDecoration(
@@ -133,7 +167,23 @@ class _HomePageState extends State<HomePage> {
                 ),
               ]),
               const SizedBox(height: 10),
-              // 範例：點一下填入輸入框，可再修改後送出
+              // 正在輸入「#…」時顯示標籤補全（性質排最前）；否則顯示範例
+              if (_tagQuery() != null)
+                SizedBox(
+                  height: 34,
+                  child: ListView(scrollDirection: Axis.horizontal, children: [
+                    for (final s in _tagSuggestions(_tagQuery()!))
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ActionChip(
+                          label: Text(s.$2, style: TextStyle(fontSize: 13, color: p.accentDeep)),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _completeTag(s.$1),
+                        ),
+                      ),
+                  ]),
+                )
+              else
               SizedBox(
                 height: 30,
                 child: ListView(scrollDirection: Axis.horizontal, children: [

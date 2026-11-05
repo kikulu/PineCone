@@ -1,6 +1,7 @@
 import 'dart:ui' show Color;
 
 import '../l10n/l10n.dart';
+import 'models.dart';
 
 /// 附加分錄：例如記支出時順便記熱量。
 class ExtraLine {
@@ -56,6 +57,32 @@ class RecordTab {
 }
 
 /// 固定帳戶以外的帳戶，會出現在健康分頁的「記錄項目」。
+/// 支出標籤的八大類（依顯示順序）。
+const tagGroups = ['food', 'clothing', 'housing', 'transport', 'education', 'fun', 'medical', 'other'];
+
+String tagGroupName(String id) => switch (id) {
+      'food' => tr.grpFood,
+      'clothing' => tr.grpClothing,
+      'housing' => tr.grpHousing,
+      'transport' => tr.grpTransport,
+      'education' => tr.grpEducation,
+      'fun' => tr.grpFun,
+      'medical' => tr.grpMedical,
+      'other' => tr.grpOther,
+      _ => id,
+    };
+
+/// 依大類分組標籤；沒有大類的放最後一組（key 為空字串）。保留各組內原本的順序。
+List<(String, List<TagDef>)> groupTags(List<TagDef> tags) {
+  final out = <(String, List<TagDef>)>[];
+  final keys = [...tagGroups, for (final t in tags) if (!tagGroups.contains(t.group) && t.group.isNotEmpty) t.group];
+  for (final g in {...keys, ''}) {
+    final list = tags.where((t) => t.group == g).toList();
+    if (list.isNotEmpty) out.add((g, list));
+  }
+  return out;
+}
+
 const coreAccountIds = {'money', 'kcal', 'exercise'};
 
 const recordTabs = <RecordTab>[
@@ -76,7 +103,8 @@ const recordTabs = <RecordTab>[
     dir: 1,
     color: Color(0xFFF5A524),
     icon: '🍽️',
-    extras: [ExtraLine('money', -1, '花費'), ExtraLine('protein', 1, '蛋白質'), ExtraLine('water', 1, '水分')],
+    // 飲食、運動、健康只放同方向的附加欄位，不放反向（例如花費），避免畫面太複雜
+    extras: [ExtraLine('protein', 1, '蛋白質'), ExtraLine('water', 1, '水分')],
   ),
   RecordTab(
     id: 'sport',
@@ -85,7 +113,7 @@ const recordTabs = <RecordTab>[
     dir: 1,
     color: Color(0xFF3B9CF0),
     icon: '🏃',
-    extras: [ExtraLine('kcal', -1, '消耗'), ExtraLine('money', -1, '花費')],
+    extras: [],
   ),
   RecordTab(
     id: 'health',
@@ -94,7 +122,7 @@ const recordTabs = <RecordTab>[
     dir: 1,
     color: Color(0xFF9B7CF0),
     icon: '🌿',
-    extras: [ExtraLine('money', -1, '花費')],
+    extras: [],
   ),
 ];
 

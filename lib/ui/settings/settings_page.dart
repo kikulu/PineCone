@@ -907,6 +907,25 @@ class _TagGroupPageState extends State<TagGroupPage> {
     final store = LedgerScope.of(context);
     final rt = tabById(widget.tabId);
     final tags = List.of(store.tagsOf(widget.tabId));
+    Widget tile(TagDef t) => ListTile(
+          leading: TagIconButton(
+            icon: t.icon,
+            size: 40,
+            onChanged: (v) {
+              t.icon = v;
+              store.settingsChanged();
+            },
+          ),
+          title: Text(t.name),
+          trailing: IconButton(
+            icon: Icon(Icons.delete_outline, color: p.outflow),
+            onPressed: () {
+              final i = store.removeTag(widget.tabId, t);
+              showToast(context, tr.tagDeleted(t.name),
+                  actionLabel: tr.undo, onAction: () => store.restoreTag(widget.tabId, i, t));
+            },
+          ),
+        );
     return _SubPage(title: tr.tabTags(rt.name), children: [
       AppCard(
         child: Row(children: [
@@ -927,29 +946,27 @@ class _TagGroupPageState extends State<TagGroupPage> {
         padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
         child: MuteText(tr.tapIconToChange, size: 12),
       ),
-      _NavGroup(children: [
-        if (tags.isEmpty) Padding(padding: const EdgeInsets.all(18), child: Center(child: MuteText(tr.noTags))),
-        for (final t in tags)
-          ListTile(
-            leading: TagIconButton(
-              icon: t.icon,
-              size: 40,
-              onChanged: (v) {
-                t.icon = v;
-                store.settingsChanged();
-              },
-            ),
-            title: Text(t.name),
-            trailing: IconButton(
-              icon: Icon(Icons.delete_outline, color: p.outflow),
-              onPressed: () {
-                final i = store.removeTag(widget.tabId, t);
-                showToast(context, tr.tagDeleted(t.name),
-                    actionLabel: tr.undo, onAction: () => store.restoreTag(widget.tabId, i, t));
-              },
-            ),
-          ),
-      ]),
+      if (tags.isEmpty)
+        _NavGroup(children: [Padding(padding: const EdgeInsets.all(18), child: Center(child: MuteText(tr.noTags)))]),
+      // 有大類（食衣住行育樂…）時分組顯示
+      for (final (g, list) in groupTags(tags)) ...[
+        if (tags.any((t) => t.group.isNotEmpty))
+          SectionHeader(g.isEmpty ? tr.other : tagGroupName(g)),
+        _NavGroup(children: [
+          for (final t in list) tile(t),
+        ]),
+        const SizedBox(height: 6),
+      ],
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+        icon: const Icon(Icons.auto_awesome_outlined),
+        label: Text(tr.addSuggestedTags),
+        onPressed: () {
+          final n = store.addSuggestedTags(widget.tabId);
+          showToast(context, n > 0 ? tr.addedSuggestedTags(n) : tr.noNewSuggestedTags);
+        },
+      ),
     ]);
   }
 }

@@ -60,6 +60,7 @@ class _RecordPageState extends State<RecordPage> {
   String newTagIcon = '';
   final noteCtl = TextEditingController();
   final tagCtl = TextEditingController();
+  final tagSearchCtl = TextEditingController();
   final noteFocus = FocusNode();
   bool _inited = false;
 
@@ -69,6 +70,41 @@ class _RecordPageState extends State<RecordPage> {
     noteFocus.addListener(() {
       if (noteFocus.hasFocus && field != null) setState(() => field = null);
     });
+    noteCtl.addListener(_autoFillFromHistory);
+  }
+
+  /// 自動帶入的附加欄位（key 為 x0、x1…）與來源名稱；使用者手動改過的欄位不再覆蓋。
+  final _autoFilled = <String>{};
+  String? _autoFrom;
+
+  /// 支出：備註（品名）和範本或過去的紀錄同名時，帶入當時的熱量、蛋白質等附加分錄。
+  void _autoFillFromHistory() {
+    if (!mounted || isTpl || tab.id != 'out') return;
+    final title = noteCtl.text.trim();
+    final s = store;
+    final src = title.isEmpty
+        ? null
+        : (s.settings.templates.where((t) => t.name == title).firstOrNull?.lines ?? s.recentByTitle(title)?.lines);
+    final (acc, _) = _target();
+    final xs = _extras(acc?.id);
+    var changed = false;
+    String? from;
+    for (var i = 0; i < xs.length; i++) {
+      final key = 'x$i';
+      final own = (vals[key] ?? '').isNotEmpty && !_autoFilled.contains(key);
+      if (own) continue; // 使用者自己輸入的不動
+      final line = src?.where((l) => l.acc == xs[i].acc && l.dir == xs[i].dir).firstOrNull;
+      if (line != null && line.amt > 0) {
+        vals[key] = line.amt == line.amt.roundToDouble() ? line.amt.toStringAsFixed(0) : '${line.amt}';
+        _autoFilled.add(key);
+        from = title;
+        changed = true;
+      } else if (_autoFilled.remove(key)) {
+        vals.remove(key);
+        changed = true;
+      }
+    }
+    if (changed || from != _autoFrom) setState(() => _autoFrom = from);
   }
 
   @override
@@ -110,6 +146,7 @@ class _RecordPageState extends State<RecordPage> {
   void dispose() {
     noteCtl.dispose();
     tagCtl.dispose();
+    tagSearchCtl.dispose();
     noteFocus.dispose();
     super.dispose();
   }
@@ -200,6 +237,8 @@ class _RecordPageState extends State<RecordPage> {
         tabId = id;
         _applyDefaults();
         vals.removeWhere((k, _) => k != 'main');
+        _autoFilled.clear();
+        _autoFrom = null;
         field = id == _tplTab ? null : 'main';
         manageTags = false;
         addingTag = false;
@@ -226,6 +265,7 @@ class _RecordPageState extends State<RecordPage> {
       _save(again: true);
     } else {
       final f = field ?? 'main';
+      _autoFilled.remove(f); // 手動改過就不再自動覆蓋
       setState(() => vals[f] = applyKey(vals[f] ?? '', k));
     }
   }
@@ -461,12 +501,12 @@ class _RecordPageState extends State<RecordPage> {
     final expr = vals['main'] ?? '';
     final color = tab.color;
     final now = DateTime.now();
-    final tagText = selected.isEmpty
-        ? null
-        : selected.map((t) {
-            final i = store.tagIcon(t);
-            return i == null ? '#$t' : '$i $t';
-          }).join('  ');
+    // 性質放在標籤欄位最前面（標籤面板的優先項）
+    final tagParts = [
+      if (need != null && tab.id != 'in') '${need!.icon} ${need!.label}',
+      for (final t in selected) store.tagIcon(t) == null ? '#$t' : '${store.tagIcon(t)} $t',
+    ];
+    final tagText = tagParts.isEmpty ? null : tagParts.join('  ');
 
     final rows = <Widget>[
       // 金額
@@ -525,7 +565,12 @@ class _RecordPageState extends State<RecordPage> {
         placeholder: tr.pickTags,
         active: field == 'tags',
         onTap: () => _focus(field == 'tags' ? null : 'tags'),
-        onClear: selected.isEmpty ? null : () => setState(selected.clear),
+        onClear: tagParts.isEmpty
+            ? null
+            : () => setState(() {
+                  selected.clear();
+                  need = null;
+                }),
       ),
       if (tab.acc == null)
         _FieldRow(
@@ -536,17 +581,6 @@ class _RecordPageState extends State<RecordPage> {
           placeholder: tr.pickItem,
           active: field == 'acc',
           onTap: () => _focus(field == 'acc' ? null : 'acc'),
-        ),
-      if (tab.id != 'in')
-        _FieldRow(
-          icon: Icons.flag_outlined,
-          iconColor: const Color(0xFF16A37A),
-          label: tr.need,
-          value: need == null ? null : '${need!.icon} ${need!.label}',
-          placeholder: tr.needPlaceholder,
-          active: field == 'need',
-          onTap: () => _focus(field == 'need' ? null : 'need'),
-          onClear: need == null ? null : () => setState(() => need = null),
         ),
       _FieldRow(
         icon: Icons.schedule,
@@ -570,9 +604,19 @@ class _RecordPageState extends State<RecordPage> {
             placeholder: tr.alsoRecord(xa.name),
             active: field == 'x$i',
             onTap: () => _focus('x$i'),
-            onClear: v.isEmpty ? null : () => setState(() => vals.remove('x$i')),
+            onClear: v.isEmpty
+                ? null
+                : () => setState(() {
+                      vals.remove('x$i');
+                      _autoFilled.remove('x$i');
+                    }),
           );
         }),
+      if (_autoFrom != null && _autoFilled.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+          child: MuteText(tr.autoFilledFrom(_autoFrom!), size: 12),
+        ),
       _FieldRow(
         icon: Icons.photo_library_outlined,
         iconColor: const Color(0xFFF0694F),
@@ -719,9 +763,6 @@ class _RecordPageState extends State<RecordPage> {
     } else if (f == 'acc') {
       title = tr.recordItems;
       content = _accPicker(p);
-    } else if (f == 'need') {
-      title = tr.need;
-      content = _needPicker(p);
     } else {
       final (acc, _) = _target();
       final xs = _extras(acc?.id);
@@ -752,133 +793,200 @@ class _RecordPageState extends State<RecordPage> {
     );
   }
 
-  Widget _tagPicker(Palette p) {
-    final groups = <(String, String)>[('recent', tr.recentlyUsed), ('tab', tab.name), ('all', tr.all)];
-    final List<TagDef> tags = switch (tagGroup) {
-      'recent' => _recentTags(),
-      'all' => _allTags(),
-      _ => List.of(store.tagsOf(tab.id)),
-    };
-    return SizedBox(
-      height: 260,
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(
-          width: 104,
-          color: p.soft,
-          child: ListView(children: [
-            for (final g in groups)
-              InkWell(
-                onTap: () => setState(() => tagGroup = g.$1),
-                child: Container(
-                  height: 52,
-                  alignment: Alignment.center,
-                  color: tagGroup == g.$1 ? p.card : null,
-                  child: Text(g.$2,
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: tagGroup == g.$1 ? p.ink : p.mute,
-                        fontWeight: tagGroup == g.$1 ? FontWeight.w600 : FontWeight.w400,
-                      )),
-                ),
-              ),
-          ]),
-        ),
-        Expanded(
-          child: ListView(padding: EdgeInsets.zero, children: [
-            if (tags.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: MuteText(tagGroup == 'recent' ? tr.noTagsInTab : tr.noTags, size: 13),
-              ),
-            for (final t in tags)
-              InkWell(
-                onTap: () => manageTags
-                    ? _deleteTag(t)
-                    : setState(() {
-                        if (!selected.remove(t.name)) selected.add(t.name);
-                      }),
-                child: Container(
-                  height: 50,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  color: selected.contains(t.name) && !manageTags ? tab.color.withValues(alpha: .08) : null,
-                  child: Row(children: [
-                    Text(t.icon.isEmpty ? '#' : t.icon, style: const TextStyle(fontSize: 18)),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(t.name, style: const TextStyle(fontSize: 16))),
-                    if (manageTags)
-                      Icon(Icons.remove_circle_outline, color: p.outflow, size: 20)
-                    else if (selected.contains(t.name))
-                      Icon(Icons.check, color: tab.color, size: 20),
-                  ]),
-                ),
-              ),
-            if (!manageTags && tagGroup != 'recent')
-              addingTag
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
-                      child: Row(children: [
-                        TagIconButton(icon: newTagIcon, size: 40, onChanged: (v) => setState(() => newTagIcon = v)),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: tagCtl,
-                            autofocus: true,
-                            maxLength: 20,
-                            decoration: InputDecoration(hintText: tr.newTagHint, counterText: ''),
-                            onSubmitted: (_) => _addTag(),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        FilledButton(onPressed: _addTag, child: Text(tr.addShort)),
-                      ]),
-                    )
-                  : InkWell(
-                      onTap: () => setState(() => addingTag = true),
-                      child: Container(
-                        height: 50,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        alignment: Alignment.centerLeft,
-                        child: Text(tr.newTag, style: TextStyle(fontSize: 15, color: p.accentDeep)),
-                      ),
-                    ),
-          ]),
-        ),
-      ]),
-    );
+  /// 搜尋標籤（跨所有分頁，名稱包含輸入文字），完全相同的排最前。
+  List<TagDef> _searchTags(String q) {
+    final k = q.trim().toLowerCase();
+    if (k.isEmpty) return const [];
+    final all = _allTags().where((t) => t.name.toLowerCase().contains(k)).toList();
+    all.sort((a, b) {
+      final ea = a.name.toLowerCase() == k ? 0 : (a.name.toLowerCase().startsWith(k) ? 1 : 2);
+      final eb = b.name.toLowerCase() == k ? 0 : (b.name.toLowerCase().startsWith(k) ? 1 : 2);
+      return ea.compareTo(eb);
+    });
+    return all;
   }
 
-  Widget _needPicker(Palette p) {
-    final hints = {
-      Need.essential: tr.needEssentialDesc,
-      Need.optional: tr.needOptionalDesc,
-      Need.reducible: tr.needReducibleDesc,
-    };
+  void _addTagFromSearch(String q) {
+    final t = TagDef.parse(q);
+    if (t == null) return;
+    store.addTag(tab.id, t);
+    setState(() {
+      if (!selected.contains(t.name)) selected.add(t.name);
+      tagSearchCtl.clear();
+    });
+  }
+
+  Widget _tagRow(Palette p, TagDef t) => InkWell(
+        onTap: () => manageTags
+            ? _deleteTag(t)
+            : setState(() {
+                if (!selected.remove(t.name)) selected.add(t.name);
+              }),
+        child: Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          color: selected.contains(t.name) && !manageTags ? tab.color.withValues(alpha: .08) : null,
+          child: Row(children: [
+            Text(t.icon.isEmpty ? '#' : t.icon, style: const TextStyle(fontSize: 18)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(t.name, style: const TextStyle(fontSize: 16))),
+            if (manageTags)
+              Icon(Icons.remove_circle_outline, color: p.outflow, size: 20)
+            else if (selected.contains(t.name))
+              Icon(Icons.check, color: tab.color, size: 20),
+          ]),
+        ),
+      );
+
+  Widget _tagPicker(Palette p) {
+    final groups = <(String, String)>[('recent', tr.recentlyUsed), ('tab', tab.name), ('all', tr.all)];
+    final query = tagSearchCtl.text.trim();
+    final searching = query.isNotEmpty && !manageTags;
+    final List<TagDef> tags = searching
+        ? _searchTags(query)
+        : switch (tagGroup) {
+            'recent' => _recentTags(),
+            'all' => _allTags(),
+            _ => List.of(store.tagsOf(tab.id)),
+          };
+    final exact = tags.any((t) => t.name == (TagDef.parse(query)?.name ?? query));
+    // 分頁與全部：依大類（食衣住行育樂…）加上小標題
+    final grouped = !searching && tagGroup != 'recent' && tags.any((t) => t.group.isNotEmpty);
+
     return SizedBox(
-      height: 200,
-      child: ListView(children: [
-        for (final n in Need.values)
-          InkWell(
-            onTap: () => setState(() {
-              need = n;
-              field = 'main';
-            }),
-            child: Container(
-              height: 62,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              color: need == n ? tab.color.withValues(alpha: .08) : null,
-              child: Row(children: [
-                Text(n.icon, style: const TextStyle(fontSize: 20)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(n.label, style: const TextStyle(fontSize: 16)),
-                    MuteText(hints[n]!, size: 12),
-                  ]),
+      height: 320,
+      child: Column(children: [
+        // 性質：標籤的優先項，單選，可再點一次取消
+        if (tab.id != 'in' && !manageTags)
+          SizedBox(
+            height: 46,
+            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(12, 6, 12, 4), children: [
+              for (final n in Need.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text('${n.icon} ${n.label}'),
+                    selected: need == n,
+                    showCheckmark: false,
+                    selectedColor: tab.color.withValues(alpha: .18),
+                    onSelected: (v) => setState(() => need = v ? n : null),
+                  ),
                 ),
-                if (need == n) Icon(Icons.check, color: tab.color, size: 20),
-              ]),
+            ]),
+          ),
+        if (!manageTags)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+            child: TextField(
+              controller: tagSearchCtl,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (v) {
+                final r = _searchTags(v);
+                if (r.isNotEmpty && r.first.name == v.trim()) {
+                  setState(() {
+                    if (!selected.contains(r.first.name)) selected.add(r.first.name);
+                    tagSearchCtl.clear();
+                  });
+                } else {
+                  _addTagFromSearch(v);
+                }
+              },
+              decoration: InputDecoration(
+                hintText: tr.searchOrAddTag,
+                prefixIcon: const Icon(Icons.search, size: 20),
+                suffixIcon: query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () => setState(tagSearchCtl.clear),
+                      ),
+              ),
             ),
           ),
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (!searching)
+              Container(
+                width: 104,
+                color: p.soft,
+                child: ListView(children: [
+                  for (final g in groups)
+                    InkWell(
+                      onTap: () => setState(() => tagGroup = g.$1),
+                      child: Container(
+                        height: 52,
+                        alignment: Alignment.center,
+                        color: tagGroup == g.$1 ? p.card : null,
+                        child: Text(g.$2,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: tagGroup == g.$1 ? p.ink : p.mute,
+                              fontWeight: tagGroup == g.$1 ? FontWeight.w600 : FontWeight.w400,
+                            )),
+                      ),
+                    ),
+                ]),
+              ),
+            Expanded(
+              child: ListView(padding: EdgeInsets.zero, children: [
+                if (searching && !exact)
+                  InkWell(
+                    onTap: () => _addTagFromSearch(query),
+                    child: Container(
+                      height: 46,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      alignment: Alignment.centerLeft,
+                      child: Text(tr.addTagNamed(query), style: TextStyle(fontSize: 15, color: p.accentDeep)),
+                    ),
+                  ),
+                if (tags.isEmpty && !searching)
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: MuteText(tagGroup == 'recent' ? tr.noTagsInTab : tr.noTags, size: 13),
+                  ),
+                if (grouped)
+                  for (final (g, list) in groupTags(tags)) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
+                      child: MuteText(g.isEmpty ? tr.other : tagGroupName(g), size: 12),
+                    ),
+                    for (final t in list) _tagRow(p, t),
+                  ]
+                else
+                  for (final t in tags) _tagRow(p, t),
+                if (!manageTags && !searching && tagGroup != 'recent')
+                  addingTag
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+                          child: Row(children: [
+                            TagIconButton(icon: newTagIcon, size: 40, onChanged: (v) => setState(() => newTagIcon = v)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: tagCtl,
+                                autofocus: true,
+                                maxLength: 20,
+                                decoration: InputDecoration(hintText: tr.newTagHint, counterText: ''),
+                                onSubmitted: (_) => _addTag(),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            FilledButton(onPressed: _addTag, child: Text(tr.addShort)),
+                          ]),
+                        )
+                      : InkWell(
+                          onTap: () => setState(() => addingTag = true),
+                          child: Container(
+                            height: 50,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            alignment: Alignment.centerLeft,
+                            child: Text(tr.newTag, style: TextStyle(fontSize: 15, color: p.accentDeep)),
+                          ),
+                        ),
+              ]),
+            ),
+          ]),
+        ),
       ]),
     );
   }

@@ -228,6 +228,24 @@ class LedgerStore extends ChangeNotifier {
     return i;
   }
 
+  /// 補上預設標籤裡還沒有的（依名稱比對），並替同名的舊標籤補上大類與圖示。回傳新增數量。
+  int addSuggestedTags(String tab) {
+    final list = tagsOf(tab);
+    var added = 0;
+    for (final d in defaultSettings().tags[tab] ?? const <TagDef>[]) {
+      final old = list.where((t) => t.name == d.name).firstOrNull;
+      if (old == null) {
+        list.add(d);
+        added++;
+      } else {
+        if (old.group.isEmpty) old.group = d.group;
+        if (old.icon.isEmpty) old.icon = d.icon;
+      }
+    }
+    _changed();
+    return added;
+  }
+
   void restoreTag(String tab, int index, TagDef tag) {
     final list = tagsOf(tab);
     list.insert(index.clamp(0, list.length), tag);

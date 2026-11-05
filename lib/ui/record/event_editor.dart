@@ -56,7 +56,7 @@ class _EventEditorState extends State<EventEditor> {
   bool tagsTouched = false;
 
   /// 原本沒有值的選填欄位先收起，只顯示按鈕；按了才展開。
-  bool showNeed = false, showPhotos = false, showTags = false;
+  bool showPhotos = false, showTags = false;
 
   @override
   void initState() {
@@ -67,9 +67,9 @@ class _EventEditorState extends State<EventEditor> {
     need = e?.need;
     photos.addAll(e?.photos ?? const []);
     tags.addAll(e?.effectiveTags ?? const []);
-    showNeed = need != null;
     showPhotos = photos.isNotEmpty;
-    showTags = tags.isNotEmpty;
+    // 性質放在標籤區塊裡（標籤的優先項）
+    showTags = tags.isNotEmpty || need != null;
     final src = e?.lines ?? widget.lines ?? const <LedgerLine>[];
     for (final l in src) {
       drafts.add(_LineDraft(l.acc, l.dir, l.amt > 0 ? fmtPlain(l.amt) : '', l.cat));
@@ -270,27 +270,22 @@ class _EventEditorState extends State<EventEditor> {
             MuteText(tr.tags),
             const SizedBox(height: 4),
             Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final t in _tagChoices(store))
-                FilterChip(
-                  label: Text('${store.tagIcon(t) ?? ''} $t'.trim()),
-                  selected: tags.contains(t),
-                  showCheckmark: false,
-                  onSelected: (_) => _toggleTag(t),
-                ),
-            ]),
-            const SizedBox(height: 8),
-          ],
-          if (showNeed) ...[
-            const SizedBox(height: 4),
-            MuteText(tr.need),
-            const SizedBox(height: 4),
-            Wrap(spacing: 8, children: [
               for (final n in Need.values)
                 ChoiceChip(
                   label: Text('${n.icon} ${n.label}'),
                   selected: need == n,
                   showCheckmark: false,
                   onSelected: (v) => setState(() => need = v ? n : null),
+                ),
+            ]),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final t in _tagChoices(store))
+                FilterChip(
+                  label: Text('${store.tagIcon(t) ?? ''} $t'.trim()),
+                  selected: tags.contains(t),
+                  showCheckmark: false,
+                  onSelected: (_) => _toggleTag(t),
                 ),
             ]),
             const SizedBox(height: 8),
@@ -315,7 +310,7 @@ class _EventEditorState extends State<EventEditor> {
             PhotoStrip(photos: photos, onRemove: (n) => setState(() => photos.remove(n))),
           ],
           // 還沒展開的選填欄位：只顯示按鈕
-          if (!showTags || !showNeed || !showPhotos) ...[
+          if (!showTags || !showPhotos) ...[
             const SizedBox(height: 4),
             MuteText(tr.moreFields, size: 12),
             const SizedBox(height: 6),
@@ -325,12 +320,6 @@ class _EventEditorState extends State<EventEditor> {
                   avatar: Icon(Icons.sell_outlined, size: 18, color: p.accentDeep),
                   label: Text(tr.tags),
                   onPressed: () => setState(() => showTags = true),
-                ),
-              if (!showNeed)
-                ActionChip(
-                  avatar: Icon(Icons.flag_outlined, size: 18, color: p.accentDeep),
-                  label: Text(tr.need),
-                  onPressed: () => setState(() => showNeed = true),
                 ),
               if (!showPhotos)
                 ActionChip(

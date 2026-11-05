@@ -230,10 +230,13 @@ class LedgerEvent {
 class TagDef {
   String name;
   String icon;
-  TagDef(this.name, [this.icon = '']);
 
-  factory TagDef.fromJson(Map<String, dynamic> j) => TagDef(_s(j['name']), _s(j['icon']));
-  Map<String, dynamic> toJson() => {'name': name, 'icon': icon};
+  /// 所屬大類（例如支出的「食」「衣」「住」「行」…）；空字串表示不分類。
+  String group;
+  TagDef(this.name, [this.icon = '', this.group = '']);
+
+  factory TagDef.fromJson(Map<String, dynamic> j) => TagDef(_s(j['name']), _s(j['icon']), _s(j['g']));
+  Map<String, dynamic> toJson() => {'name': name, 'icon': icon, if (group.isNotEmpty) 'g': group};
 
   String get display => icon.isEmpty ? '#$name' : '$icon $name';
 
