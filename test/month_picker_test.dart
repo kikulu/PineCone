@@ -5,6 +5,9 @@ import 'package:pinecone/ui/flow/flow_page.dart';
 
 void main() {
   testWidgets('年月選擇：切換年份後點月份，回傳該年該月', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     DateTime? picked;
     await tester.pumpWidget(MaterialApp(
       theme: buildTheme(Palette.pineconeLight),

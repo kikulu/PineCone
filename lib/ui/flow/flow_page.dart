@@ -650,7 +650,7 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
     final now = DateTime.now();
     String key(int m) => '$year-${m.toString().padLeft(2, '0')}';
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(tr.pickMonth, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
@@ -673,13 +673,16 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
             ),
           ]),
           const SizedBox(height: 8),
-          GridView.count(
-            crossAxisCount: 4,
+          // 固定格子高度：寬螢幕（平板、橫向）時不會因比例撐高而超出面板
+          GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.6,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              mainAxisExtent: 52,
+            ),
             children: [
               for (var m = 1; m <= 12; m++)
                 Builder(builder: (_) {
