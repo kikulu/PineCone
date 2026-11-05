@@ -20,6 +20,7 @@ import '../record/record_page.dart';
 import '../startup/startup_pages.dart';
 import 'import_page.dart';
 import '../../l10n/l10n.dart';
+import '../common/icon_picker.dart';
 
 /// 設定首頁：分組清單，每一項進入自己的子頁，避免一頁塞滿。
 class SettingsPage extends StatelessWidget {
@@ -60,6 +61,12 @@ class SettingsPage extends StatelessWidget {
             title: tr.homeSectionsTitle,
             value: tr.shownOf(prefs.visibleHome.length, homeSections.length),
             page: const HomeLayoutPage(),
+          ),
+          _NavTile(
+            icon: Icons.insert_chart_outlined,
+            title: tr.reportLayout,
+            value: tr.shownOf(prefs.visibleReport.length, reportSections.length),
+            page: const ReportLayoutPage(),
           ),
         ]),
         SectionHeader(tr.secRecords),
@@ -383,6 +390,84 @@ class HomeLayoutPage extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// 報表區塊：排序、顯示，以及有多種圖表的區塊選擇圖表類型。
+class ReportLayoutPage extends StatelessWidget {
+  const ReportLayoutPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final prefs = UiPrefsScope.of(context);
+    final byId = {for (final s in reportSections) s.id: s};
+    return Scaffold(
+      appBar: AppBar(title: Text(tr.reportLayout), actions: [
+        TextButton(onPressed: prefs.resetReport, child: Text(tr.resetDefault)),
+      ]),
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+          child: MuteText(tr.reportLayoutNote),
+        ),
+        Expanded(
+          child: ReorderableListView(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+            buildDefaultDragHandles: false,
+            onReorderItem: prefs.reorderReport,
+            children: [
+              for (final (i, id) in prefs.reportOrder.indexed)
+                Padding(
+                  key: ValueKey(id),
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: p.card,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Column(children: [
+                      ListTile(
+                        leading: Switch(
+                          value: !prefs.reportHidden.contains(id),
+                          onChanged: (v) => prefs.setReportVisible(id, v),
+                        ),
+                        title: Text(byId[id]?.name ?? id),
+                        subtitle: Text(byId[id]?.hint ?? '', style: const TextStyle(fontSize: 12)),
+                        trailing: ReorderableDragStartListener(index: i, child: Icon(Icons.drag_handle, color: p.mute)),
+                      ),
+                      if ((byId[id]?.charts.length ?? 0) > 1 && !prefs.reportHidden.contains(id))
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: Row(children: [
+                            MuteText(tr.chartType, size: 12),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: SegmentedButton<String>(
+                                segments: [
+                                  for (final c in byId[id]!.charts)
+                                    ButtonSegment(value: c, label: Text(chartTypeName(c)), icon: Icon(_chartIcon(c), size: 18)),
+                                ],
+                                selected: {prefs.reportChart(id)},
+                                showSelectedIcon: false,
+                                onSelectionChanged: (s) => prefs.setReportChart(id, s.first),
+                              ),
+                            ),
+                          ]),
+                        ),
+                    ]),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ]),
+    );
+  }
+
+  static IconData _chartIcon(String c) => switch (c) {
+        'donut' => Icons.donut_large,
+        'rank' => Icons.align_horizontal_left,
+        'line' => Icons.show_chart,
+        _ => Icons.bar_chart,
+      };
 }
 
 // ---------- 帳戶 ----------
@@ -799,6 +884,7 @@ class TagGroupPage extends StatefulWidget {
 
 class _TagGroupPageState extends State<TagGroupPage> {
   final ctl = TextEditingController();
+  String newIcon = '';
 
   @override
   void dispose() {
@@ -809,8 +895,10 @@ class _TagGroupPageState extends State<TagGroupPage> {
   void _add() {
     final t = TagDef.parse(ctl.text);
     if (t == null) return;
+    if (newIcon.isNotEmpty) t.icon = newIcon;
     LedgerScope.read(context).addTag(widget.tabId, t);
     ctl.clear();
+    setState(() => newIcon = '');
   }
 
   @override
@@ -822,6 +910,8 @@ class _TagGroupPageState extends State<TagGroupPage> {
     return _SubPage(title: tr.tabTags(rt.name), children: [
       AppCard(
         child: Row(children: [
+          TagIconButton(icon: newIcon, onChanged: (v) => setState(() => newIcon = v)),
+          const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: ctl,
@@ -833,12 +923,22 @@ class _TagGroupPageState extends State<TagGroupPage> {
           FilledButton(onPressed: _add, child: Text(tr.add)),
         ]),
       ),
-      const SizedBox(height: 12),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
+        child: MuteText(tr.tapIconToChange, size: 12),
+      ),
       _NavGroup(children: [
         if (tags.isEmpty) Padding(padding: const EdgeInsets.all(18), child: Center(child: MuteText(tr.noTags))),
         for (final t in tags)
           ListTile(
-            leading: Text(t.icon.isEmpty ? '#' : t.icon, style: const TextStyle(fontSize: 20)),
+            leading: TagIconButton(
+              icon: t.icon,
+              size: 40,
+              onChanged: (v) {
+                t.icon = v;
+                store.settingsChanged();
+              },
+            ),
             title: Text(t.name),
             trailing: IconButton(
               icon: Icon(Icons.delete_outline, color: p.outflow),

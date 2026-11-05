@@ -13,6 +13,7 @@ import '../common/widgets.dart';
 import 'event_editor.dart';
 import 'keypad.dart';
 import '../../l10n/l10n.dart';
+import '../common/icon_picker.dart';
 
 /// 開啟「記一筆」。[day] 不是今天時為補記，時間預設為那天的現在時刻。
 /// 開啟記一筆。[account] 為帳戶 id 時（例如從流水的帳戶篩選進來），直接切到記錄該帳戶的分頁與項目。
@@ -56,6 +57,7 @@ class _RecordPageState extends State<RecordPage> {
   String tagGroup = 'recent';
   bool manageTags = false;
   bool addingTag = false;
+  String newTagIcon = '';
   final noteCtl = TextEditingController();
   final tagCtl = TextEditingController();
   final noteFocus = FocusNode();
@@ -337,11 +339,13 @@ class _RecordPageState extends State<RecordPage> {
   void _addTag() {
     final t = TagDef.parse(tagCtl.text);
     if (t == null) return;
+    if (newTagIcon.isNotEmpty) t.icon = newTagIcon;
     store.addTag(tab.id, t);
     setState(() {
       if (!selected.contains(t.name)) selected.add(t.name);
       addingTag = false;
       tagCtl.clear();
+      newTagIcon = '';
     });
   }
 
@@ -813,6 +817,8 @@ class _RecordPageState extends State<RecordPage> {
                   ? Padding(
                       padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
                       child: Row(children: [
+                        TagIconButton(icon: newTagIcon, size: 40, onChanged: (v) => setState(() => newTagIcon = v)),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: TextField(
                             controller: tagCtl,

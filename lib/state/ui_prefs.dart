@@ -44,6 +44,48 @@ const homeSections = <HomeSection>[
   HomeSection('today', '今日流水', '今天的紀錄'),
 ];
 
+/// 報表可配置的區塊；[charts] 為可選的圖表類型（第一個為預設），空的表示只有一種。
+class ReportSection {
+  final String id;
+  final List<String> charts;
+  const ReportSection(this.id, [this.charts = const []]);
+
+  String get name => switch (id) {
+        'pie' => tr.rsPie,
+        'cross' => tr.rsCross,
+        'graph' => tr.rsGraph,
+        'accounts' => tr.rsAccounts,
+        'metrics' => tr.rsMetrics,
+        _ => id,
+      };
+
+  String get hint => switch (id) {
+        'pie' => tr.rsPieHint,
+        'cross' => tr.rsCrossHint,
+        'graph' => tr.rsGraphHint,
+        'accounts' => tr.rsAccountsHint,
+        'metrics' => tr.rsMetricsHint,
+        _ => '',
+      };
+}
+
+/// 圖表類型的顯示名稱。
+String chartTypeName(String c) => switch (c) {
+      'donut' => tr.chartDonut,
+      'rank' => tr.chartRank,
+      'bar' => tr.chartBar,
+      'line' => tr.chartLine,
+      _ => c,
+    };
+
+const reportSections = <ReportSection>[
+  ReportSection('pie', ['donut', 'rank']),
+  ReportSection('cross'),
+  ReportSection('graph'),
+  ReportSection('accounts', ['bar', 'line']),
+  ReportSection('metrics', ['line', 'bar']),
+];
+
 /// 只跟這台裝置有關的偏好（不同步）：單手模式、慣用手、首頁版面。
 class UiPrefs extends ChangeNotifier {
   static const _kOn = 'onehand_on';
@@ -53,6 +95,14 @@ class UiPrefs extends ChangeNotifier {
   static const _kDisclaimer = 'disclaimer_version';
   static const _kTheme = 'app_theme';
   static const _kLang = 'app_language';
+  static const _kRepOrder = 'report_order';
+  static const _kRepHidden = 'report_hidden';
+  static const _kRepCharts = 'report_charts';
+
+  /// 報表區塊順序、隱藏的區塊、各區塊的圖表類型（`id:類型`）。
+  List<String> reportOrder = [for (final s in reportSections) s.id];
+  Set<String> reportHidden = {};
+  Map<String, String> reportCharts = {};
 
   /// 介面語言，預設跟隨系統。
   AppLanguage language = AppLanguage.system;
@@ -82,12 +132,19 @@ class UiPrefs extends ChangeNotifier {
     theme = AppTheme.fromId(p.getString(_kTheme));
     language = AppLanguage.fromId(p.getString(_kLang));
     L10n.current = language.strings;
+    reportOrder = _normalize(p.getStringList(_kRepOrder), [for (final s in reportSections) s.id]);
+    reportHidden = (p.getStringList(_kRepHidden) ?? const []).toSet();
+    reportCharts = {
+      for (final kv in p.getStringList(_kRepCharts) ?? const <String>[])
+        if (kv.contains(':')) kv.substring(0, kv.indexOf(':')): kv.substring(kv.indexOf(':') + 1),
+    };
     notifyListeners();
   }
 
   /// 補上新增的區塊、移除不存在的區塊。
-  static List<String> _normalizeOrder(List<String>? saved) {
-    final ids = [for (final s in homeSections) s.id];
+  static List<String> _normalizeOrder(List<String>? saved) => _normalize(saved, [for (final s in homeSections) s.id]);
+
+  static List<String> _normalize(List<String>? saved, List<String> ids) {
     final out = [for (final id in saved ?? const <String>[]) if (ids.contains(id)) id];
     for (final id in ids) {
       if (!out.contains(id)) out.add(id);
@@ -156,6 +213,48 @@ class UiPrefs extends ChangeNotifier {
     homeOrder = _normalizeOrder(null);
     homeHidden = {};
     _saveHome();
+  }
+
+  /// 報表實際顯示的區塊（依順序、排除隱藏）。
+  List<String> get visibleReport => [for (final id in reportOrder) if (!reportHidden.contains(id)) id];
+
+  /// 區塊目前的圖表類型；沒設定或已不支援時用第一個。
+  String reportChart(String id) {
+    final s = reportSections.where((x) => x.id == id).firstOrNull;
+    if (s == null || s.charts.isEmpty) return '';
+    final c = reportCharts[id];
+    return s.charts.contains(c) ? c! : s.charts.first;
+  }
+
+  void reorderReport(int oldIndex, int newIndex) {
+    final id = reportOrder.removeAt(oldIndex);
+    reportOrder.insert(newIndex, id);
+    _saveReport();
+  }
+
+  void setReportVisible(String id, bool visible) {
+    visible ? reportHidden.remove(id) : reportHidden.add(id);
+    _saveReport();
+  }
+
+  void setReportChart(String id, String chart) {
+    reportCharts[id] = chart;
+    _saveReport();
+  }
+
+  void resetReport() {
+    reportOrder = [for (final s in reportSections) s.id];
+    reportHidden = {};
+    reportCharts = {};
+    _saveReport();
+  }
+
+  Future<void> _saveReport() async {
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList(_kRepOrder, reportOrder);
+    await p.setStringList(_kRepHidden, reportHidden.toList());
+    await p.setStringList(_kRepCharts, [for (final e in reportCharts.entries) '${e.key}:${e.value}']);
   }
 
   Future<void> _saveHome() async {

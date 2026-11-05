@@ -295,6 +295,39 @@ abstract class S {
   String get clearTabDefaults;
   String tagsN(int n);
   String hiddenFieldsN(int n);
+  String get chooseIcon;
+  String get noIcon;
+  String get tapIconToChange;
+  String get iconCatFood;
+  String get iconCatDrink;
+  String get iconCatSnack;
+  String get iconCatTransport;
+  String get iconCatShopping;
+  String get iconCatHome;
+  String get iconCatFun;
+  String get iconCatHealth;
+  String get iconCatSport;
+  String get iconCatMoney;
+  String get iconCatPeople;
+  String get iconCatOther;
+  String get reportLayout;
+  String get reportLayoutNote;
+  String get rsPie;
+  String get rsPieHint;
+  String get rsCross;
+  String get rsCrossHint;
+  String get rsGraph;
+  String get rsGraphHint;
+  String get rsAccounts;
+  String get rsAccountsHint;
+  String get rsMetrics;
+  String get rsMetricsHint;
+  String get chartType;
+  String get chartDonut;
+  String get chartRank;
+  String get chartBar;
+  String get chartLine;
+  String get noReportSections;
   String get addAccount;
   String get accountsNote;
   String get basicInfo;
@@ -1052,6 +1085,72 @@ class SZhTw extends S {
   String tagsN(int n) => '$n 個標籤';
   @override
   String hiddenFieldsN(int n) => '隱藏 $n 欄';
+  @override
+  String get chooseIcon => '選擇圖示';
+  @override
+  String get noIcon => '不使用圖示';
+  @override
+  String get tapIconToChange => '點圖示可更換';
+  @override
+  String get iconCatFood => '餐點';
+  @override
+  String get iconCatDrink => '飲料';
+  @override
+  String get iconCatSnack => '點心水果';
+  @override
+  String get iconCatTransport => '交通';
+  @override
+  String get iconCatShopping => '購物';
+  @override
+  String get iconCatHome => '居家';
+  @override
+  String get iconCatFun => '娛樂';
+  @override
+  String get iconCatHealth => '健康';
+  @override
+  String get iconCatSport => '運動';
+  @override
+  String get iconCatMoney => '金錢';
+  @override
+  String get iconCatPeople => '人與社交';
+  @override
+  String get iconCatOther => '其他';
+  @override
+  String get reportLayout => '報表區塊';
+  @override
+  String get reportLayoutNote => '按住右側把手拖曳調整順序，開關決定是否顯示；有多種圖表的區塊可以選擇圖表類型。這個設定只存在這台裝置。';
+  @override
+  String get rsPie => '本月分類比例';
+  @override
+  String get rsPieHint => '支出、性質、熱量、運動依標籤分組';
+  @override
+  String get rsCross => '運動日比較';
+  @override
+  String get rsCrossHint => '運動日和沒運動的日子平均比較';
+  @override
+  String get rsGraph => '生活關聯圖';
+  @override
+  String get rsGraphHint => '帳戶與標籤的關聯';
+  @override
+  String get rsAccounts => '各帳戶每日';
+  @override
+  String get rsAccountsHint => '每個帳戶近 7／30 天的每日數字與目標';
+  @override
+  String get rsMetrics => '身體指標趨勢';
+  @override
+  String get rsMetricsHint => '體重、心情等快照的變化';
+  @override
+  String get chartType => '圖表';
+  @override
+  String get chartDonut => '環圈';
+  @override
+  String get chartRank => '排行條';
+  @override
+  String get chartBar => '長條';
+  @override
+  String get chartLine => '折線';
+  @override
+  String get noReportSections => '所有報表區塊都已隱藏';
   @override
   String get addAccount => '新增帳戶';
   @override
@@ -1983,6 +2082,72 @@ class SEn extends S {
   @override
   String hiddenFieldsN(int n) => '$n hidden';
   @override
+  String get chooseIcon => 'Choose icon';
+  @override
+  String get noIcon => 'No icon';
+  @override
+  String get tapIconToChange => 'Tap an icon to change it';
+  @override
+  String get iconCatFood => 'Meals';
+  @override
+  String get iconCatDrink => 'Drinks';
+  @override
+  String get iconCatSnack => 'Snacks & fruit';
+  @override
+  String get iconCatTransport => 'Transport';
+  @override
+  String get iconCatShopping => 'Shopping';
+  @override
+  String get iconCatHome => 'Home';
+  @override
+  String get iconCatFun => 'Fun';
+  @override
+  String get iconCatHealth => 'Health';
+  @override
+  String get iconCatSport => 'Sports';
+  @override
+  String get iconCatMoney => 'Money';
+  @override
+  String get iconCatPeople => 'People';
+  @override
+  String get iconCatOther => 'Other';
+  @override
+  String get reportLayout => 'Report sections';
+  @override
+  String get reportLayoutNote => 'Drag the handle to reorder and use the switch to show or hide. Sections with several chart styles let you choose one. Saved on this device only.';
+  @override
+  String get rsPie => 'This month by category';
+  @override
+  String get rsPieHint => 'Spending, type, calories and exercise by tag';
+  @override
+  String get rsCross => 'Exercise-day comparison';
+  @override
+  String get rsCrossHint => 'Averages on exercise days vs other days';
+  @override
+  String get rsGraph => 'Life connections';
+  @override
+  String get rsGraphHint => 'How accounts and tags connect';
+  @override
+  String get rsAccounts => 'Daily by account';
+  @override
+  String get rsAccountsHint => 'Each account per day with its goal';
+  @override
+  String get rsMetrics => 'Body metric trends';
+  @override
+  String get rsMetricsHint => 'Changes in weight, mood and other snapshots';
+  @override
+  String get chartType => 'Chart';
+  @override
+  String get chartDonut => 'Donut';
+  @override
+  String get chartRank => 'Ranking';
+  @override
+  String get chartBar => 'Bars';
+  @override
+  String get chartLine => 'Line';
+  @override
+  String get noReportSections => 'All report sections are hidden';
+  @override
   String get addAccount => 'Add account';
   @override
   String get accountsNote => 'One account per resource. New accounts appear under New record › Health › Item.';
@@ -2913,6 +3078,72 @@ class SKo extends S {
   @override
   String hiddenFieldsN(int n) => '$n개 숨김';
   @override
+  String get chooseIcon => '아이콘 선택';
+  @override
+  String get noIcon => '아이콘 없음';
+  @override
+  String get tapIconToChange => '아이콘을 눌러 변경';
+  @override
+  String get iconCatFood => '식사';
+  @override
+  String get iconCatDrink => '음료';
+  @override
+  String get iconCatSnack => '간식·과일';
+  @override
+  String get iconCatTransport => '교통';
+  @override
+  String get iconCatShopping => '쇼핑';
+  @override
+  String get iconCatHome => '주거';
+  @override
+  String get iconCatFun => '오락';
+  @override
+  String get iconCatHealth => '건강';
+  @override
+  String get iconCatSport => '운동';
+  @override
+  String get iconCatMoney => '돈';
+  @override
+  String get iconCatPeople => '사람·모임';
+  @override
+  String get iconCatOther => '기타';
+  @override
+  String get reportLayout => '리포트 섹션';
+  @override
+  String get reportLayoutNote => '오른쪽 손잡이를 끌어 순서를 바꾸고 스위치로 표시 여부를 정합니다. 차트 종류를 고를 수 있는 섹션도 있습니다. 이 기기에만 저장됩니다.';
+  @override
+  String get rsPie => '이번 달 분류 비율';
+  @override
+  String get rsPieHint => '지출·성격·칼로리·운동을 태그별로';
+  @override
+  String get rsCross => '운동한 날 비교';
+  @override
+  String get rsCrossHint => '운동한 날과 안 한 날의 평균 비교';
+  @override
+  String get rsGraph => '생활 연결 그래프';
+  @override
+  String get rsGraphHint => '계정과 태그의 연결';
+  @override
+  String get rsAccounts => '계정별 일간';
+  @override
+  String get rsAccountsHint => '계정마다 일별 수치와 목표';
+  @override
+  String get rsMetrics => '몸 상태 추이';
+  @override
+  String get rsMetricsHint => '체중·기분 등 스냅숏 변화';
+  @override
+  String get chartType => '차트';
+  @override
+  String get chartDonut => '도넛';
+  @override
+  String get chartRank => '순위 막대';
+  @override
+  String get chartBar => '막대';
+  @override
+  String get chartLine => '꺾은선';
+  @override
+  String get noReportSections => '모든 리포트 섹션이 숨겨져 있습니다';
+  @override
   String get addAccount => '계정 추가';
   @override
   String get accountsNote => '자원마다 계정 하나입니다. 새 계정은 「새 기록 › 건강 › 항목」에 표시됩니다.';
@@ -3842,6 +4073,72 @@ class SJa extends S {
   String tagsN(int n) => 'タグ $n 件';
   @override
   String hiddenFieldsN(int n) => '$n 項目を非表示';
+  @override
+  String get chooseIcon => 'アイコンを選択';
+  @override
+  String get noIcon => 'アイコンなし';
+  @override
+  String get tapIconToChange => 'アイコンをタップして変更';
+  @override
+  String get iconCatFood => '食事';
+  @override
+  String get iconCatDrink => '飲み物';
+  @override
+  String get iconCatSnack => 'おやつ・果物';
+  @override
+  String get iconCatTransport => '交通';
+  @override
+  String get iconCatShopping => '買い物';
+  @override
+  String get iconCatHome => '住まい';
+  @override
+  String get iconCatFun => '娯楽';
+  @override
+  String get iconCatHealth => '健康';
+  @override
+  String get iconCatSport => 'スポーツ';
+  @override
+  String get iconCatMoney => 'お金';
+  @override
+  String get iconCatPeople => '人・交際';
+  @override
+  String get iconCatOther => 'その他';
+  @override
+  String get reportLayout => 'レポートのセクション';
+  @override
+  String get reportLayoutNote => '右のハンドルで並べ替え、スイッチで表示を切り替えます。グラフの種類を選べるセクションもあります。この端末にのみ保存されます。';
+  @override
+  String get rsPie => '今月の内訳';
+  @override
+  String get rsPieHint => '支出・性質・カロリー・運動をタグ別に';
+  @override
+  String get rsCross => '運動日の比較';
+  @override
+  String get rsCrossHint => '運動した日としなかった日の平均';
+  @override
+  String get rsGraph => '生活の関連図';
+  @override
+  String get rsGraphHint => 'アカウントとタグの関連';
+  @override
+  String get rsAccounts => 'アカウント別の日次';
+  @override
+  String get rsAccountsHint => 'アカウントごとの日別の値と目標';
+  @override
+  String get rsMetrics => '体の指標の推移';
+  @override
+  String get rsMetricsHint => '体重や気分などの変化';
+  @override
+  String get chartType => 'グラフ';
+  @override
+  String get chartDonut => 'ドーナツ';
+  @override
+  String get chartRank => 'ランキング';
+  @override
+  String get chartBar => '棒';
+  @override
+  String get chartLine => '折れ線';
+  @override
+  String get noReportSections => 'すべてのセクションが非表示です';
   @override
   String get addAccount => 'アカウントを追加';
   @override

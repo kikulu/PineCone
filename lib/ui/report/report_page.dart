@@ -5,8 +5,10 @@ import '../../logic/insights.dart';
 import '../../logic/ledger_math.dart';
 import '../../models/models.dart';
 import '../../state/ledger_store.dart';
+import '../../state/ui_prefs.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import '../settings/settings_page.dart';
 import 'charts.dart';
 import '../../l10n/l10n.dart';
 
@@ -28,14 +30,11 @@ class _ReportPageState extends State<ReportPage> {
     final byDay = {for (final d in dayList) dayKey(d): store.eventsIn(daySpan(d))};
     final labels = dayList.map(md).toList();
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
-      children: [
-        Text(tr.reportTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 10),
-        _PieCard(events: store.eventsIn(monthSpan(today))),
-        const SizedBox(height: 14),
-        Row(children: [
+    final prefs = UiPrefsScope.of(context);
+    final accChart = prefs.reportChart('accounts');
+    final metricChart = prefs.reportChart('metrics');
+
+    Widget daysChips() => Row(children: [
           for (final n in const [7, 30])
             Padding(
               padding: const EdgeInsets.only(right: 6),
@@ -48,53 +47,118 @@ class _ReportPageState extends State<ReportPage> {
                 showCheckmark: false,
               ),
             ),
+        ]);
+
+    List<Widget> accountCards() => [
+          for (final a in store.accounts)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Builder(builder: (_) {
+                final vals = [for (final d in dayList) sumAccount(a.id, byDay[dayKey(d)]!).measure(a.goal.measure)];
+                final goal = a.goal.period == Period.day ? a.goal.value : a.goal.value / 30;
+                final total = vals.fold<double>(0, (s, v) => s + v);
+                return AppCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(
+                        child: Text('${a.icon} ${_label(a)}',
+                            overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                      MuteText(tr.totalAndDaily(fmt(total), fmt(total / days), a.unit)),
+                    ]),
+                    const SizedBox(height: 6),
+                    if (accChart == 'line')
+                      LineChartView(points: [for (var i = 0; i < vals.length; i++) (i, vals[i])], days: dayList)
+                    else ...[
+                      BarChart(values: vals, labels: labels, goal: goal, kind: a.goal.kind),
+                      MuteText(
+                          a.goal.period == Period.day ? tr.dashedDailyGoal(fmt(goal)) : tr.dashedBudgetDaily(fmt(goal))),
+                    ],
+                  ]),
+                );
+              }),
+            ),
+        ];
+
+    List<Widget> metricCards() => [
+          for (final m in store.settings.metrics)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Builder(builder: (_) {
+                final pts = <(int, double)>[];
+                for (var i = 0; i < dayList.length; i++) {
+                  final s = store.snapshotOn(m.id, dayList[i]);
+                  if (s != null) pts.add((i, s.value));
+                }
+                return AppCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Text(m.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      const Spacer(),
+                      if (pts.isNotEmpty) MuteText(tr.latestValue(fmt(pts.last.$2), m.unit)),
+                    ]),
+                    if (metricChart == 'bar' && pts.isNotEmpty)
+                      BarChart(
+                        values: [
+                          for (var i = 0; i < dayList.length; i++) pts.where((x) => x.$1 == i).firstOrNull?.$2 ?? 0,
+                        ],
+                        labels: labels,
+                      )
+                    else
+                      LineChartView(points: pts, days: dayList),
+                  ]),
+                );
+              }),
+            ),
+        ];
+
+    // 依設定的順序排列區塊；近 7／30 天的切換放在第一個需要它的區塊前
+    final children = <Widget>[];
+    var chipsShown = false;
+    for (final id in prefs.visibleReport) {
+      if (id != 'pie' && !chipsShown) {
+        children
+          ..add(const SizedBox(height: 14))
+          ..add(daysChips());
+        chipsShown = true;
+      }
+      switch (id) {
+        case 'pie':
+          children
+            ..add(const SizedBox(height: 10))
+            ..add(_PieCard(events: store.eventsIn(monthSpan(today)), chart: prefs.reportChart('pie')));
+        case 'cross':
+          if (store.account('exercise') != null) {
+            children
+              ..add(const SizedBox(height: 10))
+              ..add(_CrossAnalysis(dayList: dayList, byDay: byDay));
+          }
+        case 'graph':
+          children
+            ..add(const SizedBox(height: 12))
+            ..add(_GraphCard(events: [for (final d in dayList) ...byDay[dayKey(d)]!], days: days));
+        case 'accounts':
+          children.addAll(accountCards());
+        case 'metrics':
+          children.addAll(metricCards());
+      }
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+      children: [
+        Row(children: [
+          Text(tr.reportTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+          const Spacer(),
+          IconButton(
+            tooltip: tr.reportLayout,
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReportLayoutPage())),
+            icon: Icon(Icons.tune, color: p.accentDeep),
+          ),
         ]),
-        const SizedBox(height: 10),
-        if (store.account('exercise') != null) _CrossAnalysis(dayList: dayList, byDay: byDay),
-        const SizedBox(height: 12),
-        _GraphCard(events: [for (final d in dayList) ...byDay[dayKey(d)]!], days: days),
-        for (final a in store.accounts)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Builder(builder: (_) {
-              final vals = [for (final d in dayList) sumAccount(a.id, byDay[dayKey(d)]!).measure(a.goal.measure)];
-              final goal = a.goal.period == Period.day ? a.goal.value : a.goal.value / 30;
-              final total = vals.fold<double>(0, (s, v) => s + v);
-              return AppCard(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Text('${a.icon} ${_label(a)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                    const Spacer(),
-                    MuteText(tr.totalAndDaily(fmt(total), fmt(total / days), a.unit)),
-                  ]),
-                  const SizedBox(height: 6),
-                  BarChart(values: vals, labels: labels, goal: goal, kind: a.goal.kind),
-                  MuteText(a.goal.period == Period.day ? tr.dashedDailyGoal(fmt(goal)) : tr.dashedBudgetDaily(fmt(goal))),
-                ]),
-              );
-            }),
-          ),
-        for (final m in store.settings.metrics)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Builder(builder: (_) {
-              final pts = <(int, double)>[];
-              for (var i = 0; i < dayList.length; i++) {
-                final s = store.snapshotOn(m.id, dayList[i]);
-                if (s != null) pts.add((i, s.value));
-              }
-              return AppCard(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Text(m.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    const Spacer(),
-                    if (pts.isNotEmpty) MuteText(tr.latestValue(fmt(pts.last.$2), m.unit)),
-                  ]),
-                  LineChartView(points: pts, days: dayList),
-                ]),
-              );
-            }),
-          ),
+        ...children,
+        if (prefs.visibleReport.isEmpty)
+          Padding(padding: const EdgeInsets.all(32), child: Center(child: MuteText(tr.noReportSections, size: 13))),
       ],
     );
   }
@@ -108,8 +172,11 @@ class _ReportPageState extends State<ReportPage> {
 
 /// 本月圓餅圖：可切換「支出／熱量攝取／運動時間」，依標籤分組。
 class _PieCard extends StatefulWidget {
-  const _PieCard({required this.events});
+  const _PieCard({required this.events, this.chart = 'donut'});
   final List<LedgerEvent> events;
+
+  /// donut：環狀圓餅圖；rank：排行條。
+  final String chart;
   @override
   State<_PieCard> createState() => _PieCardState();
 }
@@ -153,6 +220,8 @@ class _PieCardState extends State<_PieCard> {
         const SizedBox(height: 12),
         if (slices.isEmpty)
           Padding(padding: const EdgeInsets.all(18), child: Center(child: MuteText(tr.noDataThisMonth, size: 13)))
+        else if (widget.chart == 'rank')
+          RankBars(key: ValueKey(m.$1), slices: slices, unit: acc.unit)
         else
           DonutChart(key: ValueKey(m.$1), slices: slices, unit: acc.unit, centerLabel: tr.thisMonthOf(_modeLabel(m.$1))),
         const SizedBox(height: 8),

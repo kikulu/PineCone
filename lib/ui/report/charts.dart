@@ -292,3 +292,50 @@ class _GraphPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GraphPainter old) => true;
 }
+
+/// 排行條：每個分類一列，條長依佔比，顯示數值與百分比（圓餅圖的替代呈現）。
+class RankBars extends StatelessWidget {
+  const RankBars({super.key, required this.slices, required this.unit});
+  final List<(String, double)> slices;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final total = slices.fold<double>(0, (s, e) => s + e.$2);
+    final mx = slices.fold<double>(0, (s, e) => math.max(s, e.$2));
+    return Column(children: [
+      for (var i = 0; i < slices.length; i++)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(slices[i].$1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
+              Text('${fmt(slices[i].$2)} $unit', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+              SizedBox(
+                width: 44,
+                child: Text(
+                  total > 0 ? '${(slices[i].$2 / total * 100).round()}%' : '',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(fontSize: 12, color: p.mute),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: Container(
+                height: 8,
+                color: p.soft,
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: mx > 0 ? (slices[i].$2 / mx).clamp(0.02, 1).toDouble() : 0,
+                  child: Container(color: p.chartColor(i)),
+                ),
+              ),
+            ),
+          ]),
+        ),
+    ]);
+  }
+}
