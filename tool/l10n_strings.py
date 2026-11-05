@@ -194,6 +194,12 @@ STRINGS = [
     ('modeList', '', '列表', 'List', '목록', 'リスト'),
     ('modeTimeline', '', '河道', 'Timeline', '타임라인', 'タイムライン'),
     ('modeCalendar', '', '日曆', 'Calendar', '달력', 'カレンダー'),
+    ('pickMonth', '', '選擇年月', 'Choose month', '연월 선택', '年月を選択'),
+    ('backToThisMonth', '', '回到本月', 'This month', '이번 달로', '今月に戻る'),
+    ('prevYear', '', '上一年', 'Previous year', '이전 연도', '前の年'),
+    ('nextYear', '', '下一年', 'Next year', '다음 연도', '次の年'),
+    ('prevMonth', '', '上個月', 'Previous month', '이전 달', '前の月'),
+    ('nextMonth', '', '下個月', 'Next month', '다음 달', '次の月'),
     ('accountThisMonth', 'String name, String tag', '$name（本月$tag）', '$name (this month$tag)', '$name (이번 달$tag)', '$name（今月$tag）'),
 
     # ── 記一筆 ───────────────────────────────────────────

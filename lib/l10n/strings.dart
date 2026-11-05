@@ -160,6 +160,12 @@ abstract class S {
   String get modeList;
   String get modeTimeline;
   String get modeCalendar;
+  String get pickMonth;
+  String get backToThisMonth;
+  String get prevYear;
+  String get nextYear;
+  String get prevMonth;
+  String get nextMonth;
   String accountThisMonth(String name, String tag);
   String get recordTitle;
   String get templates;
@@ -759,6 +765,18 @@ class SZhTw extends S {
   String get modeTimeline => '河道';
   @override
   String get modeCalendar => '日曆';
+  @override
+  String get pickMonth => '選擇年月';
+  @override
+  String get backToThisMonth => '回到本月';
+  @override
+  String get prevYear => '上一年';
+  @override
+  String get nextYear => '下一年';
+  @override
+  String get prevMonth => '上個月';
+  @override
+  String get nextMonth => '下個月';
   @override
   String accountThisMonth(String name, String tag) => '$name（本月$tag）';
   @override
@@ -1644,6 +1662,18 @@ class SEn extends S {
   @override
   String get modeCalendar => 'Calendar';
   @override
+  String get pickMonth => 'Choose month';
+  @override
+  String get backToThisMonth => 'This month';
+  @override
+  String get prevYear => 'Previous year';
+  @override
+  String get nextYear => 'Next year';
+  @override
+  String get prevMonth => 'Previous month';
+  @override
+  String get nextMonth => 'Next month';
+  @override
   String accountThisMonth(String name, String tag) => '$name (this month$tag)';
   @override
   String get recordTitle => 'New record';
@@ -2528,6 +2558,18 @@ class SKo extends S {
   @override
   String get modeCalendar => '달력';
   @override
+  String get pickMonth => '연월 선택';
+  @override
+  String get backToThisMonth => '이번 달로';
+  @override
+  String get prevYear => '이전 연도';
+  @override
+  String get nextYear => '다음 연도';
+  @override
+  String get prevMonth => '이전 달';
+  @override
+  String get nextMonth => '다음 달';
+  @override
   String accountThisMonth(String name, String tag) => '$name (이번 달$tag)';
   @override
   String get recordTitle => '새 기록';
@@ -3411,6 +3453,18 @@ class SJa extends S {
   String get modeTimeline => 'タイムライン';
   @override
   String get modeCalendar => 'カレンダー';
+  @override
+  String get pickMonth => '年月を選択';
+  @override
+  String get backToThisMonth => '今月に戻る';
+  @override
+  String get prevYear => '前の年';
+  @override
+  String get nextYear => '次の年';
+  @override
+  String get prevMonth => '前の月';
+  @override
+  String get nextMonth => '次の月';
   @override
   String accountThisMonth(String name, String tag) => '$name（今月$tag）';
   @override

@@ -43,11 +43,28 @@ class _FlowPageState extends State<FlowPage> {
     }
   }
 
-  void _shiftMonth(int d) => setState(() {
-        month = DateTime(month.year, month.month + d);
+  void _shiftMonth(int d) => _jumpTo(DateTime(month.year, month.month + d));
+
+  void _jumpTo(DateTime m) => setState(() {
+        month = DateTime(m.year, m.month);
         final now = DateTime.now();
         selectedDay = (month.year == now.year && month.month == now.month) ? dateOnly(now) : month;
       });
+
+  /// 點年月：跳出年月選擇，直接到指定年的指定月。
+  Future<void> _pickMonth() async {
+    final store = LedgerScope.read(context);
+    final withData = {
+      for (final e in store.data.months.entries)
+        if (e.value.events.isNotEmpty) e.key,
+    };
+    final picked = await showModalBottomSheet<DateTime>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => MonthPickerSheet(initial: month, withData: withData),
+    );
+    if (picked != null && mounted) _jumpTo(picked);
+  }
 
   void _onSwipe(DragEndDetails d) {
     final v = d.primaryVelocity ?? 0;
@@ -81,10 +98,10 @@ class _FlowPageState extends State<FlowPage> {
         Row(children: [
           Text(tr.flowTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
           const Spacer(),
-          SizedBox(width: 210, child: _Segmented(value: mode, onChanged: (v) => setState(() => mode = v))),
+          SizedBox(width: 144, child: _Segmented(value: mode, onChanged: (v) => setState(() => mode = v))),
         ]),
         const SizedBox(height: 10),
-        _MonthHero(month: month, sum: m, onShift: _shiftMonth),
+        _MonthHero(month: month, sum: m, onShift: _shiftMonth, onPick: _pickMonth),
         const SizedBox(height: 10),
         SizedBox(
           height: 34,
@@ -162,9 +179,22 @@ class _FlowPageState extends State<FlowPage> {
             color: p.card,
             shape: const StadiumBorder(),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              IconButton(onPressed: () => _shiftMonth(-1), icon: Icon(Icons.chevron_left, color: p.accentDeep)),
-              Text(tr.yearMonth(month.year, month.month), style: const TextStyle(fontSize: 13)),
-              IconButton(onPressed: () => _shiftMonth(1), icon: Icon(Icons.chevron_right, color: p.accentDeep)),
+              IconButton(
+                  tooltip: tr.prevMonth,
+                  onPressed: () => _shiftMonth(-1),
+                  icon: Icon(Icons.chevron_left, color: p.accentDeep)),
+              InkWell(
+                onTap: _pickMonth,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                  child: Text(tr.yearMonth(month.year, month.month), style: const TextStyle(fontSize: 13)),
+                ),
+              ),
+              IconButton(
+                  tooltip: tr.nextMonth,
+                  onPressed: () => _shiftMonth(1),
+                  icon: Icon(Icons.chevron_right, color: p.accentDeep)),
             ]),
           ),
         ),
@@ -384,10 +414,11 @@ class _FlowPageState extends State<FlowPage> {
 }
 
 class _MonthHero extends StatelessWidget {
-  const _MonthHero({required this.month, required this.sum, required this.onShift});
+  const _MonthHero({required this.month, required this.sum, required this.onShift, required this.onPick});
   final DateTime month;
   final FlowSum sum;
   final ValueChanged<int> onShift;
+  final VoidCallback onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -398,13 +429,16 @@ class _MonthHero extends StatelessWidget {
             Text(fmt(v), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: p.ink)),
           ]),
         );
-    Widget arrow(IconData i, int d) => Material(
-          color: p.card,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () => onShift(d),
-            child: Padding(padding: const EdgeInsets.all(6), child: Icon(i, size: 20, color: p.ink)),
+    Widget arrow(IconData i, int d) => Tooltip(
+          message: d < 0 ? tr.prevMonth : tr.nextMonth,
+          child: Material(
+            color: p.card,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => onShift(d),
+              child: Padding(padding: const EdgeInsets.all(6), child: Icon(i, size: 20, color: p.ink)),
+            ),
           ),
         );
     return Container(
@@ -415,7 +449,20 @@ class _MonthHero extends StatelessWidget {
           arrow(Icons.chevron_left, -1),
           Expanded(
             child: Center(
-              child: Text(tr.yearMonth(month.year, month.month), style: const TextStyle(fontWeight: FontWeight.w600)),
+              child: Tooltip(
+                message: tr.pickMonth,
+                child: InkWell(
+                  onTap: onPick,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(tr.yearMonth(month.year, month.month), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Icon(Icons.arrow_drop_down, color: p.accentDeep),
+                    ]),
+                  ),
+                ),
+              ),
             ),
           ),
           arrow(Icons.chevron_right, 1),
@@ -435,25 +482,33 @@ class _Segmented extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    Widget b(FlowMode m, String label) => Expanded(
-          child: GestureDetector(
-            onTap: () => onChanged(m),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: value == m ? p.hero1 : null, borderRadius: BorderRadius.circular(9)),
-              child: Text(label,
-                  style: TextStyle(
-                    color: value == m ? p.accentDeep : p.mute,
-                    fontWeight: value == m ? FontWeight.w500 : FontWeight.w400,
-                  )),
+    Widget b(FlowMode m, IconData icon, String label) => Expanded(
+          child: Tooltip(
+            message: label,
+            child: Semantics(
+              button: true,
+              selected: value == m,
+              label: label,
+              child: GestureDetector(
+                onTap: () => onChanged(m),
+                child: Container(
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: value == m ? p.hero1 : null, borderRadius: BorderRadius.circular(9)),
+                  child: Icon(icon, size: 22, color: value == m ? p.accentDeep : p.mute),
+                ),
+              ),
             ),
           ),
         );
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(12)),
-      child: Row(children: [b(FlowMode.list, tr.modeList), b(FlowMode.timeline, tr.modeTimeline), b(FlowMode.calendar, tr.modeCalendar)]),
+      child: Row(children: [
+        b(FlowMode.list, Icons.view_agenda_outlined, tr.modeList),
+        b(FlowMode.timeline, Icons.timeline, tr.modeTimeline),
+        b(FlowMode.calendar, Icons.calendar_month_outlined, tr.modeCalendar),
+      ]),
     );
   }
 }
@@ -567,6 +622,119 @@ class _TimelineCard extends StatelessWidget {
             ]),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 年月選擇：上方切換年份，下方 12 個月；有紀錄的月份標一個點。
+class MonthPickerSheet extends StatefulWidget {
+  const MonthPickerSheet({super.key, required this.initial, this.withData = const {}});
+
+  /// 目前顯示的月份。
+  final DateTime initial;
+
+  /// 有紀錄的月份（`YYYY-MM`）。
+  final Set<String> withData;
+
+  @override
+  State<MonthPickerSheet> createState() => _MonthPickerSheetState();
+}
+
+class _MonthPickerSheetState extends State<MonthPickerSheet> {
+  late int year = widget.initial.year;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final now = DateTime.now();
+    String key(int m) => '$year-${m.toString().padLeft(2, '0')}';
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(tr.pickMonth, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Row(children: [
+            IconButton(
+              tooltip: tr.prevYear,
+              onPressed: () => setState(() => year--),
+              icon: Icon(Icons.chevron_left, color: p.accentDeep),
+            ),
+            Expanded(
+              child: Center(
+                child: Text(tr.yearOnly(year), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+              ),
+            ),
+            IconButton(
+              tooltip: tr.nextYear,
+              onPressed: () => setState(() => year++),
+              icon: Icon(Icons.chevron_right, color: p.accentDeep),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 1.6,
+            children: [
+              for (var m = 1; m <= 12; m++)
+                Builder(builder: (_) {
+                  final selected = year == widget.initial.year && m == widget.initial.month;
+                  final isNow = year == now.year && m == now.month;
+                  final hasData = widget.withData.contains(key(m));
+                  return Material(
+                    color: selected ? p.accent : p.soft,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.of(context).pop(DateTime(year, m)),
+                      child: Container(
+                        alignment: Alignment.center,
+                        decoration: isNow && !selected
+                            ? BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: p.accent, width: 1.5),
+                              )
+                            : null,
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Text(
+                            tr.monthOnly(m),
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                              color: selected ? p.onAccent : p.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: hasData ? (selected ? p.onAccent : p.accentDeep) : Colors.transparent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  );
+                }),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => Navigator.of(context).pop(DateTime(now.year, now.month)),
+              icon: const Icon(Icons.today_outlined, size: 18),
+              label: Text(tr.backToThisMonth),
+            ),
+          ),
+        ]),
       ),
     );
   }
