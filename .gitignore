@@ -34,3 +34,7 @@ ios/Flutter/Generated.xcconfig
 ios/Flutter/ephemeral/
 ios/Runner/GeneratedPluginRegistrant.*
 **/xcuserdata/
+
+# Python（tool/ 的產生器）
+__pycache__/
+*.pyc
