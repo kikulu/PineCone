@@ -251,6 +251,7 @@ STRINGS = [
     ('event', '', '事件', 'Event', '이벤트', '出来事'),
     ('eventHint', '', '例如：午餐牛肉麵、去健身房', 'e.g. Ramen for lunch, gym', '예: 점심 라면, 헬스장', '例：昼食のラーメン、ジム'),
     ('linesHint', '', '分錄（同一件事影響的每種資源各一行；+ 流入、− 流出）', 'Lines (one per resource this affects; + in, − out)', '줄 (영향을 받는 자원마다 한 줄; + 유입, − 유출)', '明細行（影響する資源ごとに1行；＋流入、−流出）'),
+    ('moreFields', '', '更多欄位', 'More fields', '항목 추가', 'その他の項目'),
     ('amountHint', '', '數量', 'Amount', '수량', '数量'),
     ('categoryHint', '', '分類', 'Category', '분류', '分類'),
     ('addLine', '', '加一行分錄', 'Add line', '줄 추가', '行を追加'),

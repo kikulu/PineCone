@@ -213,6 +213,7 @@ abstract class S {
   String get event;
   String get eventHint;
   String get linesHint;
+  String get moreFields;
   String get amountHint;
   String get categoryHint;
   String get addLine;
@@ -887,6 +888,8 @@ class SZhTw extends S {
   String get eventHint => '例如：午餐牛肉麵、去健身房';
   @override
   String get linesHint => '分錄（同一件事影響的每種資源各一行；+ 流入、− 流出）';
+  @override
+  String get moreFields => '更多欄位';
   @override
   String get amountHint => '數量';
   @override
@@ -1816,6 +1819,8 @@ class SEn extends S {
   @override
   String get linesHint => 'Lines (one per resource this affects; + in, − out)';
   @override
+  String get moreFields => 'More fields';
+  @override
   String get amountHint => 'Amount';
   @override
   String get categoryHint => 'Category';
@@ -2744,6 +2749,8 @@ class SKo extends S {
   @override
   String get linesHint => '줄 (영향을 받는 자원마다 한 줄; + 유입, − 유출)';
   @override
+  String get moreFields => '항목 추가';
+  @override
   String get amountHint => '수량';
   @override
   String get categoryHint => '분류';
@@ -3671,6 +3678,8 @@ class SJa extends S {
   String get eventHint => '例：昼食のラーメン、ジム';
   @override
   String get linesHint => '明細行（影響する資源ごとに1行；＋流入、−流出）';
+  @override
+  String get moreFields => 'その他の項目';
   @override
   String get amountHint => '数量';
   @override

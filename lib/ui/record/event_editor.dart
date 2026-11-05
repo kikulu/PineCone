@@ -52,6 +52,11 @@ class _EventEditorState extends State<EventEditor> {
   bool asTemplate = false;
   Need? need;
   final photos = <String>[];
+  final tags = <String>[];
+  bool tagsTouched = false;
+
+  /// 原本沒有值的選填欄位先收起，只顯示按鈕；按了才展開。
+  bool showNeed = false, showPhotos = false, showTags = false;
 
   @override
   void initState() {
@@ -61,6 +66,10 @@ class _EventEditorState extends State<EventEditor> {
     time = e?.time ?? DateTime.now();
     need = e?.need;
     photos.addAll(e?.photos ?? const []);
+    tags.addAll(e?.effectiveTags ?? const []);
+    showNeed = need != null;
+    showPhotos = photos.isNotEmpty;
+    showTags = tags.isNotEmpty;
     final src = e?.lines ?? widget.lines ?? const <LedgerLine>[];
     for (final l in src) {
       drafts.add(_LineDraft(l.acc, l.dir, l.amt > 0 ? fmtPlain(l.amt) : '', l.cat));
@@ -93,6 +102,11 @@ class _EventEditorState extends State<EventEditor> {
     if (names.isNotEmpty && mounted) setState(() => photos.addAll(names));
   }
 
+  void _toggleTag(String t) => setState(() {
+        tagsTouched = true;
+        tags.contains(t) ? tags.remove(t) : tags.add(t);
+      });
+
   void _save() {
     final store = LedgerScope.read(context);
     final lines = <LedgerLine>[];
@@ -117,7 +131,8 @@ class _EventEditorState extends State<EventEditor> {
       title: title,
       icon: old?.icon,
       tab: old?.tab,
-      tags: old?.tags,
+      // 沒動過標籤就保留原樣（原本可能是由分類推得的標籤）
+      tags: tagsTouched ? (tags.isEmpty ? null : List.of(tags)) : old?.tags,
       need: need,
       photos: List.of(photos),
       lines: lines,
@@ -151,6 +166,14 @@ class _EventEditorState extends State<EventEditor> {
     if (removed != null) {
       showToastOn(messenger, tr.deletedToast, actionLabel: tr.undo, onAction: () => store.addEvent(removed));
     }
+  }
+
+  /// 可選的標籤：這筆紀錄所屬分頁的標籤，再加上已選但不在清單裡的。
+  List<String> _tagChoices(LedgerStore store) {
+    final e = widget.event;
+    final tabId = e == null ? 'out' : tabOfEvent(e).id;
+    final names = [for (final t in store.tagsOf(tabId)) t.name];
+    return [...names, ...tags.where((t) => !names.contains(t))];
   }
 
   @override
@@ -242,35 +265,82 @@ class _EventEditorState extends State<EventEditor> {
             icon: const Icon(Icons.add),
             label: Text(tr.addLine),
           ),
-          const SizedBox(height: 4),
-          MuteText(tr.need),
-          const SizedBox(height: 4),
-          Wrap(spacing: 8, children: [
-            for (final n in Need.values)
-              ChoiceChip(
-                label: Text('${n.icon} ${n.label}'),
-                selected: need == n,
-                showCheckmark: false,
-                onSelected: (v) => setState(() => need = v ? n : null),
-              ),
-          ]),
-          const SizedBox(height: 12),
-          Row(children: [
-            MuteText(tr.photos),
-            const Spacer(),
-            if (PhotoStore.cameraSupported)
+          if (showTags) ...[
+            const SizedBox(height: 4),
+            MuteText(tr.tags),
+            const SizedBox(height: 4),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final t in _tagChoices(store))
+                FilterChip(
+                  label: Text('${store.tagIcon(t) ?? ''} $t'.trim()),
+                  selected: tags.contains(t),
+                  showCheckmark: false,
+                  onSelected: (_) => _toggleTag(t),
+                ),
+            ]),
+            const SizedBox(height: 8),
+          ],
+          if (showNeed) ...[
+            const SizedBox(height: 4),
+            MuteText(tr.need),
+            const SizedBox(height: 4),
+            Wrap(spacing: 8, children: [
+              for (final n in Need.values)
+                ChoiceChip(
+                  label: Text('${n.icon} ${n.label}'),
+                  selected: need == n,
+                  showCheckmark: false,
+                  onSelected: (v) => setState(() => need = v ? n : null),
+                ),
+            ]),
+            const SizedBox(height: 8),
+          ],
+          if (showPhotos) ...[
+            const SizedBox(height: 4),
+            Row(children: [
+              MuteText(tr.photos),
+              const Spacer(),
+              if (PhotoStore.cameraSupported)
+                IconButton(
+                  tooltip: tr.takePhoto,
+                  onPressed: () => _addPhotos(true),
+                  icon: Icon(Icons.photo_camera_outlined, color: p.accentDeep),
+                ),
               IconButton(
-                tooltip: tr.takePhoto,
-                onPressed: () => _addPhotos(true),
-                icon: Icon(Icons.photo_camera_outlined, color: p.accentDeep),
+                tooltip: tr.gallery,
+                onPressed: () => _addPhotos(false),
+                icon: Icon(Icons.add_photo_alternate_outlined, color: p.accentDeep),
               ),
-            IconButton(
-              tooltip: tr.gallery,
-              onPressed: () => _addPhotos(false),
-              icon: Icon(Icons.add_photo_alternate_outlined, color: p.accentDeep),
-            ),
-          ]),
-          PhotoStrip(photos: photos, onRemove: (n) => setState(() => photos.remove(n))),
+            ]),
+            PhotoStrip(photos: photos, onRemove: (n) => setState(() => photos.remove(n))),
+          ],
+          // 還沒展開的選填欄位：只顯示按鈕
+          if (!showTags || !showNeed || !showPhotos) ...[
+            const SizedBox(height: 4),
+            MuteText(tr.moreFields, size: 12),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, runSpacing: 6, children: [
+              if (!showTags)
+                ActionChip(
+                  avatar: Icon(Icons.sell_outlined, size: 18, color: p.accentDeep),
+                  label: Text(tr.tags),
+                  onPressed: () => setState(() => showTags = true),
+                ),
+              if (!showNeed)
+                ActionChip(
+                  avatar: Icon(Icons.flag_outlined, size: 18, color: p.accentDeep),
+                  label: Text(tr.need),
+                  onPressed: () => setState(() => showNeed = true),
+                ),
+              if (!showPhotos)
+                ActionChip(
+                  avatar: Icon(Icons.photo_library_outlined, size: 18, color: p.accentDeep),
+                  label: Text(tr.photos),
+                  onPressed: () => setState(() => showPhotos = true),
+                ),
+            ]),
+            const SizedBox(height: 4),
+          ],
           CheckboxListTile(
             value: asTemplate,
             onChanged: (v) => setState(() => asTemplate = v ?? false),
