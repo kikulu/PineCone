@@ -98,17 +98,19 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
 
-    // 3. 一句話記帳：輸入到 # 後出現標籤提示
+    // 3. 記一筆的快速模式：輸入到 # 後出現標籤提示
+    await tester.tap(find.byKey(const ValueKey('fab')));
+    await tester.pumpAndSettle();
+    await tapIfAny(find.text(tr.recModeQuick));
     final quick = find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == tr.quickHint);
     if (quick.evaluate().isNotEmpty) {
-      await tester.tap(quick);
-      await tester.pumpAndSettle();
       await tester.enterText(quick, '${tr.tplBeefNoodles} $amount #${tr.tagLunch.characters.first}');
       await shot('quick_entry');
       await tester.enterText(quick, '');
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pumpAndSettle();
     }
+    await tapIfAny(find.text(tr.recModeBasic)); // 還原成基本模式
+    await tester.tap(find.byTooltip(tr.cancel));
+    await tester.pumpAndSettle();
 
     // 4–5. 流水：河道、日曆
     await go(1);

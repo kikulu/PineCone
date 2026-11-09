@@ -16,7 +16,6 @@ class HomeSection {
   /// 介面顯示名稱（依目前語言）。
   String get name => switch (id) {
         'hero' => tr.secHero,
-        'record' => tr.secRecord,
         'rings' => tr.secRings,
         'period' => tr.secPeriod,
         'metrics' => tr.secMetrics,
@@ -26,7 +25,6 @@ class HomeSection {
 
   String get hint => switch (id) {
         'hero' => tr.secHeroHint,
-        'record' => tr.secRecordHint,
         'rings' => tr.secRingsHint,
         'period' => tr.secPeriodHint,
         'metrics' => tr.secMetricsHint,
@@ -37,7 +35,6 @@ class HomeSection {
 
 const homeSections = <HomeSection>[
   HomeSection('hero', '本月收支', '本月支出、收入、預算餘額'),
-  HomeSection('record', '一句話記帳', '輸入「牛肉麵150 #午餐」快速記一筆'),
   HomeSection('rings', '今日生活帳戶', '熱量、喝水、運動等進度圓環'),
   HomeSection('period', '收支概覽', '今天／本週／本月／本年'),
   HomeSection('metrics', '身體狀態', '體重、心情等快照'),
@@ -89,6 +86,7 @@ const reportSections = <ReportSection>[
 /// 只跟這台裝置有關的偏好（不同步）：單手模式、慣用手、首頁版面。
 class UiPrefs extends ChangeNotifier {
   static const _kOn = 'onehand_on';
+  static const _kRecQuick = 'record_quick';
   static const _kSide = 'onehand_side';
   static const _kOrder = 'home_order';
   static const _kHidden = 'home_hidden';
@@ -111,6 +109,9 @@ class UiPrefs extends ChangeNotifier {
   AppTheme theme = AppTheme.fallback;
 
   bool oneHand = false;
+
+  /// 記一筆上次用的模式：false 為基本（鍵盤），true 為快速（一句話）。
+  bool recordQuick = false;
   Hand hand = Hand.right;
 
   /// 首頁區塊順序（id）。
@@ -125,6 +126,7 @@ class UiPrefs extends ChangeNotifier {
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     oneHand = p.getBool(_kOn) ?? false;
+    recordQuick = p.getBool(_kRecQuick) ?? false;
     hand = p.getString(_kSide) == 'left' ? Hand.left : Hand.right;
     homeOrder = _normalizeOrder(p.getStringList(_kOrder));
     homeHidden = (p.getStringList(_kHidden) ?? const []).toSet();
@@ -156,6 +158,13 @@ class UiPrefs extends ChangeNotifier {
     oneHand = v;
     notifyListeners();
     (await SharedPreferences.getInstance()).setBool(_kOn, v);
+  }
+
+  Future<void> setRecordQuick(bool v) async {
+    if (recordQuick == v) return;
+    recordQuick = v;
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setBool(_kRecQuick, v);
   }
 
   Future<void> setHand(Hand h) async {

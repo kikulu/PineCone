@@ -127,6 +127,8 @@ class _BottomBar extends StatelessWidget {
           onTap: () => nav.index == 1
               ? openRecordPage(context, account: nav.flowFilterAccount, day: nav.flowRecordDay)
               : openRecordPage(context),
+          // 長按直接進入快速（一句話）模式
+          onLongPress: () => openRecordPage(context, quick: true, day: nav.index == 1 ? nav.flowRecordDay : null),
           child: Container(
             width: 54,
             height: 54,

@@ -12,15 +12,17 @@ import '../common/photos.dart';
 import '../common/widgets.dart';
 import 'event_editor.dart';
 import 'keypad.dart';
+import 'quick_entry.dart';
 import '../../l10n/l10n.dart';
 import '../common/icon_picker.dart';
 
 /// 開啟「記一筆」。[day] 不是今天時為補記，時間預設為那天的現在時刻。
 /// 開啟記一筆。[account] 為帳戶 id 時（例如從流水的帳戶篩選進來），直接切到記錄該帳戶的分頁與項目。
-Future<void> openRecordPage(BuildContext context, {String? tab, DateTime? day, String? account}) {
+/// [quick] 指定「基本／快速」模式；null 時沿用上次的模式（有指定分頁或帳戶時一律用基本）。
+Future<void> openRecordPage(BuildContext context, {String? tab, DateTime? day, String? account, bool? quick}) {
   return Navigator.of(context).push(MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => RecordPage(initialTab: tab, day: day, initialAccount: account),
+    builder: (_) => RecordPage(initialTab: tab, day: day, initialAccount: account, quick: quick),
   ));
 }
 
@@ -32,8 +34,11 @@ const recordTemplateTabId = 'tpl';
 
 /// 記一筆：上方分頁、大金額、欄位清單；下方面板依目前欄位切換成鍵盤或選擇器。
 class RecordPage extends StatefulWidget {
-  const RecordPage({super.key, this.initialTab, this.day, this.initialAccount});
+  const RecordPage({super.key, this.initialTab, this.day, this.initialAccount, this.quick});
   final String? initialTab;
+
+  /// 一開始用快速（一句話）模式；null 表示沿用上次的模式。
+  final bool? quick;
   final DateTime? day;
 
   /// 要記錄的帳戶 id；會選擇對應的分頁（健康分頁則選為記錄項目）。
@@ -62,6 +67,10 @@ class _RecordPageState extends State<RecordPage> {
   final tagCtl = TextEditingController();
   final tagSearchCtl = TextEditingController();
   final noteFocus = FocusNode();
+  final quickCtl = TextEditingController();
+
+  /// 快速模式：用一句話記帳，取代鍵盤與欄位。
+  bool quick = false;
   bool _inited = false;
 
   @override
@@ -140,6 +149,42 @@ class _RecordPageState extends State<RecordPage> {
     final d = widget.day;
     time = (d == null || sameDay(d, now)) ? now : DateTime(d.year, d.month, d.day, now.hour, now.minute);
     if (_recentTags().isEmpty) tagGroup = 'tab';
+    final targeted = widget.initialTab != null || widget.initialAccount != null;
+    quick = widget.quick ?? (!targeted && UiPrefsScope.read(context).recordQuick);
+    if (quick) field = null;
+  }
+
+  void _setQuick(bool v) {
+    if (v == quick) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      quick = v;
+      field = v ? null : (isTpl ? null : 'main');
+    });
+    UiPrefsScope.read(context).setRecordQuick(v);
+  }
+
+  /// 快速模式送出：解析一句話後存檔並關閉；沒有數字時改開進階編輯。
+  void _saveQuick() {
+    final s = store;
+    final d = widget.day;
+    final q = buildQuickEvent(s, quickCtl.text, at: (d == null || sameDay(d, DateTime.now())) ? null : time);
+    if (q == null) {
+      showToast(context, tr.quickPreviewNone);
+      return;
+    }
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final e = q.event;
+    quickCtl.clear();
+    nav.pop();
+    if (e == null) {
+      openEventEditor(nav.context, title: q.r.title);
+      return;
+    }
+    s.addEvent(e);
+    showToastOn(messenger, tr.recordedToast(e.title, lineSummary(s, e.lines)),
+        actionLabel: tr.undo, onAction: () => s.removeEvent(e.id));
   }
 
   @override
@@ -148,6 +193,7 @@ class _RecordPageState extends State<RecordPage> {
     tagCtl.dispose();
     tagSearchCtl.dispose();
     noteFocus.dispose();
+    quickCtl.dispose();
     super.dispose();
   }
 
@@ -405,6 +451,7 @@ class _RecordPageState extends State<RecordPage> {
   static bool _sameTags(List<String> a, List<String> b) => a.length == b.length && a.toSet().containsAll(b);
 
   bool get _dirty =>
+      quickCtl.text.trim().isNotEmpty ||
       vals.values.any((v) => v.isNotEmpty) ||
       !_sameTags(selected, _defTags) ||
       photos.isNotEmpty ||
@@ -435,6 +482,7 @@ class _RecordPageState extends State<RecordPage> {
         ..['main'] = '';
       selected.clear();
       noteCtl.clear();
+      quickCtl.clear();
       PhotoStore.delete(List.of(photos)); // 放棄的紀錄不留圖片
       photos.clear();
       nav.pop();
@@ -469,11 +517,13 @@ class _RecordPageState extends State<RecordPage> {
       bottomBorder: !oneHand,
     );
 
-    final body = GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onHorizontalDragEnd: _onSwipe,
-      child: isTpl ? _templateList(p) : _form(p, oneHand),
-    );
+    final body = quick
+        ? QuickEntryView(controller: quickCtl, onSubmit: _saveQuick)
+        : GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragEnd: _onSwipe,
+            child: isTpl ? _templateList(p) : _form(p, oneHand),
+          );
 
     return PopScope(
       canPop: !_dirty,
@@ -484,11 +534,15 @@ class _RecordPageState extends State<RecordPage> {
       backgroundColor: p.card,
       body: SafeArea(
         child: Column(children: [
-          _TopBar(onBack: _cancel, onSave: () => _save(again: false), title: tr.recordTitle),
-          if (!oneHand) tabsBar,
+          _TopBar(
+            onBack: _cancel,
+            onSave: quick ? _saveQuick : () => _save(again: false),
+            title: _ModeSwitch(quick: quick, onChanged: _setQuick),
+          ),
+          if (!oneHand && !quick) tabsBar,
           Expanded(child: body),
-          if (oneHand) tabsBar,
-          if (!isTpl) _panel(p, prefs),
+          if (oneHand && !quick) tabsBar,
+          if (!isTpl && !quick) _panel(p, prefs),
         ]),
       ),
     ),
@@ -1060,7 +1114,7 @@ class _RecordPageState extends State<RecordPage> {
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.onBack, required this.onSave, required this.title});
   final VoidCallback onBack, onSave;
-  final String title;
+  final Widget title;
 
   @override
   Widget build(BuildContext context) {
@@ -1075,16 +1129,69 @@ class _TopBar extends StatelessWidget {
           onPressed: onBack,
           icon: Icon(Icons.arrow_back_ios_new, size: 20, color: p.ink),
         ),
-        Expanded(
-          child: Text(title,
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
-        ),
+        Expanded(child: Center(child: title)),
         TextButton(
           onPressed: onSave,
           child: Text(tr.saveCheck, style: TextStyle(fontSize: 16, color: p.accentDeep, fontWeight: FontWeight.w600)),
         ),
         const SizedBox(width: 8),
       ]),
+    );
+  }
+}
+
+/// 標題列中間的「基本｜快速」切換。
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.quick, required this.onChanged});
+  final bool quick;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    Widget seg(bool v, IconData icon, String label) {
+      final on = quick == v;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => onChanged(v),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? p.card : Colors.transparent,
+              borderRadius: BorderRadius.circular(9),
+              boxShadow: on ? [BoxShadow(color: p.ink.withValues(alpha: .08), blurRadius: 4, offset: const Offset(0, 1))] : null,
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 16, color: on ? p.accentDeep : p.mute),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: on ? p.accentDeep : p.mute,
+                      fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                    )),
+              ),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      label: tr.recordTitle,
+      child: Container(
+        width: 210,
+        height: 36,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(color: p.soft, borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          seg(false, Icons.dialpad, tr.recModeBasic),
+          seg(true, Icons.bolt, tr.recModeQuick),
+        ]),
+      ),
     );
   }
 }

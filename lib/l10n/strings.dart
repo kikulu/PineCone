@@ -113,6 +113,12 @@ abstract class S {
   String get quickHint;
   String get quickExamples;
   String get quickSend;
+  String get recModeBasic;
+  String get recModeQuick;
+  String get quickPreview;
+  String get quickPreviewNone;
+  String quickPreviewEditor(String title);
+  String get quickTryExamples;
   String get todayRecords;
   String get allRecords;
   String get todayEmpty;
@@ -139,8 +145,6 @@ abstract class S {
   String get record;
   String get secHero;
   String get secHeroHint;
-  String get secRecord;
-  String get secRecordHint;
   String get secRings;
   String get secRingsHint;
   String get secPeriod;
@@ -777,6 +781,18 @@ class SZhTw extends S {
   @override
   String get quickSend => '記下來';
   @override
+  String get recModeBasic => '基本';
+  @override
+  String get recModeQuick => '快速';
+  @override
+  String get quickPreview => '將記下';
+  @override
+  String get quickPreviewNone => '還看不懂這句，試試「品名 金額 #標籤」';
+  @override
+  String quickPreviewEditor(String title) => '「$title」沒有數字，送出後打開進階編輯';
+  @override
+  String get quickTryExamples => '點一下範例試試';
+  @override
   String get todayRecords => '今日流水';
   @override
   String get allRecords => '全部流水 ›';
@@ -828,10 +844,6 @@ class SZhTw extends S {
   String get secHero => '本月收支';
   @override
   String get secHeroHint => '本月支出、收入、預算餘額';
-  @override
-  String get secRecord => '一句話記帳';
-  @override
-  String get secRecordHint => '輸入「牛肉麵150 #午餐」快速記一筆';
   @override
   String get secRings => '今日生活帳戶';
   @override
@@ -1883,6 +1895,18 @@ class SEn extends S {
   @override
   String get quickSend => 'Record';
   @override
+  String get recModeBasic => 'Basic';
+  @override
+  String get recModeQuick => 'Quick';
+  @override
+  String get quickPreview => 'Will record';
+  @override
+  String get quickPreviewNone => 'Not sure what to record yet. Try "Item 150 #Tag"';
+  @override
+  String quickPreviewEditor(String title) => '"$title" has no number; sending opens the full editor';
+  @override
+  String get quickTryExamples => 'Tap an example to try';
+  @override
   String get todayRecords => 'Today\'s records';
   @override
   String get allRecords => 'All records ›';
@@ -1934,10 +1958,6 @@ class SEn extends S {
   String get secHero => 'This month';
   @override
   String get secHeroHint => 'Spending, income and budget left';
-  @override
-  String get secRecord => 'Quick entry';
-  @override
-  String get secRecordHint => 'Type "Ramen 150 #Lunch" to record quickly';
   @override
   String get secRings => 'Today\'s life accounts';
   @override
@@ -2989,6 +3009,18 @@ class SKo extends S {
   @override
   String get quickSend => '기록';
   @override
+  String get recModeBasic => '기본';
+  @override
+  String get recModeQuick => '빠른 입력';
+  @override
+  String get quickPreview => '기록될 내용';
+  @override
+  String get quickPreviewNone => '아직 이해하지 못했어요. 「항목 금액 #태그」로 입력해 보세요';
+  @override
+  String quickPreviewEditor(String title) => '「$title」에 숫자가 없어 보내면 상세 편집이 열립니다';
+  @override
+  String get quickTryExamples => '예시를 눌러 보세요';
+  @override
   String get todayRecords => '오늘 내역';
   @override
   String get allRecords => '전체 내역 ›';
@@ -3040,10 +3072,6 @@ class SKo extends S {
   String get secHero => '이번 달 수입·지출';
   @override
   String get secHeroHint => '이번 달 지출·수입·남은 예산';
-  @override
-  String get secRecord => '한 줄 기록';
-  @override
-  String get secRecordHint => '「라면 8000 #점심」처럼 입력해 빠르게 기록';
   @override
   String get secRings => '오늘의 생활 계정';
   @override
@@ -4095,6 +4123,18 @@ class SJa extends S {
   @override
   String get quickSend => '記録する';
   @override
+  String get recModeBasic => '基本';
+  @override
+  String get recModeQuick => 'クイック';
+  @override
+  String get quickPreview => '記録される内容';
+  @override
+  String get quickPreviewNone => 'まだ読み取れません。「品名 金額 #タグ」の形で入力してください';
+  @override
+  String quickPreviewEditor(String title) => '「$title」に数字がないため、送信すると詳細編集を開きます';
+  @override
+  String get quickTryExamples => '例をタップして試す';
+  @override
   String get todayRecords => '今日の明細';
   @override
   String get allRecords => 'すべての明細 ›';
@@ -4146,10 +4186,6 @@ class SJa extends S {
   String get secHero => '今月の収支';
   @override
   String get secHeroHint => '今月の支出・収入・予算残り';
-  @override
-  String get secRecord => 'ひとこと記録';
-  @override
-  String get secRecordHint => '「ラーメン 900 #昼食」と入力してすばやく記録';
   @override
   String get secRings => '今日の生活アカウント';
   @override

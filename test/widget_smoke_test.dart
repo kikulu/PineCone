@@ -48,6 +48,46 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('記一筆快速模式：一句話送出後記下，首頁不再有一句話卡片', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final store = LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero);
+    final prefs = UiPrefs()..disclaimerAccepted = disclaimerVersion;
+    await tester.pumpWidget(PineConeApp(store: store, prefs: prefs));
+    await tester.pumpAndSettle();
+    expect(find.text('例如：牛肉麵150 #午餐'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('快速'));
+    await tester.pumpAndSettle();
+    expect(prefs.recordQuick, isTrue);
+
+    await tester.enterText(find.byType(TextField), '牛肉麵150 #午餐');
+    await tester.pump();
+    expect(find.text('將記下'), findsOneWidget);
+    await tester.tap(find.text('✓ 保存'));
+    await tester.pumpAndSettle();
+
+    final today = store.eventsOnDay(DateTime.now());
+    expect(today.length, 1);
+    expect(today.single.title, '牛肉麵');
+    expect(today.single.tags, contains('午餐'));
+    expect(store.sum('money', daySpan(DateTime.now())).outflow, 150);
+
+    // 下次打開沿用快速模式
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    expect(find.text('例如：牛肉麵150 #午餐'), findsOneWidget);
+    await tester.tap(find.byTooltip('取消'));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('記一筆：沒輸入時直接取消；有輸入時確認後放棄，不會存檔', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);

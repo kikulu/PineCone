@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../legal.dart';
 import '../../logic/dates.dart';
 import '../../logic/ledger_math.dart';
-import '../../logic/quick_parser.dart';
 import '../../models/models.dart';
 import '../../state/ledger_store.dart';
 import '../../state/ui_prefs.dart';
@@ -22,196 +21,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final quickCtl = TextEditingController();
-
-  @override
-  void dispose() {
-    quickCtl.dispose();
-    super.dispose();
-  }
-
-  void _quick() {
-    final store = LedgerScope.read(context);
-    final text = quickCtl.text;
-    final r = parseQuick(text, settings: store.settings, recentByTitle: store.recentByTitle);
-    if (r == null) return;
-    quickCtl.clear();
-    FocusScope.of(context).unfocus();
-    if (r.needsEditor) {
-      openEventEditor(context, title: r.title);
-      return;
-    }
-    // 「#必要」「#非必要」「#可降低」當作性質，不當標籤
-    Need? need;
-    final tags = <String>[];
-    for (final t in r.tags) {
-      final n = Need.fromId(t);
-      if (n != null) {
-        need = n;
-      } else {
-        tags.add(t);
-      }
-    }
-    final e = LedgerEvent(
-      id: newId(),
-      time: DateTime.now(),
-      need: need,
-      title: r.title,
-      icon: r.icon ?? (tags.isEmpty ? null : store.tagIcon(tags.first)),
-      tab: r.tab,
-      tags: tags.isEmpty ? null : tags,
-      lines: r.lines,
-    );
-    store.addEvent(e);
-    showToast(context, tr.recordedToast(e.title, lineSummary(store, e.lines)),
-        actionLabel: tr.undo, onAction: () => store.removeEvent(e.id));
-  }
-
-  /// 游標前正在輸入的「#…」；沒有時回傳 null。
-  String? _tagQuery() {
-    final m = RegExp(r'#(\S*)$').firstMatch(quickCtl.text);
-    return m?.group(1);
-  }
-
-  /// 標籤補全：(要填入的名稱, 顯示文字)。性質排最前，再來是開頭相符、包含的標籤。
-  List<(String, String)> _tagSuggestions(String q) {
-    final store = LedgerScope.read(context);
-    final k = q.toLowerCase();
-    bool hit(String name) => k.isEmpty || name.toLowerCase().contains(k);
-    final out = <(String, String)>[
-      for (final n in Need.values)
-        if (hit(n.label) || hit(n.id)) (n.label, '${n.icon} ${n.label}'),
-    ];
-    final seen = <String>{};
-    final tags = [
-      for (final list in store.settings.tags.values)
-        for (final t in list)
-          if (seen.add(t.name) && hit(t.name)) t,
-    ]..sort((a, b) => (a.name.toLowerCase().startsWith(k) ? 0 : 1).compareTo(b.name.toLowerCase().startsWith(k) ? 0 : 1));
-    for (final t in tags.take(12)) {
-      out.add((t.name, t.icon.isEmpty ? '#${t.name}' : '${t.icon} ${t.name}'));
-    }
-    return out;
-  }
-
-  void _completeTag(String name) {
-    final text = quickCtl.text.replaceFirst(RegExp(r'#\S*$'), '#$name ');
-    quickCtl.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
-    setState(() {});
-  }
-
-  /// 一句話記帳卡片（記一筆請用底部的 ＋）。
-  static List<String> get _examples => tr.quickExamples.split('|');
-
-  Widget _recordBlock(Palette p) => Container(
-        // 漸層外框，讓卡片在首頁上一眼就看得到
-        padding: const EdgeInsets.all(1.5),
-        decoration: BoxDecoration(gradient: p.actionGradient, borderRadius: BorderRadius.circular(20)),
-        child: Material(
-          color: p.card,
-          borderRadius: BorderRadius.circular(18.5),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(gradient: p.actionGradient, borderRadius: BorderRadius.circular(8)),
-                  child: Icon(Icons.bolt, color: p.onAccent, size: 18),
-                ),
-                const SizedBox(width: 8),
-                Text(tr.quickTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                const SizedBox(width: 8),
-                Expanded(child: MuteText(tr.quickSubtitle, size: 12)),
-              ]),
-              const SizedBox(height: 10),
-              Row(children: [
-                Expanded(
-                  child: TextField(
-                    controller: quickCtl,
-                    textInputAction: TextInputAction.done,
-                    onChanged: (_) => setState(() {}),
-                    onSubmitted: (_) => _quick(),
-                    style: const TextStyle(fontSize: 16),
-                    decoration: InputDecoration(
-                      hintText: tr.quickHint,
-                      fillColor: p.soft,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                      prefixIcon: Icon(Icons.edit_note, color: p.accentDeep),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: p.accent, width: 1.5),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Material(
-                  color: Colors.transparent,
-                  child: Ink(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(gradient: p.actionGradient, borderRadius: BorderRadius.circular(14)),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: _quick,
-                      child: Tooltip(
-                        message: tr.quickSend,
-                        child: Icon(Icons.arrow_upward_rounded, color: p.onAccent, size: 26),
-                      ),
-                    ),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 10),
-              // 正在輸入「#…」時顯示標籤補全（性質排最前）；否則顯示範例
-              if (_tagQuery() != null)
-                SizedBox(
-                  height: 34,
-                  child: ListView(scrollDirection: Axis.horizontal, children: [
-                    for (final s in _tagSuggestions(_tagQuery()!))
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ActionChip(
-                          label: Text(s.$2, style: TextStyle(fontSize: 13, color: p.accentDeep)),
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => _completeTag(s.$1),
-                        ),
-                      ),
-                  ]),
-                )
-              else
-              SizedBox(
-                height: 30,
-                child: ListView(scrollDirection: Axis.horizontal, children: [
-                  for (final ex in _examples)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: GestureDetector(
-                        onTap: () {
-                          quickCtl.text = ex;
-                          quickCtl.selection = TextSelection.collapsed(offset: ex.length);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: p.hero1,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(ex, style: TextStyle(fontSize: 12, color: p.accentDeep)),
-                        ),
-                      ),
-                    ),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-      );
-
   Widget _todayBlock(LedgerStore store, DateTime now) => Column(children: [
         SectionHeader(tr.todayRecords,
             trailing: GestureDetector(
@@ -237,7 +46,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final p = Palette.of(context);
     final store = LedgerScope.of(context);
     final prefs = UiPrefsScope.of(context);
     final now = DateTime.now();
@@ -249,8 +57,6 @@ class _HomePageState extends State<HomePage> {
       switch (id) {
         case 'hero':
           if (money != null) blocks.addAll([const SizedBox(height: 12), _Hero(money: money)]);
-        case 'record':
-          blocks.addAll([const SizedBox(height: 14), _recordBlock(p)]);
         case 'rings':
           blocks.add(const _Rings());
         case 'period':
