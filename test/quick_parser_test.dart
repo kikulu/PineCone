@@ -52,4 +52,35 @@ void main() {
     // 不相干的名稱仍然是金錢支出
     expect(p('睡衣 500')!.lines.single.acc, 'money');
   });
+
+  group('地點 @', () {
+    test('「咖啡 85 @星巴克 #可降低」：地點、金額、性質', () {
+      final r = p('咖啡 85 @星巴克 #可降低')!;
+      expect(r.title, '咖啡');
+      expect(r.place, '星巴克');
+      expect(r.lines.single.amt, 85);
+      expect(r.tags, contains('可降低'));
+    });
+
+    test('@ 緊接在數字或 # 前後也認得', () {
+      final r = p('咖啡85@星巴克#可降低')!;
+      expect(r.place, '星巴克');
+      expect(r.lines.single.amt, 85);
+      expect(r.tags, ['可降低']);
+    });
+
+    test('收入的來源', () {
+      final r = p('薪水 40000 @公司')!;
+      expect(r.place, '公司');
+      expect(r.lines.first.dir, 1);
+    });
+
+    test('沒寫 @ 時沿用範本的地點；email 不當地點', () {
+      final settings = defaultSettings();
+      settings.templates.first.place = '老王牛肉麵';
+      final r = parseQuick('${settings.templates.first.name} 160', settings: settings)!;
+      expect(r.place, '老王牛肉麵');
+      expect(p('a@b.com 100')?.place, isNull);
+    });
+  });
 }

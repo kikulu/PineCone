@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../data/defaults.dart';
 import '../data/ledger_repository.dart';
+import '../data/localize_builtins.dart';
 import '../logic/csv_io.dart';
 import '../logic/dates.dart';
 import '../logic/ledger_math.dart';
@@ -36,7 +37,8 @@ class LedgerStore extends ChangeNotifier {
     final d = await _repo.load();
     if (d != null) data = d;
     loaded = true;
-    if (migrateExerciseToInflow(data)) {
+    final migrated = migrateExerciseToInflow(data);
+    if (localizeBuiltinNames(data, L10n.current) || migrated) {
       _changed();
     } else {
       notifyListeners();
@@ -96,6 +98,29 @@ class LedgerStore extends ChangeNotifier {
       }
     }
     return best;
+  }
+
+  /// 最近用過的地點／來源（新的在前，不重複）。[dir] 為 -1 只看支出、1 只看收入、null 全部。
+  List<String> recentPlaces({int? dir, int limit = 12}) {
+    final events = [
+      for (final m in data.months.values)
+        for (final e in m.events)
+          if (e.place != null && (dir == null || e.mainLine?.dir == dir)) e,
+    ]..sort((a, b) => b.time.compareTo(a.time));
+    final out = <String>[];
+    for (final e in events) {
+      if (!out.contains(e.place)) out.add(e.place!);
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  /// 把內建的標籤、範本、帳戶、指標名稱換成目前語言（使用者改過或自建的不動）。
+  /// 讀取資料、還原備份、切換語言時呼叫；有變動才存檔。
+  bool localizeBuiltins() {
+    final changed = localizeBuiltinNames(data, L10n.current);
+    if (changed) _changed();
+    return changed;
   }
 
   String? tagIcon(String name) {
@@ -158,6 +183,7 @@ class LedgerStore extends ChangeNotifier {
       tab: t.tab.isEmpty ? null : t.tab,
       tags: t.tags.isEmpty ? null : List.of(t.tags),
       need: t.need,
+      place: t.place,
       lines: t.lines.map((l) => l.copy()).toList(),
     );
     addEvent(e);
@@ -300,6 +326,7 @@ class LedgerStore extends ChangeNotifier {
     }
     data = LedgerData.fromJson(j.cast<String, dynamic>(), defaultSettings());
     migrateExerciseToInflow(data);
+    localizeBuiltinNames(data, L10n.current);
     _changed();
   }
 

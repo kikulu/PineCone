@@ -10,14 +10,15 @@ import '../common/widgets.dart';
 import '../../l10n/l10n.dart';
 
 /// 進階多筆分錄編輯器：新增（帶入 [title]/[lines]）或修改／刪除既有 [event]。
-Future<void> openEventEditor(BuildContext context, {LedgerEvent? event, String? title, List<LedgerLine>? lines}) {
+Future<void> openEventEditor(BuildContext context,
+    {LedgerEvent? event, String? title, List<LedgerLine>? lines, String? place}) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Palette.of(context).bg,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-    builder: (_) => EventEditor(event: event, title: title, lines: lines),
+    builder: (_) => EventEditor(event: event, title: title, lines: lines, place: place),
   );
 }
 
@@ -36,10 +37,11 @@ class _LineDraft {
 }
 
 class EventEditor extends StatefulWidget {
-  const EventEditor({super.key, this.event, this.title, this.lines});
+  const EventEditor({super.key, this.event, this.title, this.lines, this.place});
   final LedgerEvent? event;
   final String? title;
   final List<LedgerLine>? lines;
+  final String? place;
 
   @override
   State<EventEditor> createState() => _EventEditorState();
@@ -56,7 +58,8 @@ class _EventEditorState extends State<EventEditor> {
   bool tagsTouched = false;
 
   /// 原本沒有值的選填欄位先收起，只顯示按鈕；按了才展開。
-  bool showPhotos = false, showTags = false;
+  bool showPhotos = false, showTags = false, showPlace = false;
+  late final TextEditingController placeCtl;
 
   @override
   void initState() {
@@ -68,6 +71,8 @@ class _EventEditorState extends State<EventEditor> {
     photos.addAll(e?.photos ?? const []);
     tags.addAll(e?.effectiveTags ?? const []);
     showPhotos = photos.isNotEmpty;
+    placeCtl = TextEditingController(text: e?.place ?? widget.place ?? '');
+    showPlace = placeCtl.text.isNotEmpty;
     // 性質放在標籤區塊裡（標籤的優先項）
     showTags = tags.isNotEmpty || need != null;
     final src = e?.lines ?? widget.lines ?? const <LedgerLine>[];
@@ -82,6 +87,7 @@ class _EventEditorState extends State<EventEditor> {
   @override
   void dispose() {
     titleCtl.dispose();
+    placeCtl.dispose();
     for (final d in drafts) {
       d.dispose();
     }
@@ -135,6 +141,7 @@ class _EventEditorState extends State<EventEditor> {
       tags: tagsTouched ? (tags.isEmpty ? null : List.of(tags)) : old?.tags,
       need: need,
       photos: List.of(photos),
+      place: placeCtl.text,
       lines: lines,
     );
     if (old != null) {
@@ -150,6 +157,7 @@ class _EventEditorState extends State<EventEditor> {
         tab: e.tab ?? '',
         tags: e.tags ?? [],
         need: need,
+        place: e.place,
         lines: lines.map((l) => l.copy()).toList(),
       ));
     }
@@ -290,6 +298,18 @@ class _EventEditorState extends State<EventEditor> {
             ]),
             const SizedBox(height: 8),
           ],
+          if (showPlace) ...[
+            MuteText(tr.placeAny),
+            const SizedBox(height: 4),
+            TextField(
+              controller: placeCtl,
+              decoration: InputDecoration(
+                hintText: tr.placeHintOut,
+                prefixIcon: Icon(Icons.place_outlined, color: p.accentDeep),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (showPhotos) ...[
             const SizedBox(height: 4),
             Row(children: [
@@ -310,7 +330,7 @@ class _EventEditorState extends State<EventEditor> {
             PhotoStrip(photos: photos, onRemove: (n) => setState(() => photos.remove(n))),
           ],
           // 還沒展開的選填欄位：只顯示按鈕
-          if (!showTags || !showPhotos) ...[
+          if (!showTags || !showPhotos || !showPlace) ...[
             const SizedBox(height: 4),
             MuteText(tr.moreFields, size: 12),
             const SizedBox(height: 6),
@@ -320,6 +340,12 @@ class _EventEditorState extends State<EventEditor> {
                   avatar: Icon(Icons.sell_outlined, size: 18, color: p.accentDeep),
                   label: Text(tr.tags),
                   onPressed: () => setState(() => showTags = true),
+                ),
+              if (!showPlace)
+                ActionChip(
+                  avatar: Icon(Icons.place_outlined, size: 18, color: p.accentDeep),
+                  label: Text(tr.placeAny),
+                  onPressed: () => setState(() => showPlace = true),
                 ),
               if (!showPhotos)
                 ActionChip(

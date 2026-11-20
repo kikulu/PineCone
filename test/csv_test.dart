@@ -46,6 +46,7 @@ void main() {
             tags: ['餐飲', '午餐'],
             need: Need.reducible,
             photos: ['p1.jpg', 'p2.jpg'],
+            place: '永康街',
             lines: [
               LedgerLine(acc: 'money', dir: -1, amt: 150, cat: '餐飲'),
               LedgerLine(acc: 'kcal', dir: 1, amt: 650),
@@ -66,6 +67,7 @@ void main() {
     expect(e.tags, ['餐飲', '午餐']);
     expect(e.need, Need.reducible);
     expect(e.photos, ['p1.jpg', 'p2.jpg']);
+    expect(e.place, '永康街');
     expect(r.snaps.single.value, 68.5);
     expect(r.newAccounts, isEmpty);
   });
@@ -96,6 +98,7 @@ void main() {
       expect(m[ImportField.amount], 5);
       expect(m[ImportField.project], 8);
       expect(m[ImportField.note], 9);
+      expect(m[ImportField.merchant], 7);
 
       final r = importGenericCsv(rows, m);
       expect(r.events.length, 2);

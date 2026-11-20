@@ -604,6 +604,7 @@ class _TimelineCard extends StatelessWidget {
               Text(
                 [
                   hm(event.time),
+                  if (event.place != null) '📍${event.place}',
                   ...event.effectiveTags.take(2).map((t) => '#$t'),
                   if (event.need != null) event.need!.label,
                 ].join(' '),

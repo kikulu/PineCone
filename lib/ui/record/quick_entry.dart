@@ -33,6 +33,7 @@ import '../common/widgets.dart';
       icon: r.icon ?? (tags.isEmpty ? null : store.tagIcon(tags.first)),
       tab: r.tab,
       tags: tags.isEmpty ? null : tags,
+      place: r.place,
       lines: r.lines,
     ),
   );
@@ -55,6 +56,9 @@ class _QuickEntryViewState extends State<QuickEntryView> {
 
   /// 游標前正在輸入的「#…」；沒有時回傳 null。
   String? _tagQuery() => RegExp(r'#(\S*)$').firstMatch(ctl.text)?.group(1);
+
+  /// 游標前正在輸入的「@…」（地點）；沒有時回傳 null。
+  String? _placeQuery() => RegExp(r'(?:^|\s)[@＠]([^\s#]*)$').firstMatch(ctl.text)?.group(1);
 
   /// 標籤補全：(要填入的名稱, 顯示文字)。性質排最前，再來是開頭相符、包含的標籤。
   List<(String, String)> _tagSuggestions(LedgerStore store, String q) {
@@ -105,7 +109,8 @@ class _QuickEntryViewState extends State<QuickEntryView> {
       body = tr.quickPreviewEditor(q.r.title);
     } else {
       final tags = [if (e.need != null) e.need!.label, ...?e.tags].map((t) => '#$t').join(' ');
-      body = [e.title, lineSummary(store, e.lines), if (tags.isNotEmpty) tags].join('  ·  ');
+      body = [e.title, lineSummary(store, e.lines), if (e.place != null) '📍${e.place}', if (tags.isNotEmpty) tags]
+          .join('  ·  ');
     }
     return Container(
       width: double.infinity,
@@ -131,6 +136,10 @@ class _QuickEntryViewState extends State<QuickEntryView> {
     final p = Palette.of(context);
     final store = LedgerScope.of(context);
     final q = _tagQuery();
+    final pq = q == null ? _placeQuery() : null;
+    final places = pq == null
+        ? const <String>[]
+        : store.recentPlaces().where((x) => pq.isEmpty || x.toLowerCase().contains(pq.toLowerCase())).toList();
     return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
       MuteText(tr.quickSubtitle, size: 13),
       const SizedBox(height: 10),
@@ -170,6 +179,16 @@ class _QuickEntryViewState extends State<QuickEntryView> {
           for (final s in _tagSuggestions(store, q))
             _chip(p, s.$2, () => _set(ctl.text.replaceFirst(RegExp(r'#\S*$'), '#${s.$1} '))),
         ]),
+      ] else if (pq != null) ...[
+        MuteText(tr.placeAny, size: 12),
+        const SizedBox(height: 6),
+        if (places.isEmpty)
+          MuteText(tr.placeHintOut, size: 13)
+        else
+          Wrap(children: [
+            for (final x in places)
+              _chip(p, '📍 $x', () => _set(ctl.text.replaceFirst(RegExp(r'[@＠][^\s#]*$'), '@$x '))),
+          ]),
       ] else ...[
         MuteText(tr.quickTryExamples, size: 12),
         const SizedBox(height: 6),

@@ -229,6 +229,15 @@ abstract class S {
   String latestValue(String n, String unit);
   String get pieExpense;
   String get pieNeed;
+  String get piePlace;
+  String get monthByPlace;
+  String get piePlaceNote;
+  String get placeOut;
+  String get placeIn;
+  String get placeAny;
+  String get placeHintOut;
+  String get placeHintIn;
+  String get placeUnset;
   String get pieKcal;
   String get pieExercise;
   String get monthByNeed;
@@ -773,11 +782,11 @@ class SZhTw extends S {
   @override
   String get quickTitle => '一句話記帳';
   @override
-  String get quickSubtitle => '打一句話，自動拆成多筆';
+  String get quickSubtitle => '打一句話，自動拆成多筆；#標籤、@地點';
   @override
   String get quickHint => '例如：牛肉麵150 #午餐';
   @override
-  String get quickExamples => '牛肉麵150 #午餐|咖啡 85 #可降低|喝水500|跑步 40分鐘|薪水';
+  String get quickExamples => '牛肉麵150 #午餐|咖啡 85 @星巴克 #可降低|喝水500|跑步 40分鐘|薪水';
   @override
   String get quickSend => '記下來';
   @override
@@ -1012,6 +1021,24 @@ class SZhTw extends S {
   String get pieExpense => '支出';
   @override
   String get pieNeed => '支出性質';
+  @override
+  String get piePlace => '支出地點';
+  @override
+  String get monthByPlace => '本月支出依地點';
+  @override
+  String get piePlaceNote => '依記錄時填的地點加總；在記一筆的「地點」欄位或一句話裡的 @地點 填寫。';
+  @override
+  String get placeOut => '地點';
+  @override
+  String get placeIn => '來源';
+  @override
+  String get placeAny => '地點／來源';
+  @override
+  String get placeHintOut => '店家、地點（選填）';
+  @override
+  String get placeHintIn => '公司、付款人（選填）';
+  @override
+  String get placeUnset => '未填地點';
   @override
   String get pieKcal => '熱量攝取';
   @override
@@ -1519,7 +1546,7 @@ class SZhTw extends S {
   @override
   String get fieldProject => '項目（必要／非必要／可降低）';
   @override
-  String get fieldMerchant => '商家';
+  String get fieldMerchant => '商家／地點';
   @override
   String get fieldAccount => '付款帳戶';
   @override
@@ -1887,11 +1914,11 @@ class SEn extends S {
   @override
   String get quickTitle => 'Quick entry';
   @override
-  String get quickSubtitle => 'Type one line, it splits into entries';
+  String get quickSubtitle => 'Type one line, it splits into entries. #tag, @place';
   @override
   String get quickHint => 'e.g. Ramen 150 #Lunch';
   @override
-  String get quickExamples => 'Ramen 150 #Lunch|Coffee 5 #reducible|Water 500ml|Running 40min|Salary';
+  String get quickExamples => 'Ramen 150 #Lunch|Coffee 5 @Starbucks #reducible|Water 500ml|Running 40min|Salary';
   @override
   String get quickSend => 'Record';
   @override
@@ -2126,6 +2153,24 @@ class SEn extends S {
   String get pieExpense => 'Expense';
   @override
   String get pieNeed => 'Expense type';
+  @override
+  String get piePlace => 'By place';
+  @override
+  String get monthByPlace => 'This month by place';
+  @override
+  String get piePlaceNote => 'Totals by the place you entered — use the Place field or @place in a quick entry.';
+  @override
+  String get placeOut => 'Place';
+  @override
+  String get placeIn => 'Source';
+  @override
+  String get placeAny => 'Place / source';
+  @override
+  String get placeHintOut => 'Shop or place (optional)';
+  @override
+  String get placeHintIn => 'Employer or payer (optional)';
+  @override
+  String get placeUnset => 'No place';
   @override
   String get pieKcal => 'Calories in';
   @override
@@ -2633,7 +2678,7 @@ class SEn extends S {
   @override
   String get fieldProject => 'Project (essential / optional / reducible)';
   @override
-  String get fieldMerchant => 'Merchant';
+  String get fieldMerchant => 'Merchant / place';
   @override
   String get fieldAccount => 'Payment account';
   @override
@@ -3001,11 +3046,11 @@ class SKo extends S {
   @override
   String get quickTitle => '한 줄 기록';
   @override
-  String get quickSubtitle => '한 줄로 입력하면 자동으로 나눠 기록';
+  String get quickSubtitle => '한 줄로 입력하면 자동으로 나눠 기록 · #태그 @장소';
   @override
   String get quickHint => '예: 라면 8000 #점심';
   @override
-  String get quickExamples => '라면 8000 #점심|커피 4500 #reducible|물 500ml|러닝 40분|월급';
+  String get quickExamples => '라면 8000 #점심|커피 4500 @스타벅스 #reducible|물 500ml|러닝 40분|월급';
   @override
   String get quickSend => '기록';
   @override
@@ -3240,6 +3285,24 @@ class SKo extends S {
   String get pieExpense => '지출';
   @override
   String get pieNeed => '지출 성격';
+  @override
+  String get piePlace => '지출 장소';
+  @override
+  String get monthByPlace => '이번 달 지출 장소별';
+  @override
+  String get piePlaceNote => '기록할 때 입력한 장소별 합계입니다. 「장소」 칸이나 빠른 입력의 @장소로 입력하세요.';
+  @override
+  String get placeOut => '장소';
+  @override
+  String get placeIn => '수입처';
+  @override
+  String get placeAny => '장소·수입처';
+  @override
+  String get placeHintOut => '가게, 장소 (선택)';
+  @override
+  String get placeHintIn => '회사, 지급인 (선택)';
+  @override
+  String get placeUnset => '장소 없음';
   @override
   String get pieKcal => '칼로리 섭취';
   @override
@@ -3747,7 +3810,7 @@ class SKo extends S {
   @override
   String get fieldProject => '항목 (필수 / 선택 / 줄일 수 있음)';
   @override
-  String get fieldMerchant => '가맹점';
+  String get fieldMerchant => '가맹점·장소';
   @override
   String get fieldAccount => '결제 계정';
   @override
@@ -4115,11 +4178,11 @@ class SJa extends S {
   @override
   String get quickTitle => 'ひとこと記録';
   @override
-  String get quickSubtitle => 'ひとこと入力で自動的に記録';
+  String get quickSubtitle => 'ひとこと入力で自動的に記録 · #タグ @場所';
   @override
   String get quickHint => '例：ラーメン 900 #昼食';
   @override
-  String get quickExamples => 'ラーメン 900 #昼食|コーヒー 400 #reducible|水 500ml|ランニング 40分|給料';
+  String get quickExamples => 'ラーメン 900 #昼食|コーヒー 400 @スタバ #reducible|水 500ml|ランニング 40分|給料';
   @override
   String get quickSend => '記録する';
   @override
@@ -4354,6 +4417,24 @@ class SJa extends S {
   String get pieExpense => '支出';
   @override
   String get pieNeed => '支出の性質';
+  @override
+  String get piePlace => '支出の場所';
+  @override
+  String get monthByPlace => '今月の支出（場所別）';
+  @override
+  String get piePlaceNote => '記録時に入力した場所ごとの合計です。「場所」欄かクイック入力の @場所 で入力します。';
+  @override
+  String get placeOut => '場所';
+  @override
+  String get placeIn => '入金元';
+  @override
+  String get placeAny => '場所・入金元';
+  @override
+  String get placeHintOut => '店名・場所（任意）';
+  @override
+  String get placeHintIn => '会社・支払元（任意）';
+  @override
+  String get placeUnset => '場所なし';
   @override
   String get pieKcal => 'カロリー摂取';
   @override
@@ -4861,7 +4942,7 @@ class SJa extends S {
   @override
   String get fieldProject => '項目（必要／不要／減らせる）';
   @override
-  String get fieldMerchant => '店舗';
+  String get fieldMerchant => '店舗・場所';
   @override
   String get fieldAccount => '支払いアカウント';
   @override

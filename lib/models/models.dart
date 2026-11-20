@@ -179,6 +179,9 @@ class LedgerEvent {
   /// 圖片檔名（存在 App 文件資料夾的 photos/ 下）。
   List<String> photos;
 
+  /// 地點／來源：支出是在哪裡花的（店家、地點），收入是從哪裡來的（公司、付款人）。null 表示未設定。
+  String? place;
+
   LedgerEvent({
     required this.id,
     required this.time,
@@ -189,7 +192,9 @@ class LedgerEvent {
     this.tags,
     this.need,
     List<String>? photos,
-  }) : photos = photos ?? [];
+    String? place,
+  })  : photos = photos ?? [],
+        place = (place == null || place.trim().isEmpty) ? null : place.trim();
 
   factory LedgerEvent.fromJson(Map<String, dynamic> j) => LedgerEvent(
         id: _s(j['id']),
@@ -200,6 +205,7 @@ class LedgerEvent {
         tags: (j['tags'] as List?)?.map((e) => '$e').toList(),
         need: Need.fromId(j['need']),
         photos: (j['photos'] as List?)?.map((e) => '$e').toList(),
+        place: j['pl'] as String?,
         lines: ((j['lines'] as List?) ?? const [])
             .map((e) => LedgerLine.fromJson((e as Map).cast<String, dynamic>()))
             .toList(),
@@ -214,6 +220,7 @@ class LedgerEvent {
         if (tags != null && tags!.isNotEmpty) 'tags': tags,
         if (need != null) 'need': need!.id,
         if (photos.isNotEmpty) 'photos': photos,
+        if (place != null) 'pl': place,
         'lines': lines.map((l) => l.toJson()).toList(),
       };
 
@@ -310,6 +317,9 @@ class Template {
   List<LedgerLine> lines;
   Need? need;
 
+  /// 地點／來源；null 表示不帶入。
+  String? place;
+
   Template({
     required this.id,
     required this.name,
@@ -317,6 +327,7 @@ class Template {
     this.icon = '',
     this.tab = '',
     this.need,
+    this.place,
     List<String>? tags,
   }) : tags = tags ?? [];
 
@@ -327,6 +338,7 @@ class Template {
         tab: _s(j['tab']),
         tags: (j['tags'] as List?)?.map((e) => '$e').toList(),
         need: Need.fromId(j['need']),
+        place: j['pl'] as String?,
         lines: ((j['lines'] as List?) ?? const [])
             .map((e) => LedgerLine.fromJson((e as Map).cast<String, dynamic>()))
             .toList(),
@@ -339,6 +351,7 @@ class Template {
         'tab': tab,
         'tags': tags,
         if (need != null) 'need': need!.id,
+        if (place != null && place!.isNotEmpty) 'pl': place,
         'lines': lines.map((l) => l.toJson()).toList(),
       };
 }

@@ -205,10 +205,11 @@ class FlowTile extends StatelessWidget {
               const SizedBox(height: 2),
               Text.rich(TextSpan(children: [
                 TextSpan(text: hm(event.time), style: TextStyle(color: p.mute)),
+                if (event.place != null) TextSpan(text: '  📍${event.place}', style: TextStyle(color: p.mute)),
                 for (final t in tags) TextSpan(text: '  #$t', style: TextStyle(color: p.accentDeep)),
                 if (event.need != null) TextSpan(text: '  ${event.need!.label}', style: TextStyle(color: needColor(event.need!))),
                 if (event.photos.isNotEmpty) TextSpan(text: '  📷${event.photos.length}', style: TextStyle(color: p.mute)),
-              ]), style: const TextStyle(fontSize: 12)),
+              ]), style: const TextStyle(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
               if (event.lines.length > 1)
                 Padding(
                   padding: const EdgeInsets.only(top: 3),

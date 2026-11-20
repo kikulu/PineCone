@@ -36,6 +36,19 @@ Map<String, double> sumByNeed(Iterable<LedgerEvent> events, {String? unset}) {
   return out;
 }
 
+/// 金錢支出依地點加總；沒填地點的歸到 [unset]。
+Map<String, double> sumByPlace(Iterable<LedgerEvent> events, {String? unset}) {
+  final out = <String, double>{};
+  for (final e in events) {
+    for (final l in e.lines) {
+      if (l.acc != 'money' || l.dir > 0) continue;
+      final k = e.place ?? unset ?? tr.placeUnset;
+      out[k] = (out[k] ?? 0) + l.amt;
+    }
+  }
+  return out;
+}
+
 /// 圓餅圖切片：保留前 [maxSlices] 名，其餘合併為「其他」。
 List<(String, double)> topSlices(Map<String, double> data, {int maxSlices = 6, String? other}) {
   final list = data.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value));

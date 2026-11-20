@@ -1,9 +1,10 @@
 import '../l10n/l10n.dart';
 import '../models/models.dart';
 
-/// 預設設定（依目前語言命名）。每次呼叫都回傳新物件，避免共用可變狀態。
-LedgerSettings defaultSettings() {
-  final t = tr;
+/// 預設設定（依目前語言命名，或指定 [strings]）。每次呼叫都回傳新物件，避免共用可變狀態。
+/// 各語言產生的標籤、範本順序相同，localize_builtins.dart 依位置對照。
+LedgerSettings defaultSettings([S? strings]) {
+  final t = strings ?? tr;
   List<TagDef> tags(List<List<String>> l) => l.map((e) => TagDef(e[0], e[1])).toList();
   List<TagDef> group(String g, List<List<String>> l) => l.map((e) => TagDef(e[0], e[1], g)).toList();
   LedgerLine ln(String acc, int dir, double amt, [String cat = '']) =>

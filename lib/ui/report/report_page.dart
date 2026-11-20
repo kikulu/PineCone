@@ -182,11 +182,12 @@ class _PieCard extends StatefulWidget {
 }
 
 class _PieCardState extends State<_PieCard> {
-  static const _modes = [('money', -1), ('need', -1), ('kcal', 1), ('exercise', 1)];
+  static const _modes = [('money', -1), ('need', -1), ('place', -1), ('kcal', 1), ('exercise', 1)];
 
   static String _modeLabel(String id) => switch (id) {
         'money' => tr.pieExpense,
         'need' => tr.pieNeed,
+        'place' => tr.piePlace,
         'kcal' => tr.pieKcal,
         _ => tr.pieExercise,
       };
@@ -196,15 +197,21 @@ class _PieCardState extends State<_PieCard> {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final store = LedgerScope.of(context);
-    final modes = _modes.where((m) => store.account(m.$1 == 'need' ? 'money' : m.$1) != null).toList();
+    String accOf(String id) => (id == 'need' || id == 'place') ? 'money' : id;
+    final modes = _modes.where((m) => store.account(accOf(m.$1)) != null).toList();
     if (modes.isEmpty) return const SizedBox.shrink();
     final m = modes[mode.clamp(0, modes.length - 1)];
-    final isNeed = m.$1 == 'need';
-    final acc = store.account(isNeed ? 'money' : m.$1)!;
-    final slices = topSlices(isNeed ? sumByNeed(widget.events) : sumByTag(widget.events, m.$1, m.$2));
+    final isNeed = m.$1 == 'need', isPlace = m.$1 == 'place';
+    final acc = store.account(accOf(m.$1))!;
+    final slices = topSlices(isNeed
+        ? sumByNeed(widget.events)
+        : isPlace
+            ? sumByPlace(widget.events)
+            : sumByTag(widget.events, m.$1, m.$2));
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(isNeed ? tr.monthByNeed : tr.monthByTag, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(isNeed ? tr.monthByNeed : isPlace ? tr.monthByPlace : tr.monthByTag,
+            style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final (i, x) in modes.indexed)
@@ -225,7 +232,7 @@ class _PieCardState extends State<_PieCard> {
         else
           DonutChart(key: ValueKey(m.$1), slices: slices, unit: acc.unit, centerLabel: tr.thisMonthOf(_modeLabel(m.$1))),
         const SizedBox(height: 8),
-        MuteText(isNeed ? tr.pieNeedNote : tr.pieTagNote),
+        MuteText(isNeed ? tr.pieNeedNote : isPlace ? tr.piePlaceNote : tr.pieTagNote),
       ]),
     );
   }

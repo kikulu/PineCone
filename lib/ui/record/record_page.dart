@@ -67,7 +67,12 @@ class _RecordPageState extends State<RecordPage> {
   final tagCtl = TextEditingController();
   final tagSearchCtl = TextEditingController();
   final noteFocus = FocusNode();
+  final placeCtl = TextEditingController();
+  final placeFocus = FocusNode();
   final quickCtl = TextEditingController();
+
+  /// 地點是自動帶入的（使用者還沒改過），品名改變時可以再換掉。
+  bool _placeAuto = false;
 
   /// 快速模式：用一句話記帳，取代鍵盤與欄位。
   bool quick = false;
@@ -80,7 +85,16 @@ class _RecordPageState extends State<RecordPage> {
       if (noteFocus.hasFocus && field != null) setState(() => field = null);
     });
     noteCtl.addListener(_autoFillFromHistory);
+    placeFocus.addListener(() {
+      if (!mounted) return;
+      setState(() {
+        if (placeFocus.hasFocus) field = null;
+      });
+    });
   }
+
+  /// 收入、支出（主分錄記到金錢）才有地點／來源欄位。
+  bool get _hasPlace => !isTpl && _target().$1?.id == 'money';
 
   /// 自動帶入的附加欄位（key 為 x0、x1…）與來源名稱；使用者手動改過的欄位不再覆蓋。
   final _autoFilled = <String>{};
@@ -91,9 +105,18 @@ class _RecordPageState extends State<RecordPage> {
     if (!mounted || isTpl || tab.id != 'out') return;
     final title = noteCtl.text.trim();
     final s = store;
-    final src = title.isEmpty
-        ? null
-        : (s.settings.templates.where((t) => t.name == title).firstOrNull?.lines ?? s.recentByTitle(title)?.lines);
+    final tpl = title.isEmpty ? null : s.settings.templates.where((t) => t.name == title).firstOrNull;
+    final recent = title.isEmpty || tpl != null ? null : s.recentByTitle(title);
+    final src = tpl?.lines ?? recent?.lines;
+    // 地點：沒填過或還是自動帶入的才換
+    final place = tpl?.place ?? recent?.place;
+    if (placeCtl.text.trim().isEmpty || _placeAuto) {
+      final v = place ?? '';
+      if (placeCtl.text != v) {
+        placeCtl.text = v;
+        _placeAuto = v.isNotEmpty;
+      }
+    }
     final (acc, _) = _target();
     final xs = _extras(acc?.id);
     var changed = false;
@@ -179,7 +202,7 @@ class _RecordPageState extends State<RecordPage> {
     quickCtl.clear();
     nav.pop();
     if (e == null) {
-      openEventEditor(nav.context, title: q.r.title);
+      openEventEditor(nav.context, title: q.r.title, place: q.r.place);
       return;
     }
     s.addEvent(e);
@@ -193,6 +216,8 @@ class _RecordPageState extends State<RecordPage> {
     tagCtl.dispose();
     tagSearchCtl.dispose();
     noteFocus.dispose();
+    placeCtl.dispose();
+    placeFocus.dispose();
     quickCtl.dispose();
     super.dispose();
   }
@@ -339,6 +364,7 @@ class _RecordPageState extends State<RecordPage> {
       tags: selected.isEmpty ? null : List.of(selected),
       need: need,
       photos: List.of(photos),
+      place: _hasPlace ? placeCtl.text : null,
       lines: lines,
     );
   }
@@ -370,6 +396,8 @@ class _RecordPageState extends State<RecordPage> {
           ..['main'] = '';
         field = 'main';
         noteCtl.clear();
+        placeCtl.clear();
+        _placeAuto = false;
         photos.clear();
         need = null;
       });
@@ -394,6 +422,7 @@ class _RecordPageState extends State<RecordPage> {
       tab: tab.id,
       tags: e.tags ?? [],
       need: e.need,
+      place: e.place,
       lines: e.lines,
     ));
     showToast(context, tr.savedAsTemplate(e.title));
@@ -456,6 +485,7 @@ class _RecordPageState extends State<RecordPage> {
       !_sameTags(selected, _defTags) ||
       photos.isNotEmpty ||
       need != _defNeed ||
+      (placeCtl.text.trim().isNotEmpty && !_placeAuto) ||
       noteCtl.text.trim().isNotEmpty;
 
   /// 取消：沒有輸入直接關閉；有輸入先確認要不要放棄。
@@ -482,6 +512,7 @@ class _RecordPageState extends State<RecordPage> {
         ..['main'] = '';
       selected.clear();
       noteCtl.clear();
+      placeCtl.clear();
       quickCtl.clear();
       PhotoStore.delete(List.of(photos)); // 放棄的紀錄不留圖片
       photos.clear();
@@ -498,7 +529,7 @@ class _RecordPageState extends State<RecordPage> {
     nav.pop();
     openEventEditor(ctx, title: title, lines: [
       if (acc != null) LedgerLine(acc: acc.id, dir: dir, amt: v, cat: selected.isEmpty ? '' : selected.first),
-    ]);
+    ], place: _hasPlace ? placeCtl.text : null);
   }
 
   // ---------- UI ----------
@@ -547,6 +578,69 @@ class _RecordPageState extends State<RecordPage> {
       ),
     ),
     );
+  }
+
+  /// 地點／來源欄位；輸入時下方列出最近用過的，點一下填入。
+  List<Widget> _placeRows(Palette p, int dir) {
+    final inflow = dir > 0;
+    final q = placeCtl.text.trim().toLowerCase();
+    final recent = placeFocus.hasFocus
+        ? store
+            .recentPlaces(dir: dir)
+            .where((x) => x.toLowerCase() != q && (q.isEmpty || x.toLowerCase().contains(q)))
+            .toList()
+        : const <String>[];
+    return [
+      _FieldRow(
+        icon: inflow ? Icons.business_outlined : Icons.place_outlined,
+        iconColor: const Color(0xFF16A37A),
+        label: inflow ? tr.placeIn : tr.placeOut,
+        active: placeFocus.hasFocus,
+        onClear: placeCtl.text.isEmpty
+            ? null
+            : () => setState(() {
+                  placeCtl.clear();
+                  _placeAuto = false;
+                }),
+        input: TextField(
+          controller: placeCtl,
+          focusNode: placeFocus,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() => _placeAuto = false),
+          style: const TextStyle(fontSize: 16),
+          decoration: InputDecoration(
+            hintText: inflow ? tr.placeHintIn : tr.placeHintOut,
+            filled: false,
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: EdgeInsets.zero,
+          ),
+        ),
+      ),
+      if (recent.isNotEmpty)
+        SizedBox(
+          height: 44,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(52, 0, 12, 6),
+            children: [
+              for (final x in recent)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ActionChip(
+                    avatar: Icon(Icons.history, size: 16, color: p.mute),
+                    label: Text(x, style: const TextStyle(fontSize: 13)),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => setState(() {
+                      placeCtl.value = TextEditingValue(text: x, selection: TextSelection.collapsed(offset: x.length));
+                      _placeAuto = false;
+                    }),
+                  ),
+                ),
+            ],
+          ),
+        ),
+    ];
   }
 
   Widget _form(Palette p, bool oneHand) {
@@ -671,6 +765,7 @@ class _RecordPageState extends State<RecordPage> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
           child: MuteText(tr.autoFilledFrom(_autoFrom!), size: 12),
         ),
+      if (_hasPlace) ..._placeRows(p, dir),
       _FieldRow(
         icon: Icons.photo_library_outlined,
         iconColor: const Color(0xFFF0694F),

@@ -9,7 +9,7 @@ import '../l10n/l10n.dart';
 // PineCone 原生格式：一列一筆分錄，同一事件的分錄共用「事件ID」
 // ---------------------------------------------------------------------------
 
-const nativeHeader = ['類型', '事件ID', '日期', '時間', '標題', '分頁', '標籤', '性質', '圖片', '帳戶ID', '帳戶', '方向', '數量', '單位', '分類'];
+const nativeHeader = ['類型', '事件ID', '日期', '時間', '標題', '分頁', '標籤', '性質', '圖片', '帳戶ID', '帳戶', '方向', '數量', '單位', '分類', '地點'];
 
 String _p2(int n) => n.toString().padLeft(2, '0');
 String _date(DateTime d) => '${d.year}-${_p2(d.month)}-${_p2(d.day)}';
@@ -29,13 +29,13 @@ String exportNativeCsv(LedgerData data) {
       rows.add([
         '紀錄', e.id, _date(e.time), _time(e.time), e.title, e.tab ?? '', e.effectiveTags.join('|'),
         e.need?.zh ?? '', e.photos.join('|'), l.acc, a?.name ?? l.acc, l.dir > 0 ? '流入' : '流出',
-        _num(l.amt), a?.unit ?? '', l.cat,
+        _num(l.amt), a?.unit ?? '', l.cat, e.place ?? '',
       ]);
     }
   }
   for (final s in snaps) {
     final m = metById[s.metric];
-    rows.add(['快照', s.id, _date(s.time), _time(s.time), m?.name ?? s.metric, '', '', '', '', s.metric, m?.name ?? s.metric, '', _num(s.value), m?.unit ?? '', '']);
+    rows.add(['快照', s.id, _date(s.time), _time(s.time), m?.name ?? s.metric, '', '', '', '', s.metric, m?.name ?? s.metric, '', _num(s.value), m?.unit ?? '', '', '']);
   }
   return encodeCsv(rows);
 }
@@ -111,6 +111,7 @@ ImportResult importNativeCsv(List<List<String>> rows, LedgerSettings settings) {
         tags: _splitList(at(r, '標籤')),
         need: Need.fromId(at(r, '性質')),
         photos: _splitList(at(r, '圖片')),
+        place: at(r, '地點'),
         lines: [],
       ),
     );
@@ -193,7 +194,7 @@ const _keywords = <ImportField, List<String>>{
   ImportField.subcategory: ['子分類', '子分类', '小類', '二级分类', 'subcategory'],
   ImportField.note: ['備註', '备注', '說明', '名稱', '品名', '內容', 'note', 'memo', 'description', '메모', 'メモ'],
   ImportField.project: ['項目', '项目', 'project'],
-  ImportField.merchant: ['商家', '店家', '地點', 'merchant', 'payee'],
+  ImportField.merchant: ['商家', '店家', '地點', '來源', '商户', '地点', 'merchant', 'payee', 'place', 'location', 'store', '가게', '장소', '店舗', '場所', '支払先'],
   ImportField.account: ['帳戶', '账户', '付款方式', 'account'],
 };
 
@@ -308,6 +309,7 @@ ImportResult importGenericCsv(
       tab: dir > 0 ? 'in' : 'out',
       tags: tags.isEmpty ? null : tags,
       need: Need.fromId(at(r, ImportField.project)),
+      place: merchant,
       lines: [LedgerLine(acc: moneyAccountId, dir: dir, amt: amt.abs(), cat: tags.isEmpty ? '' : tags.first)],
     ));
   }

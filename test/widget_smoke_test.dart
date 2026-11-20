@@ -48,6 +48,49 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('記一筆：支出填地點，下次聚焦時列出最近用過的地點', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final store = LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero);
+    final prefs = UiPrefs()..disclaimerAccepted = disclaimerVersion;
+    await tester.pumpWidget(PineConeApp(store: store, prefs: prefs));
+    await tester.pumpAndSettle();
+
+    Finder placeField() => find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == '店家、地點（選填）');
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    for (final k in ['8', '5']) {
+      await tester.tap(find.text(k).last);
+    }
+    await tester.pump();
+    await tester.ensureVisible(placeField());
+    await tester.enterText(placeField(), '星巴克');
+    await tester.pump();
+    await tester.tap(find.text('✓ 保存'));
+    await tester.pumpAndSettle();
+    expect(store.eventsOnDay(DateTime.now()).single.place, '星巴克');
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    // 再記一筆：地點欄位取得焦點時出現最近用過的「星巴克」，點一下填入
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(placeField());
+    await tester.tap(placeField());
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ActionChip, '星巴克'));
+    await tester.pump();
+    expect(tester.widget<TextField>(placeField()).controller!.text, '星巴克');
+    await tester.tap(find.byTooltip('取消'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('放棄'));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('記一筆快速模式：一句話送出後記下，首頁不再有一句話卡片', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);

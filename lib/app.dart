@@ -21,16 +21,29 @@ class PineConeApp extends StatefulWidget {
 }
 
 class _PineConeAppState extends State<PineConeApp> with WidgetsBindingObserver {
+  /// 目前介面語言；改變時把內建標籤等名稱換成新語言。
+  Type _lang = L10n.current.runtimeType;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.prefs.addListener(_onPrefs);
   }
 
   @override
   void dispose() {
+    widget.prefs.removeListener(_onPrefs);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _onPrefs() {
+    final lang = L10n.current.runtimeType;
+    if (lang == _lang) return;
+    _lang = lang;
+    // 資料還沒讀進來時由 store.load() 處理
+    if (widget.store.loaded) widget.store.localizeBuiltins();
   }
 
   /// 進入背景時立即存檔，避免延遲存檔的資料遺失。

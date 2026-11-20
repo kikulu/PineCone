@@ -8,6 +8,9 @@ class QuickResult {
   final String? icon;
   final String? tab;
 
+  /// 地點／來源：「@永康街」，沒寫時沿用範本或過去同名紀錄的地點。
+  final String? place;
+
   /// 只有名稱沒有數字、又找不到範本時為 true，應開啟編輯器讓使用者補上。
   final bool needsEditor;
 
@@ -17,6 +20,7 @@ class QuickResult {
     this.tags = const [],
     this.icon,
     this.tab,
+    this.place,
     this.needsEditor = false,
   });
 }
@@ -76,10 +80,15 @@ QuickResult? parseQuick(
   LedgerEvent? Function(String title)? recentByTitle,
 }) {
   final tags = <String>[];
-  var text = input.replaceAllMapped(RegExp(r'#(\S+)'), (m) {
+  String? place;
+  // 「@永康街」為地點；前面是英文字母時當作 email 的一部分不處理
+  var text = input.replaceAllMapped(RegExp(r'(?<![A-Za-z._%+\-])[@＠]([^\s#＃@＠]+)'), (m) {
+    place = m.group(1)!;
+    return ' ';
+  }).replaceAllMapped(RegExp(r'#(\S+)'), (m) {
     tags.add(m.group(1)!);
     return '';
-  }).trim();
+  }).replaceAll(RegExp(r'\s+'), ' ').trim();
   if (text.isEmpty && tags.isEmpty) return null;
   if (text.isEmpty) text = tags.first;
 
@@ -87,7 +96,8 @@ QuickResult? parseQuick(
   final accounts = settings.accounts;
   Account? accById(String id) => accounts.where((a) => a.id == id).firstOrNull;
 
-  QuickResult fromSource(String title, List<LedgerLine> lines, List<String> srcTags, String? icon, String? tab) {
+  QuickResult fromSource(String title, List<LedgerLine> lines, List<String> srcTags, String? icon, String? tab,
+      [String? srcPlace]) {
     final all = <String>{...srcTags, ...tags}.toList();
     return QuickResult(
       title: title,
@@ -95,12 +105,14 @@ QuickResult? parseQuick(
       tags: all,
       icon: (icon != null && icon.isNotEmpty) ? icon : null,
       tab: (tab != null && tab.isNotEmpty) ? tab : null,
+      place: place ?? srcPlace,
     );
   }
 
   final exact = templates.where((t) => t.name == text).firstOrNull;
   if (exact != null) {
-    return fromSource(exact.name, exact.lines.map((l) => l.copy()).toList(), exact.tags, exact.icon, exact.tab);
+    return fromSource(
+        exact.name, exact.lines.map((l) => l.copy()).toList(), exact.tags, exact.icon, exact.tab, exact.place);
   }
 
   final m = RegExp(r'^(.*?)\s*(\d+(?:\.\d+)?)\s*([^\d\s]*)$').firstMatch(text);
@@ -119,7 +131,7 @@ QuickResult? parseQuick(
   // 範本或過去的同名事件
   List<LedgerLine>? srcLines;
   List<String> srcTags = const [];
-  String? srcIcon, srcTab;
+  String? srcIcon, srcTab, srcPlace;
   final tpl = templates.where((t) => t.name == name).firstOrNull;
   final past = tpl == null ? recentByTitle?.call(name) : null;
   final fuzzy = (tpl == null && past == null && name.length > 1)
@@ -130,11 +142,13 @@ QuickResult? parseQuick(
     srcTags = tpl.tags;
     srcIcon = tpl.icon;
     srcTab = tpl.tab;
+    srcPlace = tpl.place;
   } else if (past != null) {
     srcLines = past.lines;
     srcTags = past.effectiveTags;
     srcIcon = past.icon;
     srcTab = past.tab;
+    srcPlace = past.place;
   } else if (fuzzy != null) {
     srcLines = fuzzy.lines;
     srcTags = fuzzy.tags;
@@ -154,11 +168,11 @@ QuickResult? parseQuick(
         lines.add(LedgerLine(acc: unitAcc.id, dir: unitAcc.defaultDir, amt: num));
       }
     }
-    return fromSource(name, lines, srcTags, srcIcon, srcTab);
+    return fromSource(name, lines, srcTags, srcIcon, srcTab, srcPlace);
   }
 
   if (num == null) {
-    return QuickResult(title: name, lines: const [], tags: tags, needsEditor: true);
+    return QuickResult(title: name, lines: const [], tags: tags, place: place, needsEditor: true);
   }
 
   final acc = unitAcc ?? _accountByName(name, accounts) ?? accById('money') ?? (accounts.isEmpty ? null : accounts.first);
@@ -170,5 +184,6 @@ QuickResult? parseQuick(
     lines: [LedgerLine(acc: acc.id, dir: dir, amt: num, cat: tags.isNotEmpty ? tags.first : '')],
     tags: tags,
     tab: acc.id == 'money' ? (dir > 0 ? 'in' : 'out') : null,
+    place: place,
   );
 }
