@@ -1,7 +1,7 @@
 name: pinecone
 description: PineCone：記帳、飲食、運動、健康紀錄合在一本帳。
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: '>=3.9.0 <4.0.0'

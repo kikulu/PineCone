@@ -67,6 +67,15 @@ Create your own accounts too, such as caffeine, reading time or steps.
 PineCone is for personal record keeping only and is not medical, nutritional, financial or legal advice.
 ```
 
+## Release notes (v0.3.0)
+
+```
+• Add a place or source to income and expenses; recent places are one tap away, and reports show where your money goes
+• Quick entry now lives in the Record screen as Quick mode, with a live preview; long-press + to open it
+• Built-in tags and templates switch to the new language when you change languages
+• Fixed the loading screen not filling the display
+```
+
 ## Release notes (v0.2.0)
 
 ```

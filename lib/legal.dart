@@ -4,7 +4,7 @@ library;
 import 'l10n/l10n.dart';
 
 /// 與 pubspec.yaml 的 version（+ 前的部分）保持一致。
-const appVersion = '0.2.0';
+const appVersion = '0.3.0';
 const appName = 'PineCone';
 
 /// 標語（依目前語言）。
