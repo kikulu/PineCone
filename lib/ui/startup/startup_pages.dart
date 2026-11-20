@@ -46,7 +46,11 @@ class SplashPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return Scaffold(
+      // Scaffold 給 body 的寬度是鬆的；不指定寬高時漸層只會跟最寬的文字一樣寬
       body: Container(
+        key: const ValueKey('splash-bg'),
+        width: double.infinity,
+        height: double.infinity,
         decoration: BoxDecoration(gradient: p.heroGradient),
         child: SafeArea(
           child: Column(children: [

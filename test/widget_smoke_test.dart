@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinecone/app.dart';
@@ -9,6 +11,26 @@ import 'package:pinecone/state/ui_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('載入頁的漸層背景填滿整個畫面', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final loading = Completer<void>();
+    await tester.pumpWidget(PineConeApp(
+      store: LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero),
+      prefs: UiPrefs(),
+      loading: loading.future,
+    ));
+    await tester.pump();
+    expect(tester.getSize(find.byKey(const ValueKey('splash-bg'))), const Size(390, 844));
+
+    loading.complete();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('記一筆：輸入金額、從標籤面板選標籤、保存後出現在今日流水', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
