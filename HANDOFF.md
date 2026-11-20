@@ -1,6 +1,6 @@
 # 接手說明（給新對話的 AI 助手）
 
-最後更新：2026-11-09。目前版本 **v0.2.0**（`pubspec.yaml` 0.2.0+2，git tag `v0.2.0`；上一版 `v0.1.0`）。這份檔案讓新的對話能接著開發，不必重看舊對話。
+最後更新：2026-11-20。目前版本 **v0.2.0**（`pubspec.yaml` 0.2.0+2，git tag `v0.2.0`；上一版 `v0.1.0`），之後的新功能都在 CHANGELOG 的 [Unreleased]，尚未發版。這份檔案讓新的對話能接著開發，不必重看舊對話。
 
 ## 1. 專案是什麼
 
@@ -48,6 +48,8 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 - **主題**：預設「跟隨系統」→ 松果淺色／深色；另有薄荷淺色／深色。蜂蜜橘底上一律用 `p.onAccent`，不要用白字
 - GitHub Actions、Google Play 上架文件
 - 上架截圖：`integration_test/screenshots_test.dart`＋`test_driver/integration_test.dart` 擷取，`tool/frame_screenshots.py` 加標語輸出 1080×1920（步驟見 docs/10）
+- 地點／來源：事件與範本的 `place`（JSON `pl`）；記一筆支出叫「地點」、收入叫「來源」，列出最近用過的；一句話 `@地點`；流水顯示 📍；報表圓餅「支出地點」；CSV 最後一欄「地點」
+- 內建名稱隨語言切換：`lib/data/localize_builtins.dart`，切換語言、讀取、還原時把內建標籤、範本、帳戶、指標名稱換成目前語言（自建或改過的不動、幣別單位不換）
 - 新對話用的提示詞：`docs/09-建置提示詞.md`（A 接續開發、B 從零重建、C 除錯、D 發版）
 
 ## 4. 交付與工作流程（重要）
@@ -68,6 +70,9 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 - 使用者回報錯誤會貼截圖或 `test_log.txt`
 
 ### 曾踩過的坑
+
+- repo 不含 `android/`：clone 或解壓後建置會報「deprecated Android v1 embedding」，先用 `fvm flutter create . --org com.kikulu --project-name pinecone --platforms android` 重建（docs/05），建議之後把 android 提交進 git
+- Scaffold 給 body 的寬度是鬆的：滿版背景的 Container 要指定 `width: double.infinity`（載入頁曾只有文字寬）
 
 - ListTile 放在有底色的 DecoratedBox 裡會報錯 → 外層用 `Material`（AppCard 已改）
 - `onReorder` 已棄用 → `onReorderItem`；`DropdownButtonFormField.value` → `initialValue`
