@@ -36,7 +36,8 @@ flutter:
 # App 圖示：倉鼠抱松果（原檔 assets/icon/*.svg）。產生指令：fvm dart run flutter_launcher_icons
 flutter_launcher_icons:
   android: true
-  ios: true
+  # 目前只建 android/；產生 ios/ 之後再改成 true（沒有 ios/ 時會因找不到 AppIcon.appiconset 而中斷）
+  ios: false
   image_path: assets/icon/app_icon.png
   remove_alpha_ios: true
   min_sdk_android: 21
