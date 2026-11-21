@@ -44,7 +44,7 @@ Record it once and you get your budget, food log and health data together, plus 
 | 🎨 **Themes** | PineCone light and dark (follows the system), plus a mint theme |
 | 🌏 **Languages** | Traditional Chinese, English, Korean and Japanese, or follow the system |
 | ✋ **One-handed mode** | Fields and keypad move toward your thumb, left or right |
-| 📤 **Import & export** | CSV export and import, including CSV from other budgeting apps with automatic column mapping; full JSON backup |
+| 📤 **Import & export** | CSV export and import, including CSV from other budgeting apps with automatic column mapping; Feidee MyMoney (隨手記) .kbf backups via `tool/kbf2csv.py`; full JSON backup |
 | 🔒 **Your data stays yours** | No sign-up; data is stored only on your device |
 
 ## Getting started

@@ -317,8 +317,21 @@ ImportResult importGenericCsv(
 }
 
 /// 判斷兩筆事件是否可能重複（同一分鐘、同標題、同主分錄）。
+/// 轉換工具產生的事件 ID 前綴（tool/kbf2csv.py 用 ssj-<交易編號>）。
+const importIdPrefixes = ['ssj-'];
+
+String? _sourcePrefix(String id) {
+  for (final p in importIdPrefixes) {
+    if (id.startsWith(p)) return p;
+  }
+  return null;
+}
+
 bool looksDuplicate(LedgerEvent a, LedgerEvent b) {
   if (a.id == b.id) return true;
+  // 從其他 App 備份轉來、帶原始編號的紀錄（例如隨手記 ssj-）：編號不同就是不同筆，
+  // 例如同一分鐘連續搭兩次車
+  if (_sourcePrefix(a.id) != null && _sourcePrefix(a.id) == _sourcePrefix(b.id)) return false;
   if (a.title != b.title) return false;
   if (a.time.difference(b.time).inMinutes.abs() > 0) return false;
   final x = a.mainLine, y = b.mainLine;

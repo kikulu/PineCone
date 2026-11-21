@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinecone/data/defaults.dart';
+import 'package:pinecone/data/ledger_repository.dart';
 import 'package:pinecone/logic/csv.dart';
 import 'package:pinecone/logic/csv_io.dart';
 import 'package:pinecone/models/models.dart';
+import 'package:pinecone/state/ledger_store.dart';
 
 void main() {
   group('CSV 讀寫', () {
@@ -134,6 +136,36 @@ void main() {
       expect(looksDuplicate(ev('a'), ev('b')), isTrue);
       final other = ev('c')..title = '晚餐';
       expect(looksDuplicate(ev('a'), other), isFalse);
+    });
+  });
+
+  group('隨手記轉換檔（tool/kbf2csv.py）', () {
+    const csvText = '類型,事件ID,日期,時間,標題,分頁,標籤,性質,圖片,帳戶ID,帳戶,方向,數量,單位,分類,地點\n'
+        '紀錄,ssj-1,2024-01-02,12:30,午餐,out,午餐|非常態,可降低,,money,金錢,流出,120,,午餐,全家超商\n'
+        '紀錄,ssj-2,2024-01-02,12:30,大眾運輸,out,大眾運輸|捷運,,,money,金錢,流出,25,,大眾運輸,\n'
+        '紀錄,ssj-3,2024-01-02,12:30,大眾運輸,out,大眾運輸|捷運,,,money,金錢,流出,25,,大眾運輸,\n'
+        '紀錄,ssj-5,2024-01-02,12:32,薪資,in,薪資,,,money,金錢,流入,40000,,薪資,\n';
+
+    test('辨識為原生格式並帶入標籤、性質、地點', () {
+      final rows = decodeCsv(csvText);
+      expect(isNativeCsv(rows), isTrue);
+      final r = importNativeCsv(rows, defaultSettings());
+      expect(r.events, hasLength(4));
+      expect(r.newAccounts, isEmpty);
+      final lunch = r.events.firstWhere((e) => e.id == 'ssj-1');
+      expect(lunch.tags, ['午餐', '非常態']);
+      expect(lunch.need, Need.reducible);
+      expect(lunch.place, '全家超商');
+      expect(lunch.tab, 'out');
+      expect(r.events.firstWhere((e) => e.id == 'ssj-5').mainLine!.dir, 1);
+    });
+
+    test('同一分鐘、同標題、同金額但編號不同的兩趟車都保留；同編號才算重複', () {
+      final store = LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero);
+      final r = importNativeCsv(decodeCsv(csvText), store.settings);
+      expect(store.mergeImport(r), 4);
+      // 再匯入一次同一個檔案：全部是重複
+      expect(store.mergeImport(importNativeCsv(decodeCsv(csvText), store.settings)), 0);
     });
   });
 }
