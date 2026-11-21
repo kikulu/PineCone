@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:file_picker/file_picker.dart' show FilePicker, FileType;
 import 'package:flutter/foundation.dart';
@@ -10,6 +11,8 @@ import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams, XFile;
 
 import '../../legal.dart';
 import '../../logic/csv.dart';
+import '../../logic/kbf_import.dart';
+import '../../logic/zip_reader.dart';
 import '../../models/models.dart';
 import '../../models/record_tab.dart';
 import '../../state/ledger_store.dart';
@@ -1079,6 +1082,64 @@ class DataPage extends StatelessWidget {
     }
   }
 
+  /// 隨手記本機備份：不限副檔名（Android 的檔案選擇器認不得 .kbf），選好後依內容判斷。
+  /// 解析在背景 isolate 進行，避免大檔案讓畫面卡住。
+  Future<void> _importKbfFile(BuildContext context) async {
+    Uint8List? bytes;
+    var name = '';
+    try {
+      final res = await FilePicker.platform.pickFiles(type: FileType.any, withData: true);
+      final file = res?.files.single;
+      if (file == null) return;
+      bytes = file.bytes ?? (file.path == null ? null : await File(file.path!).readAsBytes());
+      name = file.name;
+    } catch (_) {
+      if (context.mounted) showToast(context, tr.cannotOpenFile);
+      return;
+    }
+    if (bytes == null || !context.mounted) return;
+    final data = bytes;
+    if (!ZipReader.looksLikeZip(data)) {
+      showToast(context, tr.kbfNotKbf);
+      return;
+    }
+    final nav = Navigator.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(children: [
+            const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
+            const SizedBox(width: 16),
+            Expanded(child: Text(tr.kbfReading)),
+          ]),
+        ),
+      ),
+    );
+    KbfBook? book;
+    String? error;
+    try {
+      book = await _parseKbfInBackground(data);
+    } on KbfException catch (e) {
+      error = switch (e.error) {
+        KbfError.notZip || KbfError.noDatabase => tr.kbfNotKbf,
+        KbfError.unreadable => tr.kbfUnreadable,
+      };
+    } catch (_) {
+      error = tr.kbfUnreadable;
+    }
+    nav.pop(); // 關閉讀取中
+    if (!context.mounted) return;
+    if (book == null) {
+      showToast(context, error ?? tr.kbfUnreadable);
+      return;
+    }
+    final b = book;
+    nav.push(MaterialPageRoute(builder: (_) => CsvImportPage.kbf(book: b, fileName: name)));
+  }
+
   Future<void> _importCsvText(BuildContext context) async {
     final text = await _pasteDialog(context, tr.pasteCsv, tr.pasteCsvHint);
     if (text != null && context.mounted) _openImport(context, text, tr.pastedContent);
@@ -1145,6 +1206,12 @@ class DataPage extends StatelessWidget {
           title: Text(tr.pasteCsvImport),
           onTap: () => _importCsvText(context),
         ),
+        ListTile(
+          leading: Icon(Icons.move_to_inbox_outlined, color: p.accentDeep),
+          title: Text(tr.importKbfFile),
+          subtitle: Text(tr.importKbfFileSub, style: const TextStyle(fontSize: 12)),
+          onTap: () => _importKbfFile(context),
+        ),
       ]),
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
@@ -1192,3 +1259,6 @@ class DataPage extends StatelessWidget {
     ]);
   }
 }
+
+/// 在背景 isolate 解析 .kbf。放在最上層，讓閉包只帶著位元組（不會帶到 BuildContext 等無法傳送的物件）。
+Future<KbfBook> _parseKbfInBackground(Uint8List data) => Isolate.run(() => parseKbf(data));

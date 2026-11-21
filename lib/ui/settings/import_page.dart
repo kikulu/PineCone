@@ -3,23 +3,45 @@ import 'package:flutter/material.dart';
 import '../../legal.dart';
 import '../../logic/csv_io.dart';
 import '../../logic/dates.dart';
+import '../../logic/kbf_import.dart';
 import '../../state/ledger_store.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../../l10n/l10n.dart';
 
-/// CSV 匯入：PineCone 格式直接預覽；其他 App 的 CSV 先做欄位對應再預覽。
+/// 匯入：PineCone 格式直接預覽；其他 App 的 CSV 先做欄位對應再預覽；
+/// 隨手記備份（.kbf）用 [CsvImportPage.kbf]，可調整選項再預覽。
 class CsvImportPage extends StatefulWidget {
-  const CsvImportPage({super.key, required this.rows, required this.fileName});
+  const CsvImportPage({super.key, required this.rows, required this.fileName}) : kbf = null;
+  const CsvImportPage.kbf({super.key, required KbfBook book, required this.fileName})
+      : kbf = book,
+        rows = const [
+          ['']
+        ];
   final List<List<String>> rows;
   final String fileName;
+  final KbfBook? kbf;
 
   @override
   State<CsvImportPage> createState() => _CsvImportPageState();
 }
 
 class _CsvImportPageState extends State<CsvImportPage> {
-  late final bool native = isNativeCsv(widget.rows);
+  late final bool native = widget.kbf == null && isNativeCsv(widget.rows);
+  bool get isKbf => widget.kbf != null;
+  KbfOptions kbfOptions = const KbfOptions();
+  (ImportResult, KbfStats)? _kbfCache;
+  KbfOptions? _kbfCacheFor;
+
+  /// 隨手記轉換結果（選項沒變就沿用，避免每次重繪都重算上萬筆）。
+  (ImportResult, KbfStats) _kbfResult() {
+    if (_kbfCache == null || _kbfCacheFor != kbfOptions) {
+      _kbfCache = importKbf(widget.kbf!, kbfOptions);
+      _kbfCacheFor = kbfOptions;
+    }
+    return _kbfCache!;
+  }
+
   late ColumnMapping mapping = autoDetectMapping(widget.rows.first);
   bool skipTransfers = true;
   bool categoriesAsTags = true;
@@ -27,7 +49,9 @@ class _CsvImportPageState extends State<CsvImportPage> {
 
   List<String> get header => widget.rows.first;
 
-  ImportResult _result(LedgerStore store) => native
+  ImportResult _result(LedgerStore store) => isKbf
+      ? _kbfResult().$1
+      : native
       ? importNativeCsv(widget.rows, store.settings)
       : importGenericCsv(
           widget.rows,
@@ -35,7 +59,7 @@ class _CsvImportPageState extends State<CsvImportPage> {
           options: GenericImportOptions(skipTransfers: skipTransfers, categoriesAsTags: categoriesAsTags),
         );
 
-  bool get _mappingReady => native || ImportField.values.where((f) => f.required).every((f) => mapping[f] != null);
+  bool get _mappingReady => isKbf || native || ImportField.values.where((f) => f.required).every((f) => mapping[f] != null);
 
   void _import(LedgerStore store, ImportResult r) {
     final added = store.mergeImport(r, skipDuplicates: skipDuplicates);
@@ -57,25 +81,78 @@ class _CsvImportPageState extends State<CsvImportPage> {
     final store = LedgerScope.of(context);
     final r = _mappingReady ? _result(store) : null;
 
+    final kbf = widget.kbf;
+    final stats = isKbf ? _kbfResult().$2 : null;
+
     return Scaffold(
-      appBar: AppBar(title: Text(tr.importCsv)),
+      appBar: AppBar(title: Text(isKbf ? tr.importKbfFile : tr.importCsv)),
       body: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 32), children: [
         AppCard(
           color: p.hero1,
           child: Row(children: [
-            Icon(native ? Icons.verified_outlined : Icons.swap_horiz, color: p.accentDeep),
+            Icon(isKbf ? Icons.move_to_inbox_outlined : (native ? Icons.verified_outlined : Icons.swap_horiz),
+                color: p.accentDeep),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(widget.fileName, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-                MuteText(native
-                    ? tr.nativeFormat(appName, widget.rows.length - 1)
-                    : tr.otherFormat(widget.rows.length - 1)),
+                MuteText(kbf != null
+                    ? tr.kbfFormat(kbf.bookName.isEmpty ? '—' : kbf.bookName, kbf.transactions.length)
+                    : native
+                        ? tr.nativeFormat(appName, widget.rows.length - 1)
+                        : tr.otherFormat(widget.rows.length - 1)),
               ]),
             ),
           ]),
         ),
-        if (!native) ...[
+        if (kbf != null) ...[
+          SectionHeader(tr.options),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(children: [
+              SwitchListTile(
+                value: kbfOptions.keepZero,
+                onChanged: (v) => setState(() => kbfOptions =
+                    KbfOptions(keepZero: v, account: kbfOptions.account, members: kbfOptions.members)),
+                title: Text(tr.kbfKeepZero),
+                subtitle: Text(tr.kbfKeepZeroSub, style: const TextStyle(fontSize: 12)),
+              ),
+              SwitchListTile(
+                value: kbfOptions.members,
+                onChanged: (v) => setState(() => kbfOptions =
+                    KbfOptions(keepZero: kbfOptions.keepZero, account: kbfOptions.account, members: v)),
+                title: Text(tr.kbfMembers),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr.kbfAccountMode),
+                  const SizedBox(height: 8),
+                  SegmentedButton<KbfAccountMode>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: KbfAccountMode.none, label: Text(tr.kbfAccountNone)),
+                      ButtonSegment(value: KbfAccountMode.tag, label: Text(tr.kbfAccountTag)),
+                      ButtonSegment(value: KbfAccountMode.title, label: Text(tr.kbfAccountTitle)),
+                    ],
+                    selected: {kbfOptions.account},
+                    onSelectionChanged: (v) => setState(() => kbfOptions =
+                        KbfOptions(keepZero: kbfOptions.keepZero, account: v.first, members: kbfOptions.members)),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 6),
+          MuteText([
+            tr.kbfRulesNote,
+            if (stats != null && stats.foreign.isNotEmpty)
+              tr.kbfForeignNote(kbf.baseCurrency, stats.foreign.entries.map((e) => '${e.key} ${e.value}').join(tr.listSep)),
+            if (stats != null && stats.photoRecords > 0) tr.kbfPhotosNote(stats.photoRecords),
+            if (kbf.deletedCount > 0) tr.kbfDeletedNote(kbf.deletedCount),
+          ].join('\n')),
+        ],
+        if (!native && !isKbf) ...[
           SectionHeader(tr.columnMapping,
               trailing: TextButton(
                 onPressed: () => setState(() => mapping = autoDetectMapping(header)),
@@ -171,6 +248,7 @@ class _CsvImportPageState extends State<CsvImportPage> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(e.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                         MuteText([
+                          if (e.place != null) '📍${e.place}',
                           ...e.effectiveTags.map((t) => '#$t'),
                           if (e.need != null) e.need!.label,
                         ].join(' '), size: 11),

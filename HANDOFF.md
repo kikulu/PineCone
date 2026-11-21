@@ -49,6 +49,7 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 - GitHub Actions、Google Play 上架文件
 - 上架截圖：`integration_test/screenshots_test.dart`＋`test_driver/integration_test.dart` 擷取，`tool/frame_screenshots.py` 加標語輸出 1080×1920（步驟見 docs/10）
 - 地點／來源：事件與範本的 `place`（JSON `pl`）；記一筆支出叫「地點」、收入叫「來源」，列出最近用過的；一句話 `@地點`；流水顯示 📍；報表圓餅「支出地點」；CSV 最後一欄「地點」
+- 隨手記 .kbf 匯入：App 內（`lib/logic/zip_reader.dart`、`sqlite_reader.dart`、`kbf_import.dart`，純 Dart、無新套件）與電腦版 `tool/kbf2csv.py`，規則見 docs/02「隨手記備份」
 - 內建名稱隨語言切換：`lib/data/localize_builtins.dart`，切換語言、讀取、還原時把內建標籤、範本、帳戶、指標名稱換成目前語言（自建或改過的不動、幣別單位不換）
 - 新對話用的提示詞：`docs/09-建置提示詞.md`（A 接續開發、B 從零重建、C 除錯、D 發版）
 

@@ -458,6 +458,27 @@ abstract class S {
   String get cleared;
   String get clearAll;
   String importedSummary(int added);
+  String get importKbfFile;
+  String get importKbfFileSub;
+  String get kbfReading;
+  String get kbfNotKbf;
+  String get kbfUnreadable;
+  String kbfFormat(String book, int n);
+  String get kbfKeepZero;
+  String get kbfKeepZeroSub;
+  String get kbfMembers;
+  String get kbfAccountMode;
+  String get kbfAccountNone;
+  String get kbfAccountTag;
+  String get kbfAccountTitle;
+  String get kbfRulesNote;
+  String kbfForeignNote(String base, String list);
+  String kbfPhotosNote(int n);
+  String kbfDeletedNote(int n);
+  String get kbfSkipTransfer;
+  String get kbfSkipBalance;
+  String get kbfSkipZero;
+  String kbfSkipNoRate(String cur);
   String importedSnaps(int n);
   String importedDup(int n);
   String importedFailed(int n);
@@ -1479,6 +1500,48 @@ class SZhTw extends S {
   String get clearAll => '清除全部資料';
   @override
   String importedSummary(int added) => '已匯入 $added 筆';
+  @override
+  String get importKbfFile => '匯入隨手記備份（.kbf）';
+  @override
+  String get importKbfFileSub => '隨手記「本機備份」產生的 .kbf 檔，免 VIP，資料只在手機上處理';
+  @override
+  String get kbfReading => '讀取隨手記備份…';
+  @override
+  String get kbfNotKbf => '這不是隨手記的本機備份（.kbf）';
+  @override
+  String get kbfUnreadable => '讀不懂這個備份，可能是新版格式；請回報';
+  @override
+  String kbfFormat(String book, int n) => '隨手記帳本「$book」，$n 筆交易';
+  @override
+  String get kbfKeepZero => '保留 0 元紀錄';
+  @override
+  String get kbfKeepZeroSub => '例如別人請客的餐點，可當飲食紀錄';
+  @override
+  String get kbfMembers => '成員轉成標籤';
+  @override
+  String get kbfAccountMode => '隨手記的帳戶（現金、悠遊卡…）';
+  @override
+  String get kbfAccountNone => '不保留';
+  @override
+  String get kbfAccountTag => '轉成標籤';
+  @override
+  String get kbfAccountTitle => '加在標題';
+  @override
+  String get kbfRulesNote => '支出、收入記到金錢；分類轉成標籤，項目「必要／非必要／可降低」轉成性質，商家轉成地點。轉帳與餘額變更不匯入。重複匯入同一個備份不會重複新增。';
+  @override
+  String kbfForeignNote(String base, String list) => '外幣已依備份裡的匯率換成 $base：$list 筆';
+  @override
+  String kbfPhotosNote(int n) => '$n 筆紀錄有照片，未匯入（多數只存在隨手記雲端）';
+  @override
+  String kbfDeletedNote(int n) => '已刪除的 $n 筆不匯入';
+  @override
+  String get kbfSkipTransfer => '轉帳';
+  @override
+  String get kbfSkipBalance => '餘額變更、期初餘額';
+  @override
+  String get kbfSkipZero => '金額為 0';
+  @override
+  String kbfSkipNoRate(String cur) => '$cur 沒有匯率';
   @override
   String importedSnaps(int n) => '、快照 $n 筆';
   @override
@@ -2612,6 +2675,48 @@ class SEn extends S {
   @override
   String importedSummary(int added) => 'Imported $added records';
   @override
+  String get importKbfFile => 'Import Feidee MyMoney backup (.kbf)';
+  @override
+  String get importKbfFileSub => 'The .kbf file from MyMoney local backup — no VIP needed, processed on this device only';
+  @override
+  String get kbfReading => 'Reading the backup…';
+  @override
+  String get kbfNotKbf => 'This is not a MyMoney local backup (.kbf)';
+  @override
+  String get kbfUnreadable => 'Could not read this backup; it may be a newer format. Please report it';
+  @override
+  String kbfFormat(String book, int n) => 'MyMoney book "$book", $n transactions';
+  @override
+  String get kbfKeepZero => 'Keep zero-amount records';
+  @override
+  String get kbfKeepZeroSub => 'e.g. meals someone treated you to, kept as food records';
+  @override
+  String get kbfMembers => 'Turn members into tags';
+  @override
+  String get kbfAccountMode => 'MyMoney accounts (cash, cards…)';
+  @override
+  String get kbfAccountNone => 'Drop';
+  @override
+  String get kbfAccountTag => 'As tag';
+  @override
+  String get kbfAccountTitle => 'In title';
+  @override
+  String get kbfRulesNote => 'Expenses and income go to Money; categories become tags, the projects Essential / Optional / Reducible become the need type, and merchants become places. Transfers and balance changes are skipped. Importing the same backup again adds nothing twice.';
+  @override
+  String kbfForeignNote(String base, String list) => 'Foreign currency converted to $base using the backup rates: $list';
+  @override
+  String kbfPhotosNote(int n) => '$n records have photos that are not imported (most are only in MyMoney cloud)';
+  @override
+  String kbfDeletedNote(int n) => '$n deleted records are not imported';
+  @override
+  String get kbfSkipTransfer => 'Transfers';
+  @override
+  String get kbfSkipBalance => 'Balance changes';
+  @override
+  String get kbfSkipZero => 'Zero amount';
+  @override
+  String kbfSkipNoRate(String cur) => 'No rate for $cur';
+  @override
   String importedSnaps(int n) => ', $n snapshots';
   @override
   String importedDup(int n) => ', skipped $n duplicates';
@@ -3744,6 +3849,48 @@ class SKo extends S {
   @override
   String importedSummary(int added) => '$added건 가져옴';
   @override
+  String get importKbfFile => '수이서우지 백업 가져오기 (.kbf)';
+  @override
+  String get importKbfFileSub => '수이서우지 로컬 백업의 .kbf 파일 · VIP 불필요, 이 기기에서만 처리';
+  @override
+  String get kbfReading => '백업을 읽는 중…';
+  @override
+  String get kbfNotKbf => '수이서우지 로컬 백업(.kbf)이 아닙니다';
+  @override
+  String get kbfUnreadable => '이 백업을 읽을 수 없습니다. 새 형식일 수 있으니 알려 주세요';
+  @override
+  String kbfFormat(String book, int n) => '수이서우지 장부 「$book」, 거래 $n건';
+  @override
+  String get kbfKeepZero => '0원 기록 유지';
+  @override
+  String get kbfKeepZeroSub => '예: 대접받은 식사를 식단 기록으로';
+  @override
+  String get kbfMembers => '구성원을 태그로';
+  @override
+  String get kbfAccountMode => '수이서우지 계좌 (현금, 카드…)';
+  @override
+  String get kbfAccountNone => '버리기';
+  @override
+  String get kbfAccountTag => '태그로';
+  @override
+  String get kbfAccountTitle => '제목에';
+  @override
+  String get kbfRulesNote => '지출·수입은 돈으로, 분류는 태그로, 항목 「필수/선택/절약 가능」은 성격으로, 가맹점은 장소로 옮깁니다. 이체와 잔액 변경은 제외됩니다. 같은 백업을 다시 가져와도 중복되지 않습니다.';
+  @override
+  String kbfForeignNote(String base, String list) => '외화는 백업의 환율로 $base로 환산: $list건';
+  @override
+  String kbfPhotosNote(int n) => '사진이 있는 $n건은 사진을 가져오지 않습니다 (대부분 클라우드에만 있음)';
+  @override
+  String kbfDeletedNote(int n) => '삭제된 $n건은 가져오지 않습니다';
+  @override
+  String get kbfSkipTransfer => '이체';
+  @override
+  String get kbfSkipBalance => '잔액 변경';
+  @override
+  String get kbfSkipZero => '금액 0';
+  @override
+  String kbfSkipNoRate(String cur) => '$cur 환율 없음';
+  @override
   String importedSnaps(int n) => ', 스냅숏 $n건';
   @override
   String importedDup(int n) => ', 중복 $n건 건너뜀';
@@ -4875,6 +5022,48 @@ class SJa extends S {
   String get clearAll => 'すべてのデータを消去';
   @override
   String importedSummary(int added) => '$added 件をインポートしました';
+  @override
+  String get importKbfFile => '随手記バックアップを読み込む (.kbf)';
+  @override
+  String get importKbfFileSub => '随手記のローカルバックアップ .kbf。VIP 不要、この端末内だけで処理';
+  @override
+  String get kbfReading => 'バックアップを読み込み中…';
+  @override
+  String get kbfNotKbf => '随手記のローカルバックアップ（.kbf）ではありません';
+  @override
+  String get kbfUnreadable => 'このバックアップを読み込めません。新しい形式の可能性があります。ご報告ください';
+  @override
+  String kbfFormat(String book, int n) => '随手記の帳簿「$book」、$n 件の取引';
+  @override
+  String get kbfKeepZero => '0 円の記録を残す';
+  @override
+  String get kbfKeepZeroSub => '例：ごちそうになった食事を食事記録として';
+  @override
+  String get kbfMembers => 'メンバーをタグに';
+  @override
+  String get kbfAccountMode => '随手記の口座（現金、カード…）';
+  @override
+  String get kbfAccountNone => '残さない';
+  @override
+  String get kbfAccountTag => 'タグに';
+  @override
+  String get kbfAccountTitle => 'タイトルに';
+  @override
+  String get kbfRulesNote => '支出・収入はお金に、分類はタグに、項目「必要／任意／削減可能」は性質に、店舗は場所になります。振替と残高変更は読み込みません。同じバックアップを再度読み込んでも重複しません。';
+  @override
+  String kbfForeignNote(String base, String list) => '外貨はバックアップの為替レートで $base に換算：$list 件';
+  @override
+  String kbfPhotosNote(int n) => '写真付きの $n 件は写真を読み込みません（多くは随手記のクラウドのみ）';
+  @override
+  String kbfDeletedNote(int n) => '削除済みの $n 件は読み込みません';
+  @override
+  String get kbfSkipTransfer => '振替';
+  @override
+  String get kbfSkipBalance => '残高変更';
+  @override
+  String get kbfSkipZero => '金額 0';
+  @override
+  String kbfSkipNoRate(String cur) => '$cur のレートなし';
   @override
   String importedSnaps(int n) => '、スナップショット $n 件';
   @override
