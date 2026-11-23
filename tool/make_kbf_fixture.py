@@ -18,6 +18,8 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "test", "fixtures", "sample.kbf")
+# 同一個資料庫，但 ZIP 每個檔案都強制帶 ZIP64 額外欄位（大型備份會用到的格式）
+OUT64 = os.path.join(ROOT, "test", "fixtures", "sample_zip64.kbf")
 
 # 2024-01-02 04:30:00 UTC
 T = 1704169800000
@@ -89,7 +91,14 @@ def main():
         z.writestr(zipfile.ZipInfo("mymoney.sqlite", (2024, 1, 2, 0, 0, 0)), bytes(data), zipfile.ZIP_DEFLATED)
         z.writestr(zipfile.ZipInfo("backup_info", (2024, 1, 2, 0, 0, 0)), b"{}")
         z.writestr(zipfile.ZipInfo("123/a.jpg", (2024, 1, 2, 0, 0, 0)), b"jpg", zipfile.ZIP_STORED)
+    with zipfile.ZipFile(OUT64, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, payload in [("mymoney.sqlite", bytes(data)), ("backup_info", b"{}"), ("123/a.jpg", b"jpg")]:
+            info = zipfile.ZipInfo(name, (2024, 1, 2, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            with z.open(info, "w", force_zip64=True) as f:
+                f.write(payload)
     print(f"{OUT}: {os.path.getsize(OUT)} bytes, sqlite {len(data)} bytes")
+    print(f"{OUT64}: {os.path.getsize(OUT64)} bytes")
 
 
 if __name__ == "__main__":

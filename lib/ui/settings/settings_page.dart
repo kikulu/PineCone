@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:file_picker/file_picker.dart' show FilePicker, FileType;
+import 'package:file_picker/file_picker.dart' show FilePicker, FilePickerStatus, FileType;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,7 +12,6 @@ import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams, XFile;
 import '../../legal.dart';
 import '../../logic/csv.dart';
 import '../../logic/kbf_import.dart';
-import '../../logic/zip_reader.dart';
 import '../../models/models.dart';
 import '../../models/record_tab.dart';
 import '../../state/ledger_store.dart';
@@ -1083,54 +1082,90 @@ class DataPage extends StatelessWidget {
   }
 
   /// 隨手記本機備份：不限副檔名（Android 的檔案選擇器認不得 .kbf），選好後依內容判斷。
-  /// 解析在背景 isolate 進行，避免大檔案讓畫面卡住。
+  ///
+  /// 備份可能有幾百 MB（大多是照片），所以只取檔案路徑、不把內容讀進記憶體；
+  /// 背景 isolate 也只收到路徑，自己開檔、只讀中央目錄與 mymoney.sqlite。
   Future<void> _importKbfFile(BuildContext context) async {
+    final nav = Navigator.of(context);
+    var dialogOpen = false;
+    void openDialog() {
+      if (dialogOpen || !context.mounted) return;
+      dialogOpen = true;
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            content: Row(children: [
+              const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
+              const SizedBox(width: 16),
+              Expanded(child: Text(tr.kbfReading)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    void closeDialog() {
+      if (!dialogOpen) return;
+      dialogOpen = false;
+      nav.pop();
+    }
+
+    String? path;
     Uint8List? bytes;
     var name = '';
     try {
-      final res = await FilePicker.platform.pickFiles(type: FileType.any, withData: true);
+      final res = await FilePicker.platform.pickFiles(
+        type: FileType.any,
+        // 不要 withData：大檔案整個讀進記憶體會閃退
+        withData: false,
+        // Android 會先把檔案複製到 App 快取，大檔案要一點時間，先顯示讀取中
+        onFileLoading: (status) {
+          if (status == FilePickerStatus.picking) openDialog();
+        },
+      );
       final file = res?.files.single;
-      if (file == null) return;
-      bytes = file.bytes ?? (file.path == null ? null : await File(file.path!).readAsBytes());
+      if (file == null) {
+        closeDialog();
+        return;
+      }
+      path = file.path;
+      bytes = path == null ? file.bytes : null; // 沒有路徑的平台（網頁）才用位元組
       name = file.name;
     } catch (_) {
+      closeDialog();
       if (context.mounted) showToast(context, tr.cannotOpenFile);
       return;
     }
-    if (bytes == null || !context.mounted) return;
-    final data = bytes;
-    if (!ZipReader.looksLikeZip(data)) {
-      showToast(context, tr.kbfNotKbf);
+    if (path == null && bytes == null) {
+      closeDialog();
       return;
     }
-    final nav = Navigator.of(context);
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          content: Row(children: [
-            const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
-            const SizedBox(width: 16),
-            Expanded(child: Text(tr.kbfReading)),
-          ]),
-        ),
-      ),
-    );
+    openDialog();
+
     KbfBook? book;
     String? error;
     try {
-      book = await _parseKbfInBackground(data);
+      book = path != null ? await _parseKbfFileInBackground(path) : await _parseKbfInBackground(bytes!);
     } on KbfException catch (e) {
       error = switch (e.error) {
         KbfError.notZip || KbfError.noDatabase => tr.kbfNotKbf,
         KbfError.unreadable => tr.kbfUnreadable,
+        KbfError.tooLarge => tr.kbfTooLarge,
       };
     } catch (_) {
       error = tr.kbfUnreadable;
+    } finally {
+      // 檔案選擇器複製到快取的檔案用完就刪，不佔手機空間
+      if (path != null) {
+        try {
+          await FilePicker.platform.clearTemporaryFiles();
+        } catch (_) {}
+      }
     }
-    nav.pop(); // 關閉讀取中
+    closeDialog();
     if (!context.mounted) return;
     if (book == null) {
       showToast(context, error ?? tr.kbfUnreadable);
@@ -1260,5 +1295,7 @@ class DataPage extends StatelessWidget {
   }
 }
 
-/// 在背景 isolate 解析 .kbf。放在最上層，讓閉包只帶著位元組（不會帶到 BuildContext 等無法傳送的物件）。
+/// 在背景 isolate 解析 .kbf。放在最上層，讓閉包只帶著路徑或位元組（不會帶到 BuildContext 等無法傳送的物件）。
+Future<KbfBook> _parseKbfFileInBackground(String path) => Isolate.run(() => parseKbfFile(path));
+
 Future<KbfBook> _parseKbfInBackground(Uint8List data) => Isolate.run(() => parseKbf(data));

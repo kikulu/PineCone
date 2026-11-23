@@ -95,6 +95,48 @@ void main() {
     });
   });
 
+  group('大型備份：直接從檔案讀取', () {
+    test('parseKbfFile 與 parseKbf 結果相同', () {
+      final a = parseKbfFile('test/fixtures/sample.kbf');
+      final b = parseKbf(fixture());
+      expect(a.transactions.length, b.transactions.length);
+      expect(a.bookName, b.bookName);
+      expect(a.transactions.map((t) => t.id), b.transactions.map((t) => t.id));
+      expect(a.bundledPhotos, 1);
+    });
+
+    test('ZIP64 額外欄位（本地檔頭）', () {
+      final a = parseKbfFile('test/fixtures/sample_zip64.kbf');
+      expect(a.transactions, hasLength(609));
+      final raf = File('test/fixtures/sample_zip64.kbf').openSync();
+      try {
+        final zip = ZipReader.file(raf);
+        expect(zip.entries.map((e) => e.name), ['mymoney.sqlite', 'backup_info', '123/a.jpg']);
+        expect(String.fromCharCodes(zip.read(zip.find((n) => n.endsWith('.jpg'))!)), 'jpg');
+      } finally {
+        raf.closeSync();
+      }
+    });
+
+    test('分段解壓：每次只讀 1 KB 也得到同樣的資料庫', () {
+      final zip = ZipReader(fixture());
+      final e = zip.find((n) => n == 'mymoney.sqlite')!;
+      expect(zip.read(e, chunk: 1024), zip.read(e));
+      expect(e.size, 41984);
+    });
+
+    test('不是 ZIP 的檔案', () {
+      final dir = Directory.systemTemp.createTempSync('kbf');
+      try {
+        final f = File('${dir.path}/x.kbf')..writeAsStringSync('hello');
+        expect(() => parseKbfFile(f.path),
+            throwsA(isA<KbfException>().having((e) => e.error, 'error', KbfError.notZip)));
+      } finally {
+        dir.deleteSync(recursive: true);
+      }
+    });
+  });
+
   group('parseKbf', () {
     test('讀出帳本資料', () {
       final b = parseKbf(fixture());

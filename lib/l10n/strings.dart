@@ -461,6 +461,7 @@ abstract class S {
   String get importKbfFile;
   String get importKbfFileSub;
   String get kbfReading;
+  String get kbfTooLarge;
   String get kbfNotKbf;
   String get kbfUnreadable;
   String kbfFormat(String book, int n);
@@ -1505,7 +1506,9 @@ class SZhTw extends S {
   @override
   String get importKbfFileSub => '隨手記「本機備份」產生的 .kbf 檔，免 VIP，資料只在手機上處理';
   @override
-  String get kbfReading => '讀取隨手記備份…';
+  String get kbfReading => '讀取隨手記備份…（大型備份需要一點時間）';
+  @override
+  String get kbfTooLarge => '帳本資料超過 512 MB，無法在手機上匯入；請改用電腦版工具 tool/kbf2csv.py 轉成 CSV';
   @override
   String get kbfNotKbf => '這不是隨手記的本機備份（.kbf）';
   @override
@@ -2679,7 +2682,9 @@ class SEn extends S {
   @override
   String get importKbfFileSub => 'The .kbf file from MyMoney local backup — no VIP needed, processed on this device only';
   @override
-  String get kbfReading => 'Reading the backup…';
+  String get kbfReading => 'Reading the backup… (large backups take a moment)';
+  @override
+  String get kbfTooLarge => 'The ledger data exceeds 512 MB and cannot be imported on the phone; convert it on a computer with tool/kbf2csv.py';
   @override
   String get kbfNotKbf => 'This is not a MyMoney local backup (.kbf)';
   @override
@@ -3853,7 +3858,9 @@ class SKo extends S {
   @override
   String get importKbfFileSub => '수이서우지 로컬 백업의 .kbf 파일 · VIP 불필요, 이 기기에서만 처리';
   @override
-  String get kbfReading => '백업을 읽는 중…';
+  String get kbfReading => '백업을 읽는 중… (큰 백업은 시간이 걸립니다)';
+  @override
+  String get kbfTooLarge => '장부 데이터가 512MB를 넘어 휴대폰에서 가져올 수 없습니다. 컴퓨터에서 tool/kbf2csv.py로 CSV로 변환하세요';
   @override
   String get kbfNotKbf => '수이서우지 로컬 백업(.kbf)이 아닙니다';
   @override
@@ -5027,7 +5034,9 @@ class SJa extends S {
   @override
   String get importKbfFileSub => '随手記のローカルバックアップ .kbf。VIP 不要、この端末内だけで処理';
   @override
-  String get kbfReading => 'バックアップを読み込み中…';
+  String get kbfReading => 'バックアップを読み込み中…（大きいバックアップは少し時間がかかります）';
+  @override
+  String get kbfTooLarge => '帳簿データが 512 MB を超えるため端末では読み込めません。パソコンで tool/kbf2csv.py を使って CSV に変換してください';
   @override
   String get kbfNotKbf => '随手記のローカルバックアップ（.kbf）ではありません';
   @override

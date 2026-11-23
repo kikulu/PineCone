@@ -1,3 +1,4 @@
+import 'dart:io' show File, FileSystemException;
 import 'dart:typed_data';
 
 import '../l10n/l10n.dart';
@@ -11,7 +12,7 @@ import 'zip_reader.dart';
 /// 分兩段：[parseKbf] 只做位元組解析（不碰語言、可在背景 isolate 執行），
 /// [importKbf] 依目前語言與選項轉成 [ImportResult]。
 
-enum KbfError { notZip, noDatabase, unreadable }
+enum KbfError { notZip, noDatabase, unreadable, tooLarge }
 
 class KbfException implements Exception {
   KbfException(this.error, [this.detail = '']);
@@ -86,7 +87,10 @@ int _int(Object? v) => v is int ? v : (v is double ? v.toInt() : int.tryParse('$
 double _num(Object? v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
 String _str(Object? v) => v == null ? '' : '$v';
 
-/// 解析 .kbf 的位元組。格式不對時丟出 [KbfException]。
+/// 帳本資料庫解壓後的上限；超過時不解析，避免手機記憶體不足而閃退。
+const kbfMaxDatabaseBytes = 512 * 1024 * 1024;
+
+/// 解析記憶體中的 .kbf（小檔案、測試用）。格式不對時丟出 [KbfException]。
 KbfBook parseKbf(Uint8List bytes) {
   if (!ZipReader.looksLikeZip(bytes)) throw KbfException(KbfError.notZip);
   final ZipReader zip;
@@ -95,13 +99,47 @@ KbfBook parseKbf(Uint8List bytes) {
   } on ZipFormatException catch (e) {
     throw KbfException(KbfError.notZip, e.message);
   }
+  return _parseZip(zip);
+}
+
+/// 直接從檔案解析 .kbf：只讀 ZIP 的中央目錄與 mymoney.sqlite，照片不會讀進記憶體，
+/// 幾百 MB 的備份也只用到帳本資料庫大小的記憶體。給背景 isolate 用（只傳路徑，不傳位元組）。
+KbfBook parseKbfFile(String path) {
+  final f = File(path);
+  final raf = f.openSync();
+  try {
+    final head = raf.readSync(4);
+    if (!ZipReader.looksLikeZip(head)) throw KbfException(KbfError.notZip);
+    final ZipReader zip;
+    try {
+      zip = ZipReader.file(raf);
+    } on ZipFormatException catch (e) {
+      throw KbfException(KbfError.notZip, e.message);
+    }
+    return _parseZip(zip);
+  } on FileSystemException catch (e) {
+    throw KbfException(KbfError.unreadable, e.message);
+  } finally {
+    raf.closeSync();
+  }
+}
+
+KbfBook _parseZip(ZipReader zip) {
   final entry = zip.find((n) => n.split('/').last == 'mymoney.sqlite');
   if (entry == null) throw KbfException(KbfError.noDatabase);
   final bundledPhotos = zip.entries.where((e) => RegExp(r'\.(jpe?g|png)$', caseSensitive: false).hasMatch(e.name)).length;
 
+  if (entry.size > kbfMaxDatabaseBytes) throw KbfException(KbfError.tooLarge, '${entry.size}');
+
   try {
-    final db = zip.read(entry);
+    var db = zip.read(entry);
+    if (db.length < 100) throw KbfException(KbfError.unreadable, 'database too small');
     // 隨手記只換掉了前 16 個位元組，換回 SQLite 的檔頭即可
+    try {
+      db[0] = db[0];
+    } on UnsupportedError {
+      db = Uint8List.fromList(db);
+    }
     for (var i = 0; i < 16; i++) {
       db[i] = _sqliteMagic.codeUnitAt(i);
     }
