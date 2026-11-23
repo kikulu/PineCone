@@ -263,7 +263,8 @@ def main() -> None:
     if deleted:
         print(f"已刪除的紀錄 {deleted} 筆不轉換")
     if photo_refs:
-        print(f"照片：{photo_refs} 筆紀錄有照片，未轉換（備份裡只附 {zip_photos} 張，其餘在隨手記雲端）")
+        print(f"照片：{photo_refs} 筆紀錄有照片，CSV 不含照片（備份裡附了 {zip_photos} 張，"
+              "可用 App 的「匯入隨手記備份」一併匯入；其餘只在隨手記雲端）")
     dup = sum(n - 1 for n in seen_keys.values() if n > 1)
     if dup:
         print(f"提醒：有 {dup} 筆和另一筆同一分鐘、同標題、同金額（例如連續搭車）。PineCone v0.3.1 起會各自保留；"

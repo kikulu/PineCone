@@ -1157,22 +1157,24 @@ class DataPage extends StatelessWidget {
       };
     } catch (_) {
       error = tr.kbfUnreadable;
-    } finally {
-      // 檔案選擇器複製到快取的檔案用完就刪，不佔手機空間
+    }
+    closeDialog();
+    if (book == null) {
+      // 失敗時馬上清掉檔案選擇器複製到快取的檔案；成功時留給匯入頁取照片，離開匯入頁才清
       if (path != null) {
         try {
           await FilePicker.platform.clearTemporaryFiles();
         } catch (_) {}
       }
-    }
-    closeDialog();
-    if (!context.mounted) return;
-    if (book == null) {
-      showToast(context, error ?? tr.kbfUnreadable);
+      if (context.mounted) showToast(context, error ?? tr.kbfUnreadable);
       return;
     }
+    if (!context.mounted) return;
     final b = book;
-    nav.push(MaterialPageRoute(builder: (_) => CsvImportPage.kbf(book: b, fileName: name)));
+    final p = path;
+    nav.push(MaterialPageRoute(
+      builder: (_) => CsvImportPage.kbf(book: b, fileName: name, path: p, clearPickerCache: p != null),
+    ));
   }
 
   Future<void> _importCsvText(BuildContext context) async {

@@ -169,6 +169,25 @@ class LedgerStore extends ChangeNotifier {
     return null;
   }
 
+  /// 把照片加到既有的紀錄（隨手記照片匯入用）。已經有的檔名不重複加，回傳有變動的紀錄數。
+  int attachPhotos(Map<String, List<String>> byEventId) {
+    if (byEventId.isEmpty) return 0;
+    var n = 0;
+    for (final m in data.months.values) {
+      for (final e in m.events) {
+        final add = byEventId[e.id];
+        if (add == null) continue;
+        final before = e.photos.length;
+        for (final p in add) {
+          if (!e.photos.contains(p)) e.photos.add(p);
+        }
+        if (e.photos.length != before) n++;
+      }
+    }
+    if (n > 0) _changed();
+    return n;
+  }
+
   void replaceEvent(LedgerEvent e) {
     removeEvent(e.id);
     addEvent(e);

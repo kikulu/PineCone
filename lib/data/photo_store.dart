@@ -24,6 +24,9 @@ class PhotoStore {
 
   static bool get ready => _dir != null;
 
+  /// 照片資料夾的路徑（背景 isolate 寫檔用；未就緒時為 null）。
+  static String? get dirPath => _dir?.path;
+
   /// 只有手機能直接拍照；桌面版改用選取檔案。
   static bool get cameraSupported =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);

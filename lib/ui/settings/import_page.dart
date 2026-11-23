@@ -1,5 +1,9 @@
+import 'dart:isolate';
+
+import 'package:file_picker/file_picker.dart' show FilePicker;
 import 'package:flutter/material.dart';
 
+import '../../data/photo_store.dart';
 import '../../legal.dart';
 import '../../logic/csv_io.dart';
 import '../../logic/dates.dart';
@@ -12,15 +16,29 @@ import '../../l10n/l10n.dart';
 /// 匯入：PineCone 格式直接預覽；其他 App 的 CSV 先做欄位對應再預覽；
 /// 隨手記備份（.kbf）用 [CsvImportPage.kbf]，可調整選項再預覽。
 class CsvImportPage extends StatefulWidget {
-  const CsvImportPage({super.key, required this.rows, required this.fileName}) : kbf = null;
-  const CsvImportPage.kbf({super.key, required KbfBook book, required this.fileName})
-      : kbf = book,
+  const CsvImportPage({super.key, required this.rows, required this.fileName})
+      : kbf = null,
+        kbfPath = null,
+        clearPickerCache = false;
+
+  /// [path] 是備份檔的位置（匯入照片時要再讀）；[clearPickerCache] 為 true 時，
+  /// 離開頁面時清掉檔案選擇器複製到快取的檔案。
+  const CsvImportPage.kbf({
+    super.key,
+    required KbfBook book,
+    required this.fileName,
+    String? path,
+    this.clearPickerCache = false,
+  })  : kbf = book,
+        kbfPath = path,
         rows = const [
           ['']
         ];
   final List<List<String>> rows;
   final String fileName;
   final KbfBook? kbf;
+  final String? kbfPath;
+  final bool clearPickerCache;
 
   @override
   State<CsvImportPage> createState() => _CsvImportPageState();
@@ -30,6 +48,21 @@ class _CsvImportPageState extends State<CsvImportPage> {
   late final bool native = widget.kbf == null && isNativeCsv(widget.rows);
   bool get isKbf => widget.kbf != null;
   KbfOptions kbfOptions = const KbfOptions();
+
+  /// 一併匯入附在備份裡的照片（需要備份檔路徑與照片資料夾）。
+  late bool importPhotos = canImportPhotos;
+  bool get canImportPhotos => widget.kbfPath != null && PhotoStore.ready;
+
+  @override
+  void dispose() {
+    if (widget.clearPickerCache) {
+      // 只有 Android／iOS 有；其他平台可能直接丟出例外
+      try {
+        FilePicker.platform.clearTemporaryFiles().catchError((_) => null);
+      } catch (_) {}
+    }
+    super.dispose();
+  }
   (ImportResult, KbfStats)? _kbfCache;
   KbfOptions? _kbfCacheFor;
 
@@ -61,18 +94,79 @@ class _CsvImportPageState extends State<CsvImportPage> {
 
   bool get _mappingReady => isKbf || native || ImportField.values.where((f) => f.required).every((f) => mapping[f] != null);
 
-  void _import(LedgerStore store, ImportResult r) {
+  Future<void> _import(LedgerStore store, ImportResult r) async {
     final added = store.mergeImport(r, skipDuplicates: skipDuplicates);
     final dup = r.events.length - added;
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
+    final nav = Navigator.of(context);
+    var photos = 0;
+    // 照片另外匯入：紀錄先存好，再分批從備份取出照片（重複匯入時補到已有的紀錄上）
+    final kbf = widget.kbf, path = widget.kbfPath, dir = PhotoStore.dirPath;
+    if (kbf != null && importPhotos && path != null && dir != null) {
+      final jobs = kbfPhotoJobs(kbf, r.events);
+      if (jobs.isNotEmpty) photos = await _importPhotos(store, path, dir, jobs);
+    }
+    if (!mounted) return;
+    nav.pop();
     showToastOn(
       messenger,
       '${tr.importedSummary(added)}'
       '${r.snaps.isNotEmpty ? tr.importedSnaps(r.snaps.length) : ''}'
+      '${photos > 0 ? tr.importedPhotos(photos) : ''}'
       '${dup > 0 ? tr.importedDup(dup) : ''}'
       '${r.skippedCount > 0 ? tr.importedFailed(r.skippedCount) : ''}',
     );
+  }
+
+  /// 每批 [batch] 筆紀錄在背景 isolate 取出照片，取完就掛到紀錄上（中途停止也保留已完成的）。
+  /// 回傳成功的照片張數。
+  Future<int> _importPhotos(LedgerStore store, String path, String dir, List<KbfPhotoJob> jobs,
+      {int batch = 30}) async {
+    final total = jobs.fold(0, (a, j) => a + j.files.length);
+    final progress = ValueNotifier(0);
+    var stop = false;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: ValueListenableBuilder<int>(
+            valueListenable: progress,
+            builder: (_, done, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr.kbfPhotosProgress(done, total)),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(value: total == 0 ? null : done / total),
+            ]),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                stop = true;
+                Navigator.of(c).pop();
+              },
+              child: Text(tr.kbfStop),
+            ),
+          ],
+        ),
+      ),
+    );
+    var ok = 0;
+    for (var i = 0; i < jobs.length && !stop; i += batch) {
+      final part = jobs.sublist(i, i + batch > jobs.length ? jobs.length : i + batch);
+      Map<String, List<String>> got;
+      try {
+        got = await _extractInBackground(path, dir, part);
+      } catch (_) {
+        break; // 備份檔讀不到（例如快取被清掉）：保留已匯入的照片
+      }
+      store.attachPhotos(got);
+      ok += got.values.fold(0, (a, l) => a + l.length);
+      progress.value += part.fold(0, (a, j) => a + j.files.length);
+    }
+    if (!stop && mounted) Navigator.of(context).pop(); // 關閉進度
+    progress.dispose();
+    return ok;
   }
 
   @override
@@ -117,6 +211,18 @@ class _CsvImportPageState extends State<CsvImportPage> {
                 title: Text(tr.kbfKeepZero),
                 subtitle: Text(tr.kbfKeepZeroSub, style: const TextStyle(fontSize: 12)),
               ),
+              if (stats != null && stats.photoRecords > 0)
+                SwitchListTile(
+                  value: importPhotos && canImportPhotos && stats.photoFiles > 0,
+                  onChanged: canImportPhotos && stats.photoFiles > 0 ? (v) => setState(() => importPhotos = v) : null,
+                  title: Text(tr.kbfPhotos),
+                  subtitle: Text(
+                    stats.photoFiles > 0
+                        ? tr.kbfPhotosSub(stats.photoFiles, _size(stats.photoBytes), stats.photoRecordsCloudOnly)
+                        : tr.kbfPhotosNone(stats.photoRecordsCloudOnly),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
               SwitchListTile(
                 value: kbfOptions.members,
                 onChanged: (v) => setState(() => kbfOptions =
@@ -148,7 +254,6 @@ class _CsvImportPageState extends State<CsvImportPage> {
             tr.kbfRulesNote,
             if (stats != null && stats.foreign.isNotEmpty)
               tr.kbfForeignNote(kbf.baseCurrency, stats.foreign.entries.map((e) => '${e.key} ${e.value}').join(tr.listSep)),
-            if (stats != null && stats.photoRecords > 0) tr.kbfPhotosNote(stats.photoRecords),
             if (kbf.deletedCount > 0) tr.kbfDeletedNote(kbf.deletedCount),
           ].join('\n')),
         ],
@@ -273,3 +378,13 @@ class _CsvImportPageState extends State<CsvImportPage> {
     );
   }
 }
+
+String _size(int bytes) => bytes >= 1 << 30
+    ? '${(bytes / (1 << 30)).toStringAsFixed(1)} GB'
+    : bytes >= 1 << 20
+        ? '${(bytes / (1 << 20)).toStringAsFixed(1)} MB'
+        : '${(bytes / 1024).ceil()} KB';
+
+/// 放在最上層，讓閉包只帶著路徑與工作清單（不會帶到 State、BuildContext）。
+Future<Map<String, List<String>>> _extractInBackground(String path, String dir, List<KbfPhotoJob> jobs) =>
+    Isolate.run(() => extractKbfPhotos(path, dir, jobs));

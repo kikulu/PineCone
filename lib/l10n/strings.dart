@@ -474,13 +474,18 @@ abstract class S {
   String get kbfAccountTitle;
   String get kbfRulesNote;
   String kbfForeignNote(String base, String list);
-  String kbfPhotosNote(int n);
+  String get kbfPhotos;
+  String kbfPhotosSub(int n, String size, int cloud);
+  String kbfPhotosNone(int cloud);
+  String kbfPhotosProgress(int done, int total);
+  String get kbfStop;
   String kbfDeletedNote(int n);
   String get kbfSkipTransfer;
   String get kbfSkipBalance;
   String get kbfSkipZero;
   String kbfSkipNoRate(String cur);
   String importedSnaps(int n);
+  String importedPhotos(int n);
   String importedDup(int n);
   String importedFailed(int n);
   String get importCsv;
@@ -1534,7 +1539,15 @@ class SZhTw extends S {
   @override
   String kbfForeignNote(String base, String list) => '外幣已依備份裡的匯率換成 $base：$list 筆';
   @override
-  String kbfPhotosNote(int n) => '$n 筆紀錄有照片，未匯入（多數只存在隨手記雲端）';
+  String get kbfPhotos => '一併匯入照片';
+  @override
+  String kbfPhotosSub(int n, String size, int cloud) => '備份裡有 $n 張（約 $size），紀錄匯入後再分批存入；另有 $cloud 筆的照片只在隨手記雲端';
+  @override
+  String kbfPhotosNone(int cloud) => '這個備份沒有附照片；$cloud 筆的照片只在隨手記雲端';
+  @override
+  String kbfPhotosProgress(int done, int total) => '匯入照片 $done／$total';
+  @override
+  String get kbfStop => '停止（保留已匯入的）';
   @override
   String kbfDeletedNote(int n) => '已刪除的 $n 筆不匯入';
   @override
@@ -1547,6 +1560,8 @@ class SZhTw extends S {
   String kbfSkipNoRate(String cur) => '$cur 沒有匯率';
   @override
   String importedSnaps(int n) => '、快照 $n 筆';
+  @override
+  String importedPhotos(int n) => '、照片 $n 張';
   @override
   String importedDup(int n) => '，略過重複 $n 筆';
   @override
@@ -2710,7 +2725,15 @@ class SEn extends S {
   @override
   String kbfForeignNote(String base, String list) => 'Foreign currency converted to $base using the backup rates: $list';
   @override
-  String kbfPhotosNote(int n) => '$n records have photos that are not imported (most are only in MyMoney cloud)';
+  String get kbfPhotos => 'Import photos too';
+  @override
+  String kbfPhotosSub(int n, String size, int cloud) => '$n photos in the backup (about $size), saved in batches after the records; $cloud more records have photos only in MyMoney cloud';
+  @override
+  String kbfPhotosNone(int cloud) => 'This backup has no photos attached; $cloud records have photos only in MyMoney cloud';
+  @override
+  String kbfPhotosProgress(int done, int total) => 'Importing photos $done / $total';
+  @override
+  String get kbfStop => 'Stop (keep what is done)';
   @override
   String kbfDeletedNote(int n) => '$n deleted records are not imported';
   @override
@@ -2723,6 +2746,8 @@ class SEn extends S {
   String kbfSkipNoRate(String cur) => 'No rate for $cur';
   @override
   String importedSnaps(int n) => ', $n snapshots';
+  @override
+  String importedPhotos(int n) => ', $n photos';
   @override
   String importedDup(int n) => ', skipped $n duplicates';
   @override
@@ -3886,7 +3911,15 @@ class SKo extends S {
   @override
   String kbfForeignNote(String base, String list) => '외화는 백업의 환율로 $base로 환산: $list건';
   @override
-  String kbfPhotosNote(int n) => '사진이 있는 $n건은 사진을 가져오지 않습니다 (대부분 클라우드에만 있음)';
+  String get kbfPhotos => '사진도 가져오기';
+  @override
+  String kbfPhotosSub(int n, String size, int cloud) => '백업에 사진 $n장(약 $size), 기록을 가져온 뒤 나눠서 저장 · $cloud건은 클라우드에만 있음';
+  @override
+  String kbfPhotosNone(int cloud) => '이 백업에는 사진이 없습니다. $cloud건은 클라우드에만 있음';
+  @override
+  String kbfPhotosProgress(int done, int total) => '사진 가져오는 중 $done / $total';
+  @override
+  String get kbfStop => '중지 (가져온 것은 유지)';
   @override
   String kbfDeletedNote(int n) => '삭제된 $n건은 가져오지 않습니다';
   @override
@@ -3899,6 +3932,8 @@ class SKo extends S {
   String kbfSkipNoRate(String cur) => '$cur 환율 없음';
   @override
   String importedSnaps(int n) => ', 스냅숏 $n건';
+  @override
+  String importedPhotos(int n) => ', 사진 $n장';
   @override
   String importedDup(int n) => ', 중복 $n건 건너뜀';
   @override
@@ -5062,7 +5097,15 @@ class SJa extends S {
   @override
   String kbfForeignNote(String base, String list) => '外貨はバックアップの為替レートで $base に換算：$list 件';
   @override
-  String kbfPhotosNote(int n) => '写真付きの $n 件は写真を読み込みません（多くは随手記のクラウドのみ）';
+  String get kbfPhotos => '写真も読み込む';
+  @override
+  String kbfPhotosSub(int n, String size, int cloud) => 'バックアップ内の写真 $n 枚（約 $size）。記録の後に分けて保存します。ほかに $cloud 件は随手記のクラウドのみ';
+  @override
+  String kbfPhotosNone(int cloud) => 'このバックアップに写真はありません。$cloud 件は随手記のクラウドのみ';
+  @override
+  String kbfPhotosProgress(int done, int total) => '写真を読み込み中 $done / $total';
+  @override
+  String get kbfStop => '中止（読み込み済みは残す）';
   @override
   String kbfDeletedNote(int n) => '削除済みの $n 件は読み込みません';
   @override
@@ -5075,6 +5118,8 @@ class SJa extends S {
   String kbfSkipNoRate(String cur) => '$cur のレートなし';
   @override
   String importedSnaps(int n) => '、スナップショット $n 件';
+  @override
+  String importedPhotos(int n) => '、写真 $n 枚';
   @override
   String importedDup(int n) => '、重複 $n 件をスキップ';
   @override

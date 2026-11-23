@@ -29,7 +29,7 @@ void main() {
   group('ZipReader', () {
     test('列出檔案、解壓 deflate 與 stored', () {
       final zip = ZipReader(fixture());
-      expect(zip.entries.map((e) => e.name), ['mymoney.sqlite', 'backup_info', '123/a.jpg']);
+      expect(zip.entries.map((e) => e.name), ['mymoney.sqlite', 'backup_info', '123/a.jpg', '123/b.jpg']);
       expect(String.fromCharCodes(zip.read(zip.find((n) => n == 'backup_info')!)), '{}');
       expect(String.fromCharCodes(zip.read(zip.find((n) => n.endsWith('.jpg'))!)), 'jpg');
       // 隨手記改過的檔頭：13 個 0 加 46 FF 00
@@ -102,7 +102,7 @@ void main() {
       expect(a.transactions.length, b.transactions.length);
       expect(a.bookName, b.bookName);
       expect(a.transactions.map((t) => t.id), b.transactions.map((t) => t.id));
-      expect(a.bundledPhotos, 1);
+      expect(a.bundledPhotos, 2);
     });
 
     test('ZIP64 額外欄位（本地檔頭）', () {
@@ -111,8 +111,8 @@ void main() {
       final raf = File('test/fixtures/sample_zip64.kbf').openSync();
       try {
         final zip = ZipReader.file(raf);
-        expect(zip.entries.map((e) => e.name), ['mymoney.sqlite', 'backup_info', '123/a.jpg']);
-        expect(String.fromCharCodes(zip.read(zip.find((n) => n.endsWith('.jpg'))!)), 'jpg');
+        expect(zip.entries.map((e) => e.name), ['mymoney.sqlite', 'backup_info', '123/a.jpg', '123/b.jpg']);
+        expect(String.fromCharCodes(zip.read(zip.find((n) => n.endsWith('b.jpg'))!)), 'bjpg');
       } finally {
         raf.closeSync();
       }
@@ -146,7 +146,7 @@ void main() {
       expect(b.transactions, hasLength(609));
       expect(b.transactions.first.id, 1002, reason: '依交易時間排序，同時間再依編號');
       expect(b.deletedCount, 1);
-      expect(b.bundledPhotos, 1);
+      expect(b.bundledPhotos, 2);
       expect(b.categories[11], ('午餐', '食品酒水'));
       expect(b.merchants, {500: '全家超商'});
       expect(b.transactionTags[1], [100, 101, 102]);
@@ -174,7 +174,10 @@ void main() {
         zh.kbfSkipZero: 1,
         zh.kbfSkipNoRate('JPY'): 1,
       });
-      expect(st.photoRecords, 1);
+      expect(st.photoRecords, 2);
+      expect(st.photoRecordsAvailable, 2);
+      expect(st.photoFiles, 2);
+      expect(st.photoBytes, 7);
       expect(st.foreign, {'CNY': 1});
       expect(st.sameMinute, 1);
 
@@ -232,6 +235,50 @@ void main() {
       ];
       expect(buses, hasLength(2));
       expect(store.mergeImport(importKbf(book, const KbfOptions()).$1), 0);
+    });
+  });
+
+  group('照片另外匯入', () {
+    late KbfBook book;
+    setUpAll(() => book = parseKbf(fixture()));
+
+    test('照片檔名：逗號分隔、只有附在備份裡的才列入工作', () {
+      final x2 = book.transactions.firstWhere((t) => t.id == 2);
+      expect(x2.photos, ['b.jpg', 'group4_M00_cloud.jpg']);
+      expect(book.photoEntries, {'a.jpg': ('123/a.jpg', 3), 'b.jpg': ('123/b.jpg', 4)});
+
+      final (r, _) = importKbf(book, const KbfOptions(), const SZhTw());
+      final jobs = kbfPhotoJobs(book, r.events);
+      expect(jobs.map((j) => j.eventId), ['ssj-1', 'ssj-2']);
+      expect(jobs.last.files, [('123/b.jpg', 'ssj_b.jpg')]);
+      expect(kbfPhotoFileName('a b/c.jpg'), 'ssj_a_b_c.jpg');
+    });
+
+    test('取出照片寫到資料夾，已存在就略過；掛到紀錄上不重複', () {
+      final dir = Directory.systemTemp.createTempSync('kbfphotos');
+      try {
+        final (r, _) = importKbf(book, const KbfOptions());
+        final jobs = kbfPhotoJobs(book, r.events);
+        final got = extractKbfPhotos('test/fixtures/sample.kbf', dir.path, jobs);
+        expect(got, {
+          'ssj-1': ['ssj_a.jpg'],
+          'ssj-2': ['ssj_b.jpg'],
+        });
+        expect(File('${dir.path}/ssj_a.jpg').readAsStringSync(), 'jpg');
+        expect(File('${dir.path}/ssj_b.jpg').readAsStringSync(), 'bjpg');
+        expect(dir.listSync().where((f) => f.path.endsWith('.part')), isEmpty);
+        // 第二次：檔案已存在，直接視為成功
+        expect(extractKbfPhotos('test/fixtures/sample.kbf', dir.path, jobs), got);
+
+        final store = LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero);
+        store.mergeImport(r);
+        expect(store.attachPhotos(got), 2);
+        expect(store.attachPhotos(got), 0, reason: '已經有的照片不重複加');
+        final e1 = store.data.months.values.expand((m) => m.events).firstWhere((e) => e.id == 'ssj-1');
+        expect(e1.photos, ['ssj_a.jpg']);
+      } finally {
+        dir.deleteSync(recursive: true);
+      }
     });
   });
 }

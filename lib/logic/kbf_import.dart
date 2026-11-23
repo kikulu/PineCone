@@ -1,4 +1,4 @@
-import 'dart:io' show File, FileSystemException;
+import 'dart:io' show File, FileSystemException, Platform;
 import 'dart:typed_data';
 
 import '../l10n/l10n.dart';
@@ -34,12 +34,15 @@ class KbfTransaction {
     required this.sellerAccount,
     required this.sellerCategory,
     required this.merchant,
-    required this.hasPhoto,
+    this.photos = const [],
   });
   final int id, tradeTime, type, buyerAccount, buyerCategory, sellerAccount, sellerCategory, merchant;
   final String memo;
   final double money;
-  final bool hasPhoto;
+
+  /// 照片檔名（photos 欄以逗號分隔，沒有時用 photoName）。多數只存在隨手記雲端。
+  final List<String> photos;
+  bool get hasPhoto => photos.isNotEmpty;
 }
 
 /// 從 .kbf 讀出的原始資料（只有基本型別，可在 isolate 之間傳遞）。
@@ -56,6 +59,7 @@ class KbfBook {
     required this.transactions,
     required this.deletedCount,
     required this.bundledPhotos,
+    this.photoEntries = const {},
   });
 
   final String bookName, baseCurrency;
@@ -79,6 +83,9 @@ class KbfBook {
   final Map<int, List<int>> transactionTags;
   final List<KbfTransaction> transactions;
   final int deletedCount, bundledPhotos;
+
+  /// 備份裡的照片：檔名 → (ZIP 內完整路徑, 解壓後大小)。只記位置，匯入照片時才讀。
+  final Map<String, (String, int)> photoEntries;
 }
 
 const _sqliteMagic = 'SQLite format 3\u0000';
@@ -127,7 +134,12 @@ KbfBook parseKbfFile(String path) {
 KbfBook _parseZip(ZipReader zip) {
   final entry = zip.find((n) => n.split('/').last == 'mymoney.sqlite');
   if (entry == null) throw KbfException(KbfError.noDatabase);
-  final bundledPhotos = zip.entries.where((e) => RegExp(r'\.(jpe?g|png)$', caseSensitive: false).hasMatch(e.name)).length;
+  final imageRe = RegExp(r'\.(jpe?g|png|webp|heic)$', caseSensitive: false);
+  final photoEntries = <String, (String, int)>{
+    for (final e in zip.entries)
+      if (imageRe.hasMatch(e.name)) e.name.split('/').last: (e.name, e.size),
+  };
+  final bundledPhotos = photoEntries.length;
 
   if (entry.size > kbfMaxDatabaseBytes) throw KbfException(KbfError.tooLarge, '${entry.size}');
 
@@ -196,7 +208,7 @@ KbfBook _parseZip(ZipReader zip) {
           sellerAccount: _int(r['sellerAccountPOID']),
           sellerCategory: _int(r['sellerCategoryPOID']),
           merchant: _int(r['relationUnitPOID']),
-          hasPhoto: _str(r['photos']).isNotEmpty || _str(r['photoName']).isNotEmpty,
+          photos: _photoNames(_str(r['photos']), _str(r['photoName'])),
         ),
     ]..sort((a, b) => a.tradeTime != b.tradeTime ? a.tradeTime.compareTo(b.tradeTime) : a.id.compareTo(b.id));
 
@@ -212,6 +224,7 @@ KbfBook _parseZip(ZipReader zip) {
       transactions: txs,
       deletedCount: rows('t_deleted_transaction').length,
       bundledPhotos: bundledPhotos,
+      photoEntries: photoEntries,
     );
   } on KbfException {
     rethrow;
@@ -222,6 +235,14 @@ KbfBook _parseZip(ZipReader zip) {
   } on RangeError catch (e) {
     throw KbfException(KbfError.unreadable, '$e');
   }
+}
+
+List<String> _photoNames(String photos, String photoName) {
+  final names = <String>[
+    for (final p in (photos.isNotEmpty ? photos : photoName).split(','))
+      if (p.trim().isNotEmpty) p.trim().split('/').last,
+  ];
+  return names.toSet().toList();
 }
 
 /// 隨手記的帳戶（現金、悠遊卡…）怎麼保留。
@@ -240,10 +261,24 @@ class KbfOptions {
 
 /// 匯入結果之外，給畫面顯示的補充資訊。
 class KbfStats {
-  KbfStats({this.photoRecords = 0, this.foreign = const {}, this.sameMinute = 0});
+  KbfStats({
+    this.photoRecords = 0,
+    this.photoRecordsAvailable = 0,
+    this.photoFiles = 0,
+    this.photoBytes = 0,
+    this.foreign = const {},
+    this.sameMinute = 0,
+  });
 
-  /// 有照片但沒轉的紀錄數（照片多半只在隨手記雲端）。
+  /// 有照片的紀錄數。
   final int photoRecords;
+
+  /// 其中照片確實附在備份裡、可以匯入的紀錄數（其餘只在隨手記雲端）。
+  final int photoRecordsAvailable;
+
+  /// 可匯入的照片張數與解壓後的總大小。
+  final int photoFiles, photoBytes;
+  int get photoRecordsCloudOnly => photoRecords - photoRecordsAvailable;
 
   /// 幣別 → 換算的筆數。
   final Map<String, int> foreign;
@@ -312,7 +347,7 @@ final Map<String, KbfTagsBuilder> kbfCategoryMap = {
   void skip(String reason) => skipped.update(reason, (v) => v + 1, ifAbsent: () => 1);
   final foreign = <String, int>{};
   final seen = <String, int>{};
-  var photos = 0;
+  var photos = 0, photosAvailable = 0, photoFiles = 0, photoBytes = 0;
   final events = <LedgerEvent>[];
 
   for (final x in book.transactions) {
@@ -342,7 +377,15 @@ final Map<String, KbfTagsBuilder> kbfCategoryMap = {
       amount = (amount * rate * 100).roundToDouble() / 100;
     }
     amount = amount.abs();
-    if (x.hasPhoto) photos++;
+    if (x.hasPhoto) {
+      photos++;
+      final inZip = [for (final n in x.photos) book.photoEntries[n]].whereType<(String, int)>().toList();
+      if (inZip.isNotEmpty) {
+        photosAvailable++;
+        photoFiles += inZip.length;
+        photoBytes += inZip.fold(0, (a, e) => a + e.$2);
+      }
+    }
 
     final (child, _) = book.categories[expense ? x.sellerCategory : x.buyerCategory] ?? ('', '');
     final tags = <String>[
@@ -389,8 +432,74 @@ final Map<String, KbfTagsBuilder> kbfCategoryMap = {
     ImportResult(events: events, snaps: const [], skipped: skipped),
     KbfStats(
       photoRecords: photos,
+      photoRecordsAvailable: photosAvailable,
+      photoFiles: photoFiles,
+      photoBytes: photoBytes,
       foreign: foreign,
       sameMinute: seen.values.where((n) => n > 1).fold(0, (a, n) => a + n - 1),
     ),
   );
+}
+
+// ── 照片 ───────────────────────────────────────────────
+
+/// 一筆紀錄要匯入的照片：ZIP 內路徑 → 存到 PineCone 照片資料夾的檔名。
+class KbfPhotoJob {
+  const KbfPhotoJob(this.eventId, this.files);
+  final String eventId;
+
+  /// (ZIP 內完整路徑, 目的檔名)。
+  final List<(String, String)> files;
+}
+
+/// 目的檔名：固定加 ssj_ 前綴，重複匯入時同一張照片不會存兩份。
+String kbfPhotoFileName(String original) => 'ssj_${original.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_')}';
+
+/// 列出 [events]（importKbf 產生的）之中、照片附在備份裡的那些，要匯入哪些照片。
+List<KbfPhotoJob> kbfPhotoJobs(KbfBook book, Iterable<LedgerEvent> events) {
+  final byId = {for (final x in book.transactions) 'ssj-${x.id}': x};
+  final jobs = <KbfPhotoJob>[];
+  for (final e in events) {
+    final x = byId[e.id];
+    if (x == null || !x.hasPhoto) continue;
+    final files = <(String, String)>[
+      for (final n in x.photos)
+        if (book.photoEntries[n] != null) (book.photoEntries[n]!.$1, kbfPhotoFileName(n)),
+    ];
+    if (files.isNotEmpty) jobs.add(KbfPhotoJob(e.id, files));
+  }
+  return jobs;
+}
+
+/// 在背景 isolate 執行：從 [kbfPath] 取出 [jobs] 的照片，逐張寫到 [destDir]（一次只有一張在記憶體）。
+/// 目的檔已存在就略過（視為成功）。回傳 事件 ID → 成功存好的檔名。
+Map<String, List<String>> extractKbfPhotos(String kbfPath, String destDir, List<KbfPhotoJob> jobs) {
+  final raf = File(kbfPath).openSync();
+  final out = <String, List<String>>{};
+  try {
+    final zip = ZipReader.file(raf);
+    final byName = {for (final e in zip.entries) e.name: e};
+    for (final job in jobs) {
+      for (final (entryName, dest) in job.files) {
+        final target = File('$destDir${Platform.pathSeparator}$dest');
+        try {
+          if (!target.existsSync()) {
+            final entry = byName[entryName];
+            if (entry == null) continue;
+            final tmp = File('${target.path}.part');
+            tmp.writeAsBytesSync(zip.read(entry), flush: true);
+            tmp.renameSync(target.path);
+          }
+          out.putIfAbsent(job.eventId, () => []).add(dest);
+        } on FileSystemException {
+          // 空間不足等：略過這張，其他照片照常匯入
+        } on ZipFormatException {
+          // 這張照片損毀：略過
+        }
+      }
+    }
+  } finally {
+    raf.closeSync();
+  }
+  return out;
 }

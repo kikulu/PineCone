@@ -60,8 +60,10 @@ def build(db_path):
         money = (i % 7) * 10 + 5
         memo = "長備註" * 1000 if i == 7 else ""
         merchant = 500 if i == 1 else 0
-        photo = "a.jpg" if i == 1 else ""
-        tx.append((i, T + i * 60000, memo, 0, 1, 0, money, 0, cat, money, merchant, photo or None, photo))
+        # 1：一張照片在備份裡；2：兩張，一張在備份裡、一張只在雲端（photos 以逗號分隔）
+        photos = {1: "a.jpg", 2: "b.jpg,group4_M00_cloud.jpg"}.get(i)
+        photo_name = photos.split(",")[0] if photos else ""
+        tx.append((i, T + i * 60000, memo, 0, 1, 0, money, 0, cat, money, merchant, photos, photo_name))
     tx += [
         (1000, T + 700 * 60000, "火鍋", 0, 2, 0, 100, 0, 13, 100, 0, None, ""),          # CNY → 450
         (1001, T + 701 * 60000, "", 1, 0, 21, 40000, 3, 0, 40000, 0, None, ""),           # 收入
@@ -91,8 +93,10 @@ def main():
         z.writestr(zipfile.ZipInfo("mymoney.sqlite", (2024, 1, 2, 0, 0, 0)), bytes(data), zipfile.ZIP_DEFLATED)
         z.writestr(zipfile.ZipInfo("backup_info", (2024, 1, 2, 0, 0, 0)), b"{}")
         z.writestr(zipfile.ZipInfo("123/a.jpg", (2024, 1, 2, 0, 0, 0)), b"jpg", zipfile.ZIP_STORED)
+        z.writestr(zipfile.ZipInfo("123/b.jpg", (2024, 1, 2, 0, 0, 0)), b"bjpg", zipfile.ZIP_DEFLATED)
     with zipfile.ZipFile(OUT64, "w", zipfile.ZIP_DEFLATED) as z:
-        for name, payload in [("mymoney.sqlite", bytes(data)), ("backup_info", b"{}"), ("123/a.jpg", b"jpg")]:
+        for name, payload in [("mymoney.sqlite", bytes(data)), ("backup_info", b"{}"), ("123/a.jpg", b"jpg"),
+                              ("123/b.jpg", b"bjpg")]:
             info = zipfile.ZipInfo(name, (2024, 1, 2, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             with z.open(info, "w", force_zip64=True) as f:
