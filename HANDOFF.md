@@ -72,7 +72,7 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 
 ### 曾踩過的坑
 
-- repo 不含 `android/`：clone 或解壓後建置會報「deprecated Android v1 embedding」，先用 `fvm flutter create . --org com.kikulu --project-name pinecone --platforms android` 重建（docs/05），建議之後把 android 提交進 git
+- repo 不含 `android/`：clone 或解壓後建置會報「deprecated Android v1 embedding」或「failed to read …android\app\build.gradle」（先跑了 flutter_launcher_icons，只產生圖示資料夾）。用 `tool\setup_android.ps1` 一次處理，建議之後把 android 提交進 git
 - Scaffold 給 body 的寬度是鬆的：滿版背景的 Container 要指定 `width: double.infinity`（載入頁曾只有文字寬）
 
 - ListTile 放在有底色的 DecoratedBox 裡會報錯 → 外層用 `Material`（AppCard 已改）
@@ -95,7 +95,7 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 **待使用者在本機驗證**（v0.3.0 之後的 commit 都只通過 `tool/dartcheck.py`，尚未跑過 analyze／test）：
 - `fvm flutter analyze`、`fvm flutter test`，特別是 `test/kbf_import_test.dart`（純 Dart SQLite 解析第一次實際執行）
 - 實機「設定 → 資料 → 匯入隨手記備份」匯入實際備份，應為 16,337 筆（與 `tool/kbf2csv.py` 報告相同）
-- 本機若沒有 `android/`：照 docs/05 重建後提交 git
+- 本機若沒有 `android/`：執行 `powershell -ExecutionPolicy Bypass -File tool\setup_android.ps1`，成功後提交 git
 
 **下一步**（完整清單見 docs/06）：
 1. 驗證通過後發 v0.4.0（docs/09 D 段）

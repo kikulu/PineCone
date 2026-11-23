@@ -55,13 +55,15 @@ Requires Flutter 3.41 or later ([fvm](https://fvm.app/) recommended). Keep the p
 git clone https://github.com/<account>/pinecone.git
 cd pinecone
 
-# First time: generate platform folders (the repo only contains shared code)
-flutter create . --org com.kikulu --project-name pinecone --platforms android,ios
-git checkout -- pubspec.yaml analysis_options.yaml   # if they were changed
-rm -f test/widget_test.dart                          # remove the sample test
-
+# First time: create the Android platform folder (the repo only contains shared code)
+# Windows: powershell -ExecutionPolicy Bypass -File tool\setup_android.ps1  (add -NoFvm without fvm)
+# Other systems:
+flutter create . --org com.kikulu --project-name pinecone --platforms android
+git checkout -- pubspec.yaml analysis_options.yaml README.md
+rm -f test/widget_test.dart
 flutter pub get
-dart run flutter_launcher_icons                      # generate app icons
+dart run flutter_launcher_icons                      # must run after flutter create
+
 flutter analyze
 flutter test
 flutter run

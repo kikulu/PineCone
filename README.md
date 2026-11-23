@@ -55,13 +55,15 @@ PineCone 把每種資源當成一個**帳戶**，每件事當成一個**事件**
 git clone https://github.com/<帳號>/pinecone.git
 cd pinecone
 
-# 第一次：產生平台資料夾（repo 只收錄跨平台程式碼）
-flutter create . --org com.kikulu --project-name pinecone --platforms android,ios
-git checkout -- pubspec.yaml analysis_options.yaml   # 若被改動
-rm -f test/widget_test.dart                          # 刪除範例測試
-
+# 第一次：建立 Android 平台資料夾（repo 只收錄跨平台程式碼）
+# Windows：powershell -ExecutionPolicy Bypass -File tool\setup_android.ps1（沒用 fvm 加 -NoFvm）
+# 其他系統：
+flutter create . --org com.kikulu --project-name pinecone --platforms android
+git checkout -- pubspec.yaml analysis_options.yaml README.md
+rm -f test/widget_test.dart
 flutter pub get
-dart run flutter_launcher_icons                      # 產生 App 圖示
+dart run flutter_launcher_icons                      # 一定要在 flutter create 之後
+
 flutter analyze
 flutter test
 flutter run
