@@ -114,6 +114,30 @@ abstract class S {
   String get quickExamples;
   String get quickSend;
   String get recModeBasic;
+  String get quickEntryDesc;
+  String get detailEntryDesc;
+  String get plusOpens;
+  String get plusOpensNote;
+  String get entryLast;
+  String get entryQuick;
+  String get entryDetail;
+  String get entryAsk;
+  String get commonTags;
+  String get allTags;
+  String get manageTags;
+  String get commonPlaces;
+  String get savePlace;
+  String get placeIsSaved;
+  String placeSaved(String name);
+  String get addPlace;
+  String get editPlace;
+  String get placesNote;
+  String get noPlaces;
+  String placeDeleted(String name);
+  String get placesFromRecords;
+  String timesUsed(int n);
+  String get placeDefaultTags;
+  String placeExists(String name);
   String get recModeQuick;
   String get quickPreview;
   String get quickPreviewNone;
@@ -817,7 +841,55 @@ class SZhTw extends S {
   @override
   String get quickSend => '記下來';
   @override
-  String get recModeBasic => '基本';
+  String get recModeBasic => '詳細';
+  @override
+  String get quickEntryDesc => '打一句話就記好，例如「牛肉麵150 #午餐 @永康街」';
+  @override
+  String get detailEntryDesc => '用數字鍵盤，逐欄填寫標籤、地點、熱量、照片';
+  @override
+  String get plusOpens => '按 ＋ 開啟';
+  @override
+  String get plusOpensNote => '長按 ＋ 一律開啟快速；從流水的帳戶篩選進來時一律詳細。';
+  @override
+  String get entryLast => '上次用的模式';
+  @override
+  String get entryQuick => '快速（一句話）';
+  @override
+  String get entryDetail => '詳細';
+  @override
+  String get entryAsk => '每次詢問';
+  @override
+  String get commonTags => '常用';
+  @override
+  String get allTags => '全部標籤';
+  @override
+  String get manageTags => '管理標籤';
+  @override
+  String get commonPlaces => '常用地點';
+  @override
+  String get savePlace => '加入常用地點';
+  @override
+  String get placeIsSaved => '已在常用地點';
+  @override
+  String placeSaved(String name) => '已加入常用地點「$name」，之後選它會帶入目前的標籤';
+  @override
+  String get addPlace => '新增地點';
+  @override
+  String get editPlace => '編輯地點';
+  @override
+  String get placesNote => '記一筆的地點欄位會先列出常用地點（★），選了會一併加上它的預設標籤。拖曳左邊的把手調整順序。';
+  @override
+  String get noPlaces => '還沒有常用地點。可在記一筆的地點欄位按 ☆，或從下方紀錄裡常出現的地點加入。';
+  @override
+  String placeDeleted(String name) => '已移除常用地點「$name」（紀錄上的地點不變）';
+  @override
+  String get placesFromRecords => '紀錄裡常出現的地點';
+  @override
+  String timesUsed(int n) => '用過 $n 次';
+  @override
+  String get placeDefaultTags => '預設標籤（選這個地點時自動加上）';
+  @override
+  String placeExists(String name) => '「$name」已經在常用地點裡';
   @override
   String get recModeQuick => '快速';
   @override
@@ -2003,7 +2075,55 @@ class SEn extends S {
   @override
   String get quickSend => 'Record';
   @override
-  String get recModeBasic => 'Basic';
+  String get recModeBasic => 'Detailed';
+  @override
+  String get quickEntryDesc => 'One line and done, e.g. "Ramen 150 #Lunch @Main St"';
+  @override
+  String get detailEntryDesc => 'Number pad with fields for tags, place, calories and photos';
+  @override
+  String get plusOpens => 'Tapping + opens';
+  @override
+  String get plusOpensNote => 'Long-press + always opens Quick; from a filtered account in Flow it always opens Detailed.';
+  @override
+  String get entryLast => 'Last used mode';
+  @override
+  String get entryQuick => 'Quick (one line)';
+  @override
+  String get entryDetail => 'Detailed';
+  @override
+  String get entryAsk => 'Ask every time';
+  @override
+  String get commonTags => 'Frequent';
+  @override
+  String get allTags => 'All tags';
+  @override
+  String get manageTags => 'Manage tags';
+  @override
+  String get commonPlaces => 'Saved places';
+  @override
+  String get savePlace => 'Save place';
+  @override
+  String get placeIsSaved => 'Saved place';
+  @override
+  String placeSaved(String name) => 'Saved "$name"; picking it later adds the current tags';
+  @override
+  String get addPlace => 'Add place';
+  @override
+  String get editPlace => 'Edit place';
+  @override
+  String get placesNote => 'The place field lists saved places (★) first; picking one also adds its default tags. Drag the handle to reorder.';
+  @override
+  String get noPlaces => 'No saved places yet. Tap ☆ in the place field, or add one from the frequent places below.';
+  @override
+  String placeDeleted(String name) => 'Removed "$name" from saved places (records keep it)';
+  @override
+  String get placesFromRecords => 'Frequent in your records';
+  @override
+  String timesUsed(int n) => 'Used $n times';
+  @override
+  String get placeDefaultTags => 'Default tags (added when you pick this place)';
+  @override
+  String placeExists(String name) => '"$name" is already saved';
   @override
   String get recModeQuick => 'Quick';
   @override
@@ -3189,7 +3309,55 @@ class SKo extends S {
   @override
   String get quickSend => '기록';
   @override
-  String get recModeBasic => '기본';
+  String get recModeBasic => '상세';
+  @override
+  String get quickEntryDesc => '한 줄이면 끝, 예: 「라면 8000 #점심 @역 앞」';
+  @override
+  String get detailEntryDesc => '숫자 키패드로 태그, 장소, 칼로리, 사진을 입력';
+  @override
+  String get plusOpens => '＋를 누르면';
+  @override
+  String get plusOpensNote => '＋를 길게 누르면 항상 빠른 입력, 흐름의 계정 필터에서 열면 항상 상세입니다.';
+  @override
+  String get entryLast => '마지막으로 쓴 모드';
+  @override
+  String get entryQuick => '빠른 입력 (한 줄)';
+  @override
+  String get entryDetail => '상세';
+  @override
+  String get entryAsk => '매번 묻기';
+  @override
+  String get commonTags => '자주 사용';
+  @override
+  String get allTags => '모든 태그';
+  @override
+  String get manageTags => '태그 관리';
+  @override
+  String get commonPlaces => '자주 가는 장소';
+  @override
+  String get savePlace => '장소 저장';
+  @override
+  String get placeIsSaved => '저장된 장소';
+  @override
+  String placeSaved(String name) => '「$name」을 저장했습니다. 다음에 고르면 지금 태그가 함께 들어갑니다';
+  @override
+  String get addPlace => '장소 추가';
+  @override
+  String get editPlace => '장소 편집';
+  @override
+  String get placesNote => '장소 칸에 저장된 장소(★)가 먼저 나오고, 고르면 기본 태그도 함께 들어갑니다. 손잡이를 끌어 순서를 바꿉니다.';
+  @override
+  String get noPlaces => '저장된 장소가 없습니다. 장소 칸의 ☆를 누르거나 아래 자주 나온 장소에서 추가하세요.';
+  @override
+  String placeDeleted(String name) => '「$name」을 저장 목록에서 뺐습니다 (기록은 그대로)';
+  @override
+  String get placesFromRecords => '기록에 자주 나온 장소';
+  @override
+  String timesUsed(int n) => '$n번 사용';
+  @override
+  String get placeDefaultTags => '기본 태그 (이 장소를 고르면 자동 추가)';
+  @override
+  String placeExists(String name) => '「$name」은 이미 저장되어 있습니다';
   @override
   String get recModeQuick => '빠른 입력';
   @override
@@ -4375,7 +4543,55 @@ class SJa extends S {
   @override
   String get quickSend => '記録する';
   @override
-  String get recModeBasic => '基本';
+  String get recModeBasic => '詳細';
+  @override
+  String get quickEntryDesc => 'ひとことで記録、例：「ラーメン 900 #昼食 @駅前」';
+  @override
+  String get detailEntryDesc => 'テンキーでタグ・場所・カロリー・写真を入力';
+  @override
+  String get plusOpens => '＋を押したとき';
+  @override
+  String get plusOpensNote => '＋の長押しは常にクイック、フローの口座フィルターから開くと常に詳細です。';
+  @override
+  String get entryLast => '前回のモード';
+  @override
+  String get entryQuick => 'クイック（ひとこと）';
+  @override
+  String get entryDetail => '詳細';
+  @override
+  String get entryAsk => '毎回選ぶ';
+  @override
+  String get commonTags => 'よく使う';
+  @override
+  String get allTags => 'すべてのタグ';
+  @override
+  String get manageTags => 'タグを管理';
+  @override
+  String get commonPlaces => 'よく行く場所';
+  @override
+  String get savePlace => '場所を保存';
+  @override
+  String get placeIsSaved => '保存済みの場所';
+  @override
+  String placeSaved(String name) => '「$name」を保存しました。次に選ぶと今のタグも入ります';
+  @override
+  String get addPlace => '場所を追加';
+  @override
+  String get editPlace => '場所を編集';
+  @override
+  String get placesNote => '場所欄には保存した場所（★）が先に出て、選ぶと既定のタグも入ります。ハンドルをドラッグして並べ替えます。';
+  @override
+  String get noPlaces => '保存した場所はまだありません。場所欄の ☆ か、下のよく出てくる場所から追加できます。';
+  @override
+  String placeDeleted(String name) => '「$name」を保存から外しました（記録はそのまま）';
+  @override
+  String get placesFromRecords => '記録によく出てくる場所';
+  @override
+  String timesUsed(int n) => '$n 回使用';
+  @override
+  String get placeDefaultTags => '既定のタグ（この場所を選ぶと自動で追加）';
+  @override
+  String placeExists(String name) => '「$name」はすでに保存されています';
   @override
   String get recModeQuick => 'クイック';
   @override

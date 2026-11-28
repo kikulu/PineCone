@@ -405,6 +405,9 @@ class LedgerSettings {
   /// 記一筆各分頁的預設欄位，key 為分頁 id。
   Map<String, TabDefaults> recordDefaults;
 
+  /// 常用地點（依使用者排列的順序）。
+  List<PlaceDef> places;
+
   LedgerSettings({
     required this.accounts,
     required this.metrics,
@@ -412,7 +415,19 @@ class LedgerSettings {
     required this.tags,
     this.startTab = '',
     Map<String, TabDefaults>? recordDefaults,
-  }) : recordDefaults = recordDefaults ?? {};
+    List<PlaceDef>? places,
+  })  : recordDefaults = recordDefaults ?? {},
+        places = places ?? [];
+
+  /// 名稱相同（不分大小寫、去頭尾空白）的常用地點。
+  PlaceDef? placeNamed(String name) {
+    final k = name.trim().toLowerCase();
+    if (k.isEmpty) return null;
+    for (final p in places) {
+      if (p.name.toLowerCase() == k) return p;
+    }
+    return null;
+  }
 
   /// 某分頁的預設欄位；沒有設定時建立一份空的（呼叫端修改後要存檔）。
   TabDefaults defaultsOf(String tabId) => recordDefaults.putIfAbsent(tabId, TabDefaults.new);
@@ -445,6 +460,11 @@ class LedgerSettings {
         for (final e in recTabs.entries)
           if (e.value is Map) e.key: TabDefaults.fromJson((e.value as Map).cast<String, dynamic>()),
       },
+      places: [
+        if (j['places'] is List)
+          for (final e in j['places'] as List)
+            if (e is Map) PlaceDef.fromJson(e.cast<String, dynamic>()),
+      ].where((p) => p.name.isNotEmpty).toList(),
     );
   }
 
@@ -460,6 +480,30 @@ class LedgerSettings {
               if (!e.value.isEmpty) e.key: e.value.toJson(),
           },
         },
+        if (places.isNotEmpty) 'places': places.map((p) => p.toJson()).toList(),
+      };
+}
+
+/// 常用地點：選了之後帶入名稱，並加上它的預設標籤（例如「全家」→ 便利商店）。
+class PlaceDef {
+  PlaceDef(String name, {List<String>? tags, this.icon = ''})
+      : name = name.trim(),
+        tags = tags ?? [];
+
+  String name;
+  List<String> tags;
+  String icon;
+
+  factory PlaceDef.fromJson(Map<String, dynamic> j) => PlaceDef(
+        '${j['n'] ?? ''}',
+        tags: ((j['t'] as List?) ?? const []).map((e) => '$e').where((e) => e.isNotEmpty).toList(),
+        icon: '${j['i'] ?? ''}',
+      );
+
+  Map<String, dynamic> toJson() => {
+        'n': name,
+        if (tags.isNotEmpty) 't': tags,
+        if (icon.isNotEmpty) 'i': icon,
       };
 }
 

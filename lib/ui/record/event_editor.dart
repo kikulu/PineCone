@@ -6,6 +6,7 @@ import '../../state/ledger_store.dart';
 import '../../theme/app_theme.dart';
 import '../../data/photo_store.dart';
 import '../common/photos.dart';
+import '../common/tag_selector.dart';
 import '../common/widgets.dart';
 import '../../l10n/l10n.dart';
 
@@ -176,12 +177,10 @@ class _EventEditorState extends State<EventEditor> {
     }
   }
 
-  /// 可選的標籤：這筆紀錄所屬分頁的標籤，再加上已選但不在清單裡的。
-  List<String> _tagChoices(LedgerStore store) {
+  /// 這筆紀錄所屬的分頁（標籤選擇器的常用排名與標籤清單依分頁）。
+  String get _tabId {
     final e = widget.event;
-    final tabId = e == null ? 'out' : tabOfEvent(e).id;
-    final names = [for (final t in store.tagsOf(tabId)) t.name];
-    return [...names, ...tags.where((t) => !names.contains(t))];
+    return e == null ? 'out' : tabOfEvent(e).id;
   }
 
   @override
@@ -277,25 +276,14 @@ class _EventEditorState extends State<EventEditor> {
             const SizedBox(height: 4),
             MuteText(tr.tags),
             const SizedBox(height: 4),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final n in Need.values)
-                ChoiceChip(
-                  label: Text('${n.icon} ${n.label}'),
-                  selected: need == n,
-                  showCheckmark: false,
-                  onSelected: (v) => setState(() => need = v ? n : null),
-                ),
-            ]),
-            const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final t in _tagChoices(store))
-                FilterChip(
-                  label: Text('${store.tagIcon(t) ?? ''} $t'.trim()),
-                  selected: tags.contains(t),
-                  showCheckmark: false,
-                  onSelected: (_) => _toggleTag(t),
-                ),
-            ]),
+            // 已選的排最上面；其他從常用、搜尋或展開「全部標籤」找，不再一次攤開所有標籤
+            TagSelector(
+              tabId: _tabId,
+              selected: tags,
+              onToggle: _toggleTag,
+              need: _tabId == 'in' ? null : need,
+              onNeed: _tabId == 'in' ? null : (n) => setState(() => need = n),
+            ),
             const SizedBox(height: 8),
           ],
           if (showPlace) ...[
@@ -303,11 +291,32 @@ class _EventEditorState extends State<EventEditor> {
             const SizedBox(height: 4),
             TextField(
               controller: placeCtl,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: tr.placeHintOut,
                 prefixIcon: Icon(Icons.place_outlined, color: p.accentDeep),
               ),
             ),
+            const SizedBox(height: 6),
+            // 常用地點（★）在前，再接最近用過的；常用地點會一併加上它的標籤
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final (name, saved) in store.placeSuggestions(query: placeCtl.text, limit: 8))
+                ActionChip(
+                  avatar: Icon(saved ? Icons.star : Icons.history, size: 16, color: saved ? p.accent : p.mute),
+                  label: Text(name, style: const TextStyle(fontSize: 13)),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => setState(() {
+                    placeCtl.text = name;
+                    for (final t in store.settings.placeNamed(name)?.tags ?? const <String>[]) {
+                      if (!tags.contains(t)) {
+                        tags.add(t);
+                        tagsTouched = true;
+                        showTags = true;
+                      }
+                    }
+                  }),
+                ),
+            ]),
             const SizedBox(height: 12),
           ],
           if (showPhotos) ...[

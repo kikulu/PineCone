@@ -46,7 +46,11 @@ class LedgerStore extends ChangeNotifier {
   }
 
   // ---------- 存檔 ----------
+  /// 每次資料變動就加一，讓畫面上的統計（例如常用標籤排名）知道何時要重算。
+  int revision = 0;
+
   void _changed() {
+    revision++;
     notifyListeners();
     _saveTimer?.cancel();
     _saveTimer = Timer(_saveDelay, flush);
@@ -225,6 +229,71 @@ class LedgerStore extends ChangeNotifier {
   // ---------- 設定 ----------
   /// 在設定頁直接修改物件欄位後呼叫。
   void settingsChanged() => _changed();
+
+  // ── 常用地點 ─────────────────────────────────────────
+
+  /// 加入常用地點；名稱已存在時更新它的標籤，回傳該地點。
+  PlaceDef savePlace(String name, {List<String> tags = const []}) {
+    final existing = settings.placeNamed(name);
+    if (existing != null) {
+      if (tags.isNotEmpty) existing.tags = [...tags];
+      _changed();
+      return existing;
+    }
+    final p = PlaceDef(name, tags: [...tags]);
+    settings.places.add(p);
+    _changed();
+    return p;
+  }
+
+  /// 移除常用地點，回傳原本的位置（給復原用）。紀錄上的地點不受影響。
+  int removePlace(PlaceDef p) {
+    final i = settings.places.indexOf(p);
+    if (i >= 0) {
+      settings.places.removeAt(i);
+      _changed();
+    }
+    return i;
+  }
+
+  void restorePlace(int index, PlaceDef p) {
+    settings.places.insert(index.clamp(0, settings.places.length), p);
+    _changed();
+  }
+
+  void reorderPlaces(int from, int to) {
+    final p = settings.places.removeAt(from);
+    settings.places.insert(to > from ? to - 1 : to, p);
+    _changed();
+  }
+
+  /// 紀錄裡最常出現、還沒加入常用的地點（給「從紀錄加入」）：(名稱, 次數)。
+  List<(String, int)> frequentUnsavedPlaces({int limit = 10}) {
+    final count = <String, int>{};
+    for (final m in data.months.values) {
+      for (final e in m.events) {
+        final pl = e.place;
+        if (pl != null && settings.placeNamed(pl) == null) count[pl] = (count[pl] ?? 0) + 1;
+      }
+    }
+    final out = count.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    return [for (final e in out.take(limit)) (e.key, e.value)];
+  }
+
+  /// 地點建議：常用地點在前（符合 [query] 的），再接最近用過、還沒加入常用的。
+  List<(String, bool)> placeSuggestions({String query = '', int? dir, int limit = 12}) {
+    final k = query.trim().toLowerCase();
+    bool hit(String n) => k.isEmpty || (n.toLowerCase().contains(k) && n.toLowerCase() != k);
+    final out = <(String, bool)>[
+      for (final p in settings.places)
+        if (hit(p.name)) (p.name, true),
+    ];
+    for (final r in recentPlaces(dir: dir, limit: limit * 2)) {
+      if (out.length >= limit) break;
+      if (hit(r) && settings.placeNamed(r) == null) out.add((r, false));
+    }
+    return out.take(limit).toList();
+  }
 
   void addAccount() {
     accounts.add(Account(id: 'a${newId()}', name: tr.dNewAccount, unit: tr.dTimesUnit, icon: '⭐'));

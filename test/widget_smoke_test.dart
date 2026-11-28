@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinecone/app.dart';
 import 'package:pinecone/data/ledger_repository.dart';
+import 'package:pinecone/l10n/l10n.dart';
 import 'package:pinecone/legal.dart';
 import 'package:pinecone/logic/dates.dart';
 import 'package:pinecone/state/ledger_store.dart';
@@ -51,10 +52,15 @@ void main() {
       await tester.tap(find.text(k).last);
     }
     await tester.pump();
-    // 點「標籤」欄位，下方面板換成標籤選擇器
+    // 點「標籤」欄位，下方面板換成標籤選擇器；常用列看得到「餐飲」，全部標籤預設收合
     await tester.tap(find.text('標籤'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('餐飲'));
+    expect(find.text('全部標籤'), findsOneWidget);
+    // 逐字建議：打一個「餐」就出現「餐飲」
+    final search = find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == tr.searchOrAddTag);
+    await tester.enterText(search, '餐');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilterChip, '${store.tagIcon('餐飲') ?? '#'} 餐飲').first);
     await tester.pump();
     await tester.tap(find.text('✓ 保存'));
     await tester.pumpAndSettle();

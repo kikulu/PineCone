@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state/ui_prefs.dart';
 import '../theme/app_theme.dart';
+import 'common/widgets.dart';
 import 'flow/flow_page.dart';
 import 'home/home_page.dart';
 import 'record/record_page.dart';
@@ -124,9 +125,7 @@ class _BottomBar extends StatelessWidget {
       child: Center(
         child: GestureDetector(
           key: const ValueKey('fab'),
-          onTap: () => nav.index == 1
-              ? openRecordPage(context, account: nav.flowFilterAccount, day: nav.flowRecordDay)
-              : openRecordPage(context),
+          onTap: () => _onAdd(context, nav),
           // 長按直接進入快速（一句話）模式
           onLongPress: () => openRecordPage(context, quick: true, day: nav.index == 1 ? nav.flowRecordDay : null),
           child: Container(
@@ -165,3 +164,60 @@ class _BottomBar extends StatelessWidget {
     );
   }
 }
+
+/// 底部 ＋：依設定「按 ＋ 開啟」決定快速或詳細；從流水的帳戶篩選進來時一律詳細（要帶入帳戶）。
+Future<void> _onAdd(BuildContext context, NavController nav) async {
+  final day = nav.index == 1 ? nav.flowRecordDay : null;
+  final account = nav.index == 1 ? nav.flowFilterAccount : null;
+  if (account != null) return openRecordPage(context, account: account, day: day, quick: false);
+  final bool? quick = switch (UiPrefsScope.read(context).recordEntry) {
+    'quick' => true,
+    'detail' => false,
+    'ask' => await chooseRecordMode(context),
+    _ => null, // 上次用的模式
+  };
+  if (!context.mounted) return;
+  if (UiPrefsScope.read(context).recordEntry == 'ask' && quick == null) return; // 取消
+  return openRecordPage(context, day: day, quick: quick);
+}
+
+/// 「每次詢問」時的選單：快速一句話，或詳細記錄。取消時回傳 null。
+Future<bool?> chooseRecordMode(BuildContext context) => showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) {
+        final p = Palette.of(c);
+        Widget option(bool quick, IconData icon, String title, String desc) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Material(
+                color: p.soft,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.of(c).pop(quick),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(children: [
+                      Icon(icon, size: 28, color: p.accentDeep),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 2),
+                          MuteText(desc, size: 13),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            );
+        return SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            option(true, Icons.bolt, tr.recModeQuick, tr.quickEntryDesc),
+            option(false, Icons.dialpad, tr.recModeBasic, tr.detailEntryDesc),
+            const SizedBox(height: 6),
+          ]),
+        );
+      },
+    );

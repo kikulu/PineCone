@@ -18,6 +18,7 @@ import '../../state/ledger_store.dart';
 import '../../state/ui_prefs.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import '../common/tag_selector.dart';
 import '../record/record_page.dart';
 import '../startup/startup_pages.dart';
 import 'import_page.dart';
@@ -77,6 +78,7 @@ class SettingsPage extends StatelessWidget {
           _NavTile(icon: Icons.monitor_weight_outlined, title: tr.bodyMetrics, value: tr.countUnit(s.metrics.length), page: const MetricsPage()),
           _NavTile(icon: Icons.sell_outlined, title: tr.tags, value: tr.countUnit(tagCount), page: const TagsPage()),
           _NavTile(icon: Icons.star_border, title: tr.commonTemplates, value: tr.countUnit(s.templates.length), page: const TemplatesPage()),
+          _NavTile(icon: Icons.place_outlined, title: tr.commonPlaces, value: tr.countUnit(s.places.length), page: const PlacesPage()),
           _NavTile(icon: Icons.edit_note, title: tr.recordDefaults, page: const RecordDefaultsPage()),
         ]),
         SectionHeader(tr.secData),
@@ -664,13 +666,26 @@ class RecordDefaultsPage extends StatelessWidget {
         child: MuteText(tr.recordDefaultsNote),
       ),
       AppCard(
-        child: _Field(
-          tr.startTab,
-          _drop<String>(starts.containsKey(s.startTab) ? s.startTab : '', starts, (v) {
-            s.startTab = v;
-            store.settingsChanged();
-          }),
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _Field(
+            tr.plusOpens,
+            _drop<String>(
+              UiPrefsScope.of(context).recordEntry,
+              {for (final m in UiPrefs.recordEntryModes) m: UiPrefs.recordEntryName(m)},
+              (v) => UiPrefsScope.read(context).setRecordEntry(v),
+            ),
+          ),
+          const SizedBox(height: 4),
+          MuteText(tr.plusOpensNote, size: 12),
+          const SizedBox(height: 12),
+          _Field(
+            tr.startTab,
+            _drop<String>(starts.containsKey(s.startTab) ? s.startTab : '', starts, (v) {
+              s.startTab = v;
+              store.settingsChanged();
+            }),
+          ),
+        ]),
       ),
       SectionHeader(tr.perTabDefaults),
       _NavGroup(children: [
@@ -1009,6 +1024,167 @@ class TemplatesPage extends StatelessWidget {
           ),
       ]),
     ]);
+  }
+}
+
+// ---------- 常用地點 ----------
+
+/// 常用地點：排序、編輯名稱與預設標籤、刪除（可復原），以及從紀錄裡常出現的地點一鍵加入。
+class PlacesPage extends StatelessWidget {
+  const PlacesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final store = LedgerScope.of(context);
+    final places = store.settings.places;
+    final frequent = store.frequentUnsavedPlaces();
+    return _SubPage(
+      title: tr.commonPlaces,
+      actions: [
+        IconButton(tooltip: tr.addPlace, icon: const Icon(Icons.add), onPressed: () => editPlace(context, null)),
+      ],
+      children: [
+        Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 10), child: MuteText(tr.placesNote)),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: places.isEmpty
+              ? Padding(padding: const EdgeInsets.all(18), child: Center(child: MuteText(tr.noPlaces)))
+              : ReorderableListView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  onReorder: store.reorderPlaces,
+                  children: [
+                    for (var i = 0; i < places.length; i++)
+                      ListTile(
+                        key: ObjectKey(places[i]),
+                        leading: ReorderableDragStartListener(index: i, child: const Icon(Icons.drag_handle)),
+                        title: Text('${places[i].icon.isEmpty ? '' : '${places[i].icon} '}${places[i].name}'),
+                        subtitle: places[i].tags.isEmpty
+                            ? null
+                            : Text(places[i].tags.map((t) => '#$t').join(' '), style: const TextStyle(fontSize: 12)),
+                        onTap: () => editPlace(context, places[i]),
+                        trailing: IconButton(
+                          icon: Icon(Icons.delete_outline, color: p.outflow),
+                          onPressed: () {
+                            final place = places[i];
+                            final at = store.removePlace(place);
+                            showToast(context, tr.placeDeleted(place.name),
+                                actionLabel: tr.undo, onAction: () => store.restorePlace(at, place));
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+        if (frequent.isNotEmpty) ...[
+          SectionHeader(tr.placesFromRecords),
+          _NavGroup(children: [
+            for (final (name, n) in frequent)
+              ListTile(
+                leading: Icon(Icons.history, color: p.mute),
+                title: Text(name),
+                subtitle: Text(tr.timesUsed(n), style: const TextStyle(fontSize: 12)),
+                trailing: IconButton(
+                  tooltip: tr.addPlace,
+                  icon: Icon(Icons.add_circle_outline, color: p.accentDeep),
+                  onPressed: () => store.savePlace(name, tags: _commonTagsAt(store, name)),
+                ),
+              ),
+          ]),
+        ],
+      ],
+    );
+  }
+
+  /// 在這個地點最常用的標籤（最多 3 個），加入常用時當預設標籤。
+  static List<String> _commonTagsAt(LedgerStore store, String place) {
+    final count = <String, int>{};
+    for (final m in store.data.months.values) {
+      for (final e in m.events) {
+        if (e.place != place) continue;
+        for (final t in e.effectiveTags) {
+          count[t] = (count[t] ?? 0) + 1;
+        }
+      }
+    }
+    final out = count.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    return [for (final e in out.take(3)) e.key];
+  }
+
+  /// 新增（[place] 為 null）或編輯常用地點：名稱、圖示、預設標籤。
+  static Future<void> editPlace(BuildContext context, PlaceDef? place) async {
+    final store = LedgerScope.read(context);
+    final nameCtl = TextEditingController(text: place?.name ?? '');
+    final tags = List.of(place?.tags ?? const <String>[]);
+    var icon = place?.icon ?? '';
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(place == null ? tr.addPlace : tr.editPlace, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 12),
+              Row(children: [
+                TagIconButton(icon: icon, size: 44, onChanged: (v) => set(() => icon = v)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: nameCtl,
+                    autofocus: place == null,
+                    decoration: InputDecoration(hintText: tr.placeHintOut),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 14),
+              MuteText(tr.placeDefaultTags),
+              const SizedBox(height: 6),
+              TagSelector(
+                tabId: 'out',
+                selected: tags,
+                onToggle: (t) => set(() {
+                  if (!tags.remove(t)) tags.add(t);
+                }),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () {
+                    final name = nameCtl.text.trim();
+                    if (name.isEmpty) return;
+                    final dup = store.settings.placeNamed(name);
+                    if (dup != null && dup != place) {
+                      showToast(c, tr.placeExists(name));
+                      return;
+                    }
+                    if (place == null) {
+                      store.savePlace(name, tags: tags).icon = icon;
+                    } else {
+                      place
+                        ..name = name
+                        ..tags = tags
+                        ..icon = icon;
+                    }
+                    store.settingsChanged();
+                    Navigator.of(c).pop();
+                  },
+                  child: Text(tr.save),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    // 底部面板關閉動畫期間 TextField 還在用 controller，晚一點再釋放
+    Future<void>.delayed(const Duration(milliseconds: 600), nameCtl.dispose);
   }
 }
 

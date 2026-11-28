@@ -88,9 +88,9 @@ void main() {
       await tester.pump();
     }
     await tapIfAny(find.text(tr.tags));
-    await tapIfAny(find.text(Need.essential.label));
-    await tapIfAny(find.text(tr.tagDining));
-    await tapIfAny(find.text(tr.tagLunch));
+    await tapIfAny(find.textContaining(Need.essential.label));
+    await tapIfAny(find.textContaining(tr.tagDining));
+    await tapIfAny(find.textContaining(tr.tagLunch));
     await shot('record');
     await tester.tap(find.text(tr.saveCheck));
     await tester.pumpAndSettle();

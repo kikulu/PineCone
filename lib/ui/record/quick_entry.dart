@@ -23,6 +23,11 @@ import '../common/widgets.dart';
       tags.add(t);
     }
   }
+  // 常用地點的預設標籤（例如 @全家 → 便利商店）
+  final place = r.place == null ? null : store.settings.placeNamed(r.place!);
+  for (final t in place?.tags ?? const <String>[]) {
+    if (!tags.contains(t)) tags.add(t);
+  }
   return (
     r: r,
     event: LedgerEvent(
@@ -137,9 +142,7 @@ class _QuickEntryViewState extends State<QuickEntryView> {
     final store = LedgerScope.of(context);
     final q = _tagQuery();
     final pq = q == null ? _placeQuery() : null;
-    final places = pq == null
-        ? const <String>[]
-        : store.recentPlaces().where((x) => pq.isEmpty || x.toLowerCase().contains(pq.toLowerCase())).toList();
+    final places = pq == null ? const <(String, bool)>[] : store.placeSuggestions(query: pq);
     return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
       MuteText(tr.quickSubtitle, size: 13),
       const SizedBox(height: 10),
@@ -186,8 +189,8 @@ class _QuickEntryViewState extends State<QuickEntryView> {
           MuteText(tr.placeHintOut, size: 13)
         else
           Wrap(children: [
-            for (final x in places)
-              _chip(p, '📍 $x', () => _set(ctl.text.replaceFirst(RegExp(r'[@＠][^\s#]*$'), '@$x '))),
+            for (final (x, saved) in places)
+              _chip(p, '${saved ? '⭐' : '📍'} $x', () => _set(ctl.text.replaceFirst(RegExp(r'[@＠][^\s#]*$'), '@$x '))),
           ]),
       ] else ...[
         MuteText(tr.quickTryExamples, size: 12),

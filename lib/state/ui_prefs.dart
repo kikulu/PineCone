@@ -87,6 +87,7 @@ const reportSections = <ReportSection>[
 class UiPrefs extends ChangeNotifier {
   static const _kOn = 'onehand_on';
   static const _kRecQuick = 'record_quick';
+  static const _kRecEntry = 'record_entry';
   static const _kSide = 'onehand_side';
   static const _kOrder = 'home_order';
   static const _kHidden = 'home_hidden';
@@ -110,8 +111,12 @@ class UiPrefs extends ChangeNotifier {
 
   bool oneHand = false;
 
-  /// 記一筆上次用的模式：false 為基本（鍵盤），true 為快速（一句話）。
+  /// 記一筆上次用的模式：false 為詳細（鍵盤與欄位），true 為快速（一句話）。
   bool recordQuick = false;
+
+  /// 按底部 ＋ 時開啟：last 上次用的模式、quick 快速、detail 詳細、ask 每次詢問。
+  String recordEntry = 'last';
+  static const recordEntryModes = ['last', 'quick', 'detail', 'ask'];
   Hand hand = Hand.right;
 
   /// 首頁區塊順序（id）。
@@ -127,6 +132,8 @@ class UiPrefs extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     oneHand = p.getBool(_kOn) ?? false;
     recordQuick = p.getBool(_kRecQuick) ?? false;
+    final entry = p.getString(_kRecEntry);
+    recordEntry = recordEntryModes.contains(entry) ? entry! : 'last';
     hand = p.getString(_kSide) == 'left' ? Hand.left : Hand.right;
     homeOrder = _normalizeOrder(p.getStringList(_kOrder));
     homeHidden = (p.getStringList(_kHidden) ?? const []).toSet();
@@ -159,6 +166,20 @@ class UiPrefs extends ChangeNotifier {
     notifyListeners();
     (await SharedPreferences.getInstance()).setBool(_kOn, v);
   }
+
+  Future<void> setRecordEntry(String v) async {
+    if (!recordEntryModes.contains(v) || recordEntry == v) return;
+    recordEntry = v;
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setString(_kRecEntry, v);
+  }
+
+  static String recordEntryName(String v) => switch (v) {
+        'quick' => tr.entryQuick,
+        'detail' => tr.entryDetail,
+        'ask' => tr.entryAsk,
+        _ => tr.entryLast,
+      };
 
   Future<void> setRecordQuick(bool v) async {
     if (recordQuick == v) return;
