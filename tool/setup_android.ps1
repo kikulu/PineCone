@@ -40,6 +40,17 @@ if (-not (Select-String -Path $gp -Pattern '^kotlin.incremental=' -Quiet)) {
     Add-Content -Path $gp -Value "`nkotlin.incremental=false"
 }
 
+# 專案與 pub 快取在不同磁碟時，Kotlin 有時仍會印出 "Could not close incremental caches / different roots"。
+# 最穩的解法是把 pub 快取放到和專案同一個磁碟。
+$pubCache = if ($env:PUB_CACHE) { $env:PUB_CACHE } else { Join-Path $env:LOCALAPPDATA 'Pub\Cache' }
+$projDrive = [IO.Path]::GetPathRoot((Get-Location).Path)
+$pubDrive = [IO.Path]::GetPathRoot($pubCache)
+if ($projDrive -and $pubDrive -and ($projDrive.ToUpper() -ne $pubDrive.ToUpper())) {
+    Write-Warning "專案在 $projDrive、pub 快取在 $pubDrive（$pubCache）。若建置出現 'different roots' 錯誤，執行："
+    Write-Host "  setx PUB_CACHE `"$($projDrive)pub-cache`"   # 之後重開終端機" -ForegroundColor Yellow
+    Write-Host '  fvm flutter clean; fvm flutter pub get' -ForegroundColor Yellow
+}
+
 # 4. App 名稱
 $mf = 'android/app/src/main/AndroidManifest.xml'
 $xml = Get-Content -Raw -Encoding UTF8 $mf
