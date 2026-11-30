@@ -261,9 +261,10 @@ class LedgerStore extends ChangeNotifier {
     _changed();
   }
 
+  /// [to] 為移除舊位置後的目標位置（ReorderableListView.onReorderItem 的規格）。
   void reorderPlaces(int from, int to) {
     final p = settings.places.removeAt(from);
-    settings.places.insert(to > from ? to - 1 : to, p);
+    settings.places.insert(to.clamp(0, settings.places.length), p);
     _changed();
   }
 

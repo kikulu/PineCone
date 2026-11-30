@@ -59,8 +59,7 @@ cd pinecone
 # Windows: powershell -ExecutionPolicy Bypass -File tool\setup_android.ps1  (add -NoFvm without fvm)
 # Other systems:
 flutter create . --org com.kikulu --project-name pinecone --platforms android
-git checkout -- pubspec.yaml analysis_options.yaml README.md
-rm -f test/widget_test.dart
+git checkout -- pubspec.yaml analysis_options.yaml README.md test/widget_test.dart
 flutter pub get
 dart run flutter_launcher_icons                      # must run after flutter create
 

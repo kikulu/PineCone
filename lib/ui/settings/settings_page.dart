@@ -1054,7 +1054,7 @@ class PlacesPage extends StatelessWidget {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   buildDefaultDragHandles: false,
-                  onReorder: store.reorderPlaces,
+                  onReorderItem: store.reorderPlaces,
                   children: [
                     for (var i = 0; i < places.length; i++)
                       ListTile(

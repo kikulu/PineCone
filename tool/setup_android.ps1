@@ -29,10 +29,9 @@ if (-not (Test-Path 'android/app/build.gradle.kts') -and -not (Test-Path 'androi
     Write-Host 'android/ 已存在，只補設定' -ForegroundColor Green
 }
 
-# 2. flutter create 產生的範例測試與覆寫過的檔案還原
-Remove-Item 'test/widget_test.dart' -ErrorAction SilentlyContinue
+# 2. 還原被 flutter create 改動的檔案（test/widget_test.dart 是專案自己的測試，flutter create 不會覆寫）
 if (Test-Path '.git') {
-    try { git checkout -- pubspec.yaml analysis_options.yaml README.md } catch { Write-Warning "還原檔案失敗：$_" }
+    try { git checkout -- pubspec.yaml analysis_options.yaml README.md test/widget_test.dart } catch { Write-Warning "還原檔案失敗：$_" }
 }
 
 # 3. 專案與 pub 快取在不同磁碟時 Kotlin 增量編譯會失敗

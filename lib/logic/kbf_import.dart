@@ -404,10 +404,10 @@ final Map<String, KbfTagsBuilder> kbfCategoryMap = {
       }
     }
     if (o.account == KbfAccountMode.tag && accName.isNotEmpty) tags.add(accName);
-    final unique = <String>[
+    final unique = <String>{
       for (final s in tags)
         if (s.trim().isNotEmpty) s.trim(),
-    ].toSet().toList();
+    }.toList();
 
     var title = x.memo.isNotEmpty ? x.memo : (unique.isNotEmpty ? unique.first : (expense ? t.expense : t.income));
     if (o.account == KbfAccountMode.title && accName.isNotEmpty) title = '$title（$accName）';

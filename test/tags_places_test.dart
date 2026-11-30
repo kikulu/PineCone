@@ -89,6 +89,10 @@ void main() {
       expect(s.settings.placeNamed('全家')!.tags, ['早餐']);
       s.reorderPlaces(1, 0);
       expect(s.settings.places.first.name, '星巴克');
+      // onReorderItem 的 to 已扣掉移除的那一格：把第一個移到最後 = (0, 1)
+      s.reorderPlaces(0, 1);
+      expect(s.settings.places.map((p) => p.name), ['全家', '星巴克']);
+      s.reorderPlaces(1, 0);
       final p = s.settings.places.first;
       final at = s.removePlace(p);
       expect(s.settings.places.map((p) => p.name), ['全家']);
