@@ -57,6 +57,47 @@ DateSpan yearSpan(DateTime d) => DateSpan(DateTime(d.year), DateTime(d.year + 1)
 
 DateSpan periodSpan(Period p, DateTime d) => p == Period.month ? monthSpan(d) : daySpan(d);
 
+/// 流水頁的時間範圍：一天、一週（週一起算）、一個月、一年。
+enum FlowRange { day, week, month, year }
+
+/// [d] 所在的那個範圍。
+DateSpan rangeSpan(FlowRange r, DateTime d) => switch (r) {
+      FlowRange.day => daySpan(d),
+      FlowRange.week => weekSpan(d),
+      FlowRange.month => monthSpan(d),
+      FlowRange.year => yearSpan(d),
+    };
+
+/// 往前（負）或往後（正）移 [n] 個範圍，回傳新範圍的起點。
+DateTime shiftRange(FlowRange r, DateTime d, int n) {
+  final s = rangeSpan(r, d).start;
+  return switch (r) {
+    FlowRange.day => DateTime(s.year, s.month, s.day + n),
+    FlowRange.week => DateTime(s.year, s.month, s.day + 7 * n),
+    FlowRange.month => DateTime(s.year, s.month + n),
+    FlowRange.year => DateTime(s.year + n),
+  };
+}
+
+/// 範圍的標題：「今天 11月30日 週一」「11/24 - 11/30」「2026年11月」「2026年」。
+/// 週跨年或不在今年時，週的標題加上年份。
+String rangeLabel(FlowRange r, DateTime d, {DateTime? now}) {
+  final sp = rangeSpan(r, d);
+  final n = now ?? DateTime.now();
+  switch (r) {
+    case FlowRange.day:
+      return dayLabel(sp.start, now: n);
+    case FlowRange.week:
+      final last = DateTime(sp.end.year, sp.end.month, sp.end.day - 1);
+      final label = '${md(sp.start)} - ${md(last)}';
+      return (sp.start.year != n.year || last.year != n.year) ? '${tr.yearOnly(sp.start.year)} $label' : label;
+    case FlowRange.month:
+      return tr.yearMonth(sp.start.year, sp.start.month);
+    case FlowRange.year:
+      return tr.yearOnly(sp.start.year);
+  }
+}
+
 bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
 /// 「今天 11月2日 週一」

@@ -190,6 +190,35 @@ void main() {
     expect(store.eventsOnDay(DateTime.now()), isEmpty);
   });
 
+  testWidgets('首頁收支概覽：點本週進流水的週範圍，可切到上一週', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final store = LedgerStore(MemoryLedgerRepository(), saveDelay: Duration.zero);
+    final prefs = UiPrefs()..disclaimerAccepted = disclaimerVersion;
+    await tester.pumpWidget(PineConeApp(store: store, prefs: prefs));
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('period-1'));
+    await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    final now = DateTime.now();
+    expect(find.text(rangeLabel(FlowRange.week, now)), findsOneWidget);
+    await tester.tap(find.byTooltip(tr.prevPeriod).first);
+    await tester.pumpAndSettle();
+    expect(find.text(rangeLabel(FlowRange.week, shiftRange(FlowRange.week, now, -1))), findsOneWidget);
+
+    // 切到「月」：標題變成年月
+    await tester.tap(find.text(tr.rangeMonth));
+    await tester.pumpAndSettle();
+    expect(find.text(tr.rangeMonth), findsOneWidget);
+    expect(find.textContaining('年'), findsWidgets);
+  });
+
   testWidgets('首次開啟：免責聲明需勾選同意才能進入主畫面', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);

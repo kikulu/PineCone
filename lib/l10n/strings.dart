@@ -193,6 +193,16 @@ abstract class S {
   String get prevYear;
   String get nextYear;
   String get prevMonth;
+  String get prevPeriod;
+  String get nextPeriod;
+  String get pickPeriod;
+  String get rangeDay;
+  String get rangeWeek;
+  String get rangeMonth;
+  String get rangeYear;
+  String get noMatchInRange;
+  String flowRangeSummary(int n, String expense);
+  String todayValue(String v);
   String get nextMonth;
   String accountThisMonth(String name, String tag);
   String get recordTitle;
@@ -1000,6 +1010,26 @@ class SZhTw extends S {
   String get nextYear => '下一年';
   @override
   String get prevMonth => '上個月';
+  @override
+  String get prevPeriod => '上一段';
+  @override
+  String get nextPeriod => '下一段';
+  @override
+  String get pickPeriod => '選擇日期';
+  @override
+  String get rangeDay => '日';
+  @override
+  String get rangeWeek => '週';
+  @override
+  String get rangeMonth => '月';
+  @override
+  String get rangeYear => '年';
+  @override
+  String get noMatchInRange => '這段期間沒有符合的紀錄';
+  @override
+  String flowRangeSummary(int n, String expense) => '$n 筆 · 支出 $expense';
+  @override
+  String todayValue(String v) => '今天 $v';
   @override
   String get nextMonth => '下個月';
   @override
@@ -2235,6 +2265,26 @@ class SEn extends S {
   @override
   String get prevMonth => 'Previous month';
   @override
+  String get prevPeriod => 'Previous';
+  @override
+  String get nextPeriod => 'Next';
+  @override
+  String get pickPeriod => 'Pick a date';
+  @override
+  String get rangeDay => 'Day';
+  @override
+  String get rangeWeek => 'Week';
+  @override
+  String get rangeMonth => 'Month';
+  @override
+  String get rangeYear => 'Year';
+  @override
+  String get noMatchInRange => 'No matching records in this period';
+  @override
+  String flowRangeSummary(int n, String expense) => '$n records · spent $expense';
+  @override
+  String todayValue(String v) => 'today $v';
+  @override
   String get nextMonth => 'Next month';
   @override
   String accountThisMonth(String name, String tag) => '$name (this month$tag)';
@@ -3469,6 +3519,26 @@ class SKo extends S {
   @override
   String get prevMonth => '이전 달';
   @override
+  String get prevPeriod => '이전';
+  @override
+  String get nextPeriod => '다음';
+  @override
+  String get pickPeriod => '날짜 선택';
+  @override
+  String get rangeDay => '일';
+  @override
+  String get rangeWeek => '주';
+  @override
+  String get rangeMonth => '월';
+  @override
+  String get rangeYear => '년';
+  @override
+  String get noMatchInRange => '이 기간에 해당하는 기록이 없습니다';
+  @override
+  String flowRangeSummary(int n, String expense) => '$n건 · 지출 $expense';
+  @override
+  String todayValue(String v) => '오늘 $v';
+  @override
   String get nextMonth => '다음 달';
   @override
   String accountThisMonth(String name, String tag) => '$name (이번 달$tag)';
@@ -4702,6 +4772,26 @@ class SJa extends S {
   String get nextYear => '次の年';
   @override
   String get prevMonth => '前の月';
+  @override
+  String get prevPeriod => '前へ';
+  @override
+  String get nextPeriod => '次へ';
+  @override
+  String get pickPeriod => '日付を選ぶ';
+  @override
+  String get rangeDay => '日';
+  @override
+  String get rangeWeek => '週';
+  @override
+  String get rangeMonth => '月';
+  @override
+  String get rangeYear => '年';
+  @override
+  String get noMatchInRange => 'この期間に該当する記録はありません';
+  @override
+  String flowRangeSummary(int n, String expense) => '$n 件 · 支出 $expense';
+  @override
+  String todayValue(String v) => '今日 $v';
   @override
   String get nextMonth => '次の月';
   @override

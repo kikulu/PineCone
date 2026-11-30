@@ -21,7 +21,11 @@ class FlowPage extends StatefulWidget {
 }
 
 class _FlowPageState extends State<FlowPage> {
-  DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
+  /// 目前的時間範圍與它的起點；日曆模式一律以月為範圍。
+  FlowRange range = FlowRange.month;
+  DateTime anchor = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime get month => DateTime(anchor.year, anchor.month);
+  DateSpan get span => rangeSpan(range, anchor);
   DateTime selectedDay = dateOnly(DateTime.now());
   FlowMode mode = FlowMode.list;
   String? filterAcc;
@@ -38,18 +42,67 @@ class _FlowPageState extends State<FlowPage> {
       filterAcc = nav.flowAccount;
       filterTag = null;
       final now = DateTime.now();
-      month = DateTime(now.year, now.month);
-      selectedDay = dateOnly(now);
+      range = nav.flowRange ?? FlowRange.month;
+      anchor = rangeSpan(range, nav.flowAnchor ?? now).start;
+      if (range != FlowRange.month && mode == FlowMode.calendar) mode = FlowMode.list;
+      _syncSelectedDay();
     }
   }
 
-  void _shiftMonth(int d) => _jumpTo(DateTime(month.year, month.month + d));
+  /// 日曆選取的日期：今天在範圍內就選今天，否則選範圍的第一天。
+  void _syncSelectedDay() {
+    final today = dateOnly(DateTime.now());
+    selectedDay = span.contains(today) ? today : span.start;
+  }
+
+  /// 上一個／下一個範圍（上下週、上下月…）。
+  void _shift(int d) => setState(() {
+        anchor = shiftRange(range, anchor, d);
+        _syncSelectedDay();
+      });
+
+  /// 切換日／週／月／年：以今天（若在目前範圍內）或目前範圍的起點為準。
+  void _setRange(FlowRange r) => setState(() {
+        final today = dateOnly(DateTime.now());
+        final ref = span.contains(today) ? today : anchor;
+        range = r;
+        anchor = rangeSpan(r, ref).start;
+        if (r != FlowRange.month && mode == FlowMode.calendar) mode = FlowMode.list;
+        _syncSelectedDay();
+      });
+
+  void _setMode(FlowMode m) => setState(() {
+        mode = m;
+        // 日曆一次看一個月
+        if (m == FlowMode.calendar && range != FlowRange.month) {
+          range = FlowRange.month;
+          anchor = month;
+          _syncSelectedDay();
+        }
+      });
 
   void _jumpTo(DateTime m) => setState(() {
-        month = DateTime(m.year, m.month);
-        final now = DateTime.now();
-        selectedDay = (month.year == now.year && month.month == now.month) ? dateOnly(now) : month;
+        range = FlowRange.month;
+        anchor = DateTime(m.year, m.month);
+        _syncSelectedDay();
       });
+
+  /// 點範圍標題：日、週用日期選擇器，月、年用年月選擇。
+  Future<void> _pick() async {
+    if (range == FlowRange.month || range == FlowRange.year) return _pickMonth();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: span.start,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(DateTime.now().year + 5, 12, 31),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        anchor = rangeSpan(range, picked).start;
+        _syncSelectedDay();
+      });
+    }
+  }
 
   /// 點年月：跳出年月選擇，直接到指定年的指定月。
   Future<void> _pickMonth() async {
@@ -63,12 +116,20 @@ class _FlowPageState extends State<FlowPage> {
       showDragHandle: true,
       builder: (_) => MonthPickerSheet(initial: month, withData: withData),
     );
-    if (picked != null && mounted) _jumpTo(picked);
+    if (picked == null || !mounted) return;
+    if (range == FlowRange.year) {
+      setState(() {
+        anchor = DateTime(picked.year);
+        _syncSelectedDay();
+      });
+    } else {
+      _jumpTo(picked);
+    }
   }
 
   void _onSwipe(DragEndDetails d) {
     final v = d.primaryVelocity ?? 0;
-    if (v.abs() >= 300) _shiftMonth(v < 0 ? 1 : -1);
+    if (v.abs() >= 300) _shift(v < 0 ? 1 : -1);
   }
 
   @override
@@ -80,7 +141,7 @@ class _FlowPageState extends State<FlowPage> {
     NavScope.read(context)
       ..flowFilterAccount = filterAcc
       ..flowRecordDay = mode == FlowMode.calendar ? selectedDay : null;
-    final all = store.eventsIn(monthSpan(month));
+    final all = store.eventsIn(span);
     final m = sumAccount('money', all);
     var events = all;
     if (filterAcc != null) events = events.where((e) => e.lines.any((l) => l.acc == filterAcc)).toList();
@@ -102,10 +163,17 @@ class _FlowPageState extends State<FlowPage> {
         Row(children: [
           Text(tr.flowTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
           const Spacer(),
-          SizedBox(width: 144, child: _Segmented(value: mode, onChanged: (v) => setState(() => mode = v))),
+          SizedBox(width: 144, child: _Segmented(value: mode, onChanged: _setMode)),
         ]),
         const SizedBox(height: 10),
-        _MonthHero(month: month, sum: m, onShift: _shiftMonth, onPick: _pickMonth),
+        _MonthHero(
+          range: range,
+          label: rangeLabel(range, anchor),
+          sum: m,
+          onShift: _shift,
+          onPick: _pick,
+          onRange: _setRange,
+        ),
         const SizedBox(height: 10),
         SizedBox(
           height: 34,
@@ -143,7 +211,7 @@ class _FlowPageState extends State<FlowPage> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Text(
                 '${[if (filterNeed != null) filterNeed!.label, if (filterTag != null) '#$filterTag'].join(' ')}'
-                '　${tr.flowMonthSummary(events.length, '${fmt(sumAccount('money', events).outflow)} ${store.account('money')?.unit ?? ''}')}',
+                '　${tr.flowRangeSummary(events.length, '${fmt(sumAccount('money', events).outflow)} ${store.account('money')?.unit ?? ''}')}',
                 style: const TextStyle(fontSize: 14),
               ),
             ),
@@ -157,7 +225,7 @@ class _FlowPageState extends State<FlowPage> {
     if (mode == FlowMode.calendar) {
       body = _calendar(context, events);
     } else if (events.isEmpty) {
-      body = Center(child: MuteText(tr.noMatchThisMonth, size: 13));
+      body = Center(child: MuteText(tr.noMatchInRange, size: 13));
     } else if (mode == FlowMode.timeline) {
       body = _timeline(context, events);
     } else {
@@ -184,20 +252,20 @@ class _FlowPageState extends State<FlowPage> {
             shape: const StadiumBorder(),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(
-                  tooltip: tr.prevMonth,
-                  onPressed: () => _shiftMonth(-1),
+                  tooltip: tr.prevPeriod,
+                  onPressed: () => _shift(-1),
                   icon: Icon(Icons.chevron_left, color: p.accentDeep)),
               InkWell(
-                onTap: _pickMonth,
+                onTap: _pick,
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                  child: Text(tr.yearMonth(month.year, month.month), style: const TextStyle(fontSize: 13)),
+                  child: Text(rangeLabel(range, anchor), style: const TextStyle(fontSize: 13)),
                 ),
               ),
               IconButton(
-                  tooltip: tr.nextMonth,
-                  onPressed: () => _shiftMonth(1),
+                  tooltip: tr.nextPeriod,
+                  onPressed: () => _shift(1),
                   icon: Icon(Icons.chevron_right, color: p.accentDeep)),
             ]),
           ),
@@ -417,12 +485,22 @@ class _FlowPageState extends State<FlowPage> {
   }
 }
 
+/// 流水頁上方的範圍卡：‹ 範圍標題 ›、日／週／月／年切換、收入／支出／結餘。
 class _MonthHero extends StatelessWidget {
-  const _MonthHero({required this.month, required this.sum, required this.onShift, required this.onPick});
-  final DateTime month;
+  const _MonthHero({
+    required this.range,
+    required this.label,
+    required this.sum,
+    required this.onShift,
+    required this.onPick,
+    required this.onRange,
+  });
+  final FlowRange range;
+  final String label;
   final FlowSum sum;
   final ValueChanged<int> onShift;
   final VoidCallback onPick;
+  final ValueChanged<FlowRange> onRange;
 
   @override
   Widget build(BuildContext context) {
@@ -434,7 +512,7 @@ class _MonthHero extends StatelessWidget {
           ]),
         );
     Widget arrow(IconData i, int d) => Tooltip(
-          message: d < 0 ? tr.prevMonth : tr.nextMonth,
+          message: d < 0 ? tr.prevPeriod : tr.nextPeriod,
           child: Material(
             color: p.card,
             shape: const CircleBorder(),
@@ -454,14 +532,14 @@ class _MonthHero extends StatelessWidget {
           Expanded(
             child: Center(
               child: Tooltip(
-                message: tr.pickMonth,
+                message: tr.pickPeriod,
                 child: InkWell(
                   onTap: onPick,
                   borderRadius: BorderRadius.circular(10),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(tr.yearMonth(month.year, month.month), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
                       Icon(Icons.arrow_drop_down, color: p.accentDeep),
                     ]),
                   ),
@@ -472,6 +550,41 @@ class _MonthHero extends StatelessWidget {
           arrow(Icons.chevron_right, 1),
         ]),
         const SizedBox(height: 8),
+        // 日／週／月／年
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (final (r, name) in [
+            (FlowRange.day, tr.rangeDay),
+            (FlowRange.week, tr.rangeWeek),
+            (FlowRange.month, tr.rangeMonth),
+            (FlowRange.year, tr.rangeYear),
+          ])
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Semantics(
+                button: true,
+                selected: range == r,
+                child: GestureDetector(
+                  onTap: () => onRange(r),
+                  child: Container(
+                    width: 52,
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: range == r ? p.card : p.card.withValues(alpha: .35),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(name,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: range == r ? FontWeight.w600 : FontWeight.w400,
+                          color: range == r ? p.accentDeep : p.ink,
+                        )),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 10),
         Row(children: [cell(tr.income, sum.inflow), cell(tr.expense, sum.outflow), cell(tr.balance, sum.net)]),
       ]),
     );

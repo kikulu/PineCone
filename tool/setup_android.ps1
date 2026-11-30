@@ -62,6 +62,17 @@ if ($xml -match 'android:label="pinecone"') {
 Flutter @('pub', 'get')
 Dart @('run', 'flutter_launcher_icons')
 
+# 5b. 確認 App 圖示真的產生了（沒產生時手機上會是 Flutter 預設圖示）
+$res = 'android/app/src/main/res'
+$adaptive = Join-Path $res 'mipmap-anydpi-v26/ic_launcher.xml'
+$fg = Get-ChildItem -Path $res -Recurse -Filter 'ic_launcher_foreground.png' -ErrorAction SilentlyContinue
+if (-not (Test-Path $adaptive) -or -not $fg) {
+    Write-Warning 'App 圖示沒有產生（找不到自適應圖示）。請確認上面 flutter_launcher_icons 沒有錯誤，再執行一次：'
+    Write-Host '  fvm dart run flutter_launcher_icons' -ForegroundColor Yellow
+} else {
+    Write-Host 'App 圖示已產生。手機上若仍是舊圖示：先解除安裝 App 再安裝新的 APK（桌面會快取圖示）' -ForegroundColor Green
+}
+
 # 6. 檢查
 $gradle = Get-Content -Raw (Get-ChildItem 'android/app/build.gradle*' | Select-Object -First 1)
 if ($gradle -notmatch 'com\.kikulu\.pinecone') { Write-Warning 'build.gradle 裡找不到 com.kikulu.pinecone，請檢查 namespace 與 applicationId' }

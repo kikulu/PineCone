@@ -238,13 +238,18 @@ class _PeriodRows extends StatelessWidget {
       (tr.thisMonth, monthSpan(now), tr.monthOnly(now.month), '${now.month}', const Color(0xFF3B9CF0)),
       (tr.thisYear, yearSpan(now), tr.yearOnly(now.year), tr.yearShort, const Color(0xFF9B7CF0)),
     ];
+    const ranges = [FlowRange.day, FlowRange.week, FlowRange.month, FlowRange.year];
     return Column(children: [
       SectionHeader(tr.periodOverview),
       AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         child: Column(children: [
           for (final (i, r) in rows.indexed)
-            Container(
+            // 點一下進流水，範圍就是這一列（今天／本週／本月／本年），在流水可再切上下週、上下月
+            InkWell(
+              key: ValueKey('period-$i'),
+              onTap: () => NavScope.read(context).openFlow(range: ranges[i], anchor: now),
+              child: Container(
               padding: const EdgeInsets.symmetric(vertical: 11),
               decoration: BoxDecoration(
                 border: i < rows.length - 1 ? Border(bottom: BorderSide(color: p.line)) : null,
@@ -271,7 +276,10 @@ class _PeriodRows extends StatelessWidget {
                     Text(tr.expenseAmount(fmt(s.outflow)), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                   ]);
                 }),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right, size: 20, color: p.mute),
               ]),
+              ),
             ),
         ]),
       ),
@@ -320,7 +328,6 @@ class _MetricRowState extends State<_MetricRow> {
     final m = widget.metric;
     final now = DateTime.now();
     final today = store.snapshotOn(m.id, now);
-    final last = store.lastSnapshotBefore(m.id, now);
     const faces = ['😣', '🙁', '😐', '🙂', '😄'];
 
     return Padding(
@@ -353,11 +360,12 @@ class _MetricRowState extends State<_MetricRow> {
             child: TextField(
               controller: ctl,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(hintText: today != null ? fmt(today.value) : last != null ? fmt(last.value) : ''),
+              // 不放提示文字：灰色的上次數值容易被當成已經輸入
+              decoration: const InputDecoration(isDense: true),
             ),
           ),
           const SizedBox(width: 6),
-          MuteText(m.unit),
+          MuteText(today != null ? '${m.unit} · ${tr.todayValue(fmt(today.value))}' : m.unit),
           const Spacer(),
           TextButton(
             onPressed: () {

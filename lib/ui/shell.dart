@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../logic/dates.dart';
+
 import '../state/ui_prefs.dart';
 import '../theme/app_theme.dart';
 import 'common/widgets.dart';
@@ -18,6 +20,10 @@ class NavController extends ChangeNotifier {
   String? flowAccount;
   int flowRequest = 0;
 
+  /// 流水頁要切到的時間範圍與其中一天（例如首頁「收支概覽」的本週）；null 為本月。
+  FlowRange? flowRange;
+  DateTime? flowAnchor;
+
   /// 流水頁目前的帳戶篩選與日曆選取的日期（由流水頁回報，不觸發重繪）。
   /// 在流水頁按 ＋ 時，記一筆會直接帶入這個帳戶與日期。
   String? flowFilterAccount;
@@ -29,8 +35,10 @@ class NavController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void openFlow({String? account}) {
+  void openFlow({String? account, FlowRange? range, DateTime? anchor}) {
     flowAccount = account;
+    flowRange = range;
+    flowAnchor = anchor;
     flowRequest++;
     index = 1;
     notifyListeners();
