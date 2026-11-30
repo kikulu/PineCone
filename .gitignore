@@ -41,3 +41,6 @@ __pycache__/
 
 # 上架截圖的原始擷取（加框後的成品放 store/screenshots/）
 screenshots/raw/
+
+# build.cmd 輸出的安裝檔
+dist/

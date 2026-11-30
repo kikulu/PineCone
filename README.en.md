@@ -55,6 +55,7 @@ Requires Flutter 3.41 or later ([fvm](https://fvm.app/) recommended). Keep the p
 git clone https://github.com/<account>/pinecone.git
 cd pinecone
 
+# Windows one-click build (creates android/, icons, handles cross-drive pub cache): .\build.cmd -> dist\
 # First time: create the Android platform folder (the repo only contains shared code)
 # Windows: powershell -ExecutionPolicy Bypass -File tool\setup_android.ps1  (add -NoFvm without fvm)
 # Other systems:

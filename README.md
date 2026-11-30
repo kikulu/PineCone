@@ -55,6 +55,7 @@ PineCone 把每種資源當成一個**帳戶**，每件事當成一個**事件**
 git clone https://github.com/<帳號>/pinecone.git
 cd pinecone
 
+# Windows 一鍵建置（自動建立 android/、圖示、處理跨磁碟快取）：.\build.cmd → dist\
 # 第一次：建立 Android 平台資料夾（repo 只收錄跨平台程式碼）
 # Windows：powershell -ExecutionPolicy Bypass -File tool\setup_android.ps1（沒用 fvm 加 -NoFvm）
 # 其他系統：

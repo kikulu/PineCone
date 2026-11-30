@@ -96,7 +96,7 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 - `fvm flutter analyze`、`fvm flutter test`，特別是 `test/kbf_import_test.dart`（純 Dart SQLite 解析第一次實際執行）
 - 實機「設定 → 資料 → 匯入隨手記備份」匯入實際備份，應為 16,337 筆（與 `tool/kbf2csv.py` 報告相同）；也要試一個數百 MB（含照片）的備份，確認不再閃退，並開「一併匯入照片」看進度、停止與流水縮圖
 - 新的標籤選擇器（記一筆、編輯紀錄）、常用地點、按 ＋ 開啟模式：實機確認標籤多時畫面是否清爽
-- 本機若沒有 `android/`：執行 `powershell -ExecutionPolicy Bypass -File tool\setup_android.ps1`，成功後提交 git
+- 建置一律用 `.\build.cmd`（自動處理 android/、圖示、跨磁碟快取，成品在 `dist\`）；成功後把 android/ 提交 git
 
 **下一步**（完整清單見 docs/06）：
 1. 驗證通過後發 v0.4.0（docs/09 D 段）
