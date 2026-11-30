@@ -95,7 +95,7 @@ lib/
   state/           LedgerStore (data), UiPrefs (device preferences)
   ui/              pages and shared widgets
 test/              unit and widget tests
-tool/              string generator, syntax check
+tool/              build scripts, string generator, syntax check, MyMoney converter (see docs/05)
 docs/              product, data model, architecture, UI spec, release docs (Chinese)
 store/             Google Play listings (4 languages), icon and feature graphics
 ```

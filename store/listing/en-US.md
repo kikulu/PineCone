@@ -67,6 +67,17 @@ Create your own accounts too, such as caffeine, reading time or steps.
 PineCone is for personal record keeping only and is not medical, nutritional, financial or legal advice.
 ```
 
+## Release notes (v0.4.0)
+
+```
+• Import Feidee MyMoney backups (.kbf) directly, processed on your phone only; photos can be imported later in batches
+• Cleaner tag picker: frequent tags first, suggestions as you type, the rest collapsed
+• Saved places: one tap fills in the place and its default tags
+• Flow can show a day, week, month or year; swipe to the previous or next period. Tap a period on Home to open it
+• Choose what ＋ opens: quick, detailed, or ask every time
+• Fixed crashes when importing large backups
+```
+
 ## Release notes (v0.3.0)
 
 ```

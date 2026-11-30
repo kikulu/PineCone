@@ -1,6 +1,6 @@
 # 接手說明（給新對話的 AI 助手）
 
-最後更新：2026-11-23。目前版本 **v0.3.0**（`pubspec.yaml` 0.3.0+3，git tag `v0.3.0`；之前 `v0.2.0`、`v0.1.0`）。之後的變更（隨手記 .kbf 匯入）在 CHANGELOG 的 [Unreleased]，預計發 v0.4.0；進度見 docs/06。這份檔案讓新的對話能接著開發，不必重看舊對話。
+最後更新：2026-11-30。目前版本 **v0.4.0**（`pubspec.yaml` 0.4.0+4，git tag `v0.4.0`；之前 `v0.3.0`、`v0.2.0`、`v0.1.0`）。下一版 v0.5.0，進度見 docs/06。這份檔案讓新的對話能接著開發，不必重看舊對話。
 
 ## 1. 專案是什麼
 
@@ -32,13 +32,14 @@ lib/
 test/       logic、quick_parser、store、insights、csv、widget_smoke
 docs/       01–10 規格與流程（10 為上架審核資料）、privacy-policy（中、英）
 store/      listing/ 四語商店文案、graphics/ 圖示與主題圖片
-tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
+tool/       build_apk.ps1、setup_android.ps1、gen_l10n.py、dartcheck.py、kbf2csv.py…（一覽見 docs/05「專案腳本一覽」）
+build.cmd   Windows 一鍵建置（呼叫 tool/build_apk.ps1）
 ```
 
 ## 3. 已完成功能（摘要，完整見 CHANGELOG.md）
 
 - 記一筆（隨手記風格）：分頁 支出／收入／飲食／運動／健康、計算機鍵盤、標籤、性質、時間、圖片、備註；可取消（有未存變更會確認）
-- 一句話記帳：記一筆標題列切換「基本｜快速」，快速模式輸入「牛肉麵150 #午餐」「咖啡 85 #可降低」自動拆分錄並即時預覽；記住上次的模式，長按底部 ＋ 直接進快速模式（首頁已不放輸入卡片）
+- 一句話記帳：記一筆標題列切換「快速｜詳細」，快速模式輸入「牛肉麵150 #午餐」「咖啡 85 #可降低」自動拆分錄並即時預覽；記住上次的模式，長按底部 ＋ 直接進快速模式（首頁已不放輸入卡片）
 - 首頁區塊可配置（排序、隱藏）；流水固定上方區塊，列表／河道時間軸／日曆三種模式，性質與標籤篩選
 - 報表：長條、折線、圓餅（支出／支出性質／熱量／運動時間）、生活關聯圖
 - 設定多層頁面：**主題**、單手模式、首頁區塊、帳戶與目標、身體指標、標籤、範本、備份匯入匯出、關於、免責聲明、授權
@@ -51,6 +52,9 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 - 地點／來源：事件與範本的 `place`（JSON `pl`）；記一筆支出叫「地點」、收入叫「來源」，列出最近用過的；一句話 `@地點`；流水顯示 📍；報表圓餅「支出地點」；CSV 最後一欄「地點」
 - 隨手記 .kbf 匯入：App 內（`lib/logic/zip_reader.dart`、`sqlite_reader.dart`、`kbf_import.dart`，純 Dart、無新套件）與電腦版 `tool/kbf2csv.py`，規則見 docs/02「隨手記備份」
 - 內建名稱隨語言切換：`lib/data/localize_builtins.dart`，切換語言、讀取、還原時把內建標籤、範本、帳戶、指標名稱換成目前語言（自建或改過的不動、幣別單位不換）
+- 標籤選擇器（`lib/ui/common/tag_selector.dart`，記一筆與編輯紀錄共用）：已選置頂、常用排名、逐字建議、全部收合
+- 常用地點（`PlaceDef`，設定 › 常用地點）：排序、預設標籤、帶入；流水日／週／月／年範圍（`FlowRange`），首頁收支概覽可點進
+- 「按 ＋ 開啟」：上次模式／快速／詳細／每次詢問（`UiPrefs.recordEntry`）
 - 新對話用的提示詞：`docs/09-建置提示詞.md`（A 接續開發、B 從零重建、C 除錯、D 發版）
 
 ## 4. 交付與工作流程（重要）
@@ -63,9 +67,9 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
   fvm flutter analyze
   fvm flutter test
   ```
-- 新對話開始時：使用者會附上 `life_ledger-updates.bundle`，用 `git clone life_ledger-updates.bundle pinecone` 取得完整歷史，在 `main` 上繼續 commit，再 `git bundle create life_ledger-updates.bundle main` 交回
+- 新對話開始時：使用者會附上 `life_ledger-updates.bundle`，用 `git clone life_ledger-updates.bundle pinecone` 取得完整歷史，在 `main` 上繼續 commit，再 `git bundle create life_ledger-updates.bundle HEAD main --tags` 交回
 - Commit：Conventional Commits，繁體中文描述，作者 `kikulu <kikulu@gmail.com>`
-- 發版：改 `pubspec.yaml` 的 version 與 `lib/legal.dart` 的 appVersion，CHANGELOG 把 [Unreleased] 改成版本與日期，commit `chore(release): vX.Y.Z` 後打 annotated tag；bundle 要帶 tag（`git bundle create … main --tags`）
+- 發版：改 `pubspec.yaml` 的 version 與 `lib/legal.dart` 的 appVersion，CHANGELOG 把 [Unreleased] 改成版本與日期，commit `chore(release): vX.Y.Z` 後打 annotated tag；bundle 要帶 tag（`git bundle create … HEAD main --tags`）
 - 新增套件：同步更新 `THIRD_PARTY_NOTICES.md` 與 `lib/legal.dart` 的 `openSourceComponents`
 - 畫面變動同步更新 `docs/04-UI規格.md` 與 `CHANGELOG.md`；新邏輯附測試；新介面文字加到 `tool/l10n_strings.py`（四語）
 - 使用者回報錯誤會貼截圖或 `test_log.txt`
@@ -92,14 +96,14 @@ tool/dartcheck.py  無 Flutter 環境時的括號／字串檢查
 
 ## 6. 目前狀態與下一步
 
-**待使用者在本機驗證**（v0.3.0 之後的 commit 都只通過 `tool/dartcheck.py`，尚未跑過 analyze／test）：
+**待使用者在本機驗證**（v0.4.0 已打 tag，但 v0.3.0 之後的 commit 都只通過 `tool/dartcheck.py`，尚未跑過 analyze／test；有問題就修正後發 v0.4.1）：
 - `fvm flutter analyze`、`fvm flutter test`，特別是 `test/kbf_import_test.dart`（純 Dart SQLite 解析第一次實際執行）
 - 實機「設定 → 資料 → 匯入隨手記備份」匯入實際備份，應為 16,337 筆（與 `tool/kbf2csv.py` 報告相同）；也要試一個數百 MB（含照片）的備份，確認不再閃退，並開「一併匯入照片」看進度、停止與流水縮圖
 - 新的標籤選擇器（記一筆、編輯紀錄）、常用地點、按 ＋ 開啟模式：實機確認標籤多時畫面是否清爽
 - 建置一律用 `.\build.cmd`（自動處理 android/、圖示、跨磁碟快取，成品在 `dist\`）；成功後把 android/ 提交 git
 
 **下一步**（完整清單見 docs/06）：
-1. 驗證通過後發 v0.4.0（docs/09 D 段）
+1. 依驗證結果修正（必要時發 v0.4.1）
 2. 上架：截圖（docs/10）、封閉測試
 3. 流水依地點篩選、地點 GPS（選用）
 4. 隨手記匯入補強：多帳本

@@ -95,7 +95,7 @@ lib/
   state/           LedgerStore（資料）、UiPrefs（裝置偏好）
   ui/              各頁面與共用元件
 test/              單元測試與 widget 測試
-tool/              字串產生器、語法檢查
+tool/              建置腳本、字串產生器、語法檢查、隨手記轉換（一覽見 docs/05）
 docs/              產品、資料模型、架構、UI 規格、開發與上架文件
 store/             Google Play 商店文案（四語）、圖示與主題圖片
 ```
