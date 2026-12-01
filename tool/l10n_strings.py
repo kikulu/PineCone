@@ -58,8 +58,6 @@ STRINGS = [
     ('yearMonth', 'int y, int m', '$y年$m月', '${monthsShort.split(",")[m - 1]} $y', '$y년 $m월', '$y年$m月'),
     ('monthOnly', 'int m', '$m月', '${monthsShort.split(",")[m - 1]}', '$m월', '$m月'),
     ('yearOnly', 'int y', '$y年', '$y', '$y년', '$y年'),
-    ('weekShort', '', '週', 'Wk', '주', '週'),
-    ('yearShort', '', '年', 'Yr', '년', '年'),
     ('lastDays', 'int n', '近 $n 天', 'Last $n days', '최근 $n일', '直近 $n 日'),
 
     # ── 導覽 ─────────────────────────────────────────────
@@ -177,7 +175,6 @@ STRINGS = [
     ('allRecords', '', '全部流水 ›', 'All records ›', '전체 내역 ›', 'すべての明細 ›'),
     ('todayEmpty', '', '今天還沒記帳。\n點下方 ＋ 或在上方打「牛肉麵150」，\n會同時記到金錢、熱量和蛋白質。', 'Nothing recorded today.\nTap ＋ below or type "Ramen 150" above\nto log money, calories and protein at once.', '오늘은 아직 기록이 없습니다.\n아래 ＋를 누르거나 위에 「라면 8000」을 입력하면\n돈·칼로리·단백질이 한 번에 기록됩니다.', '今日はまだ記録がありません。\n下の ＋ を押すか、上に「ラーメン 900」と入力すると\nお金・カロリー・たんぱく質をまとめて記録します。'),
     ('allSectionsHidden', '', '所有區塊都已隱藏', 'All sections are hidden', '모든 섹션이 숨겨져 있습니다', 'すべてのセクションが非表示です'),
-    ('editHomeSections', '', '調整首頁區塊', 'Edit home sections', '홈 섹션 편집', 'ホームのセクションを編集'),
     ('monthExpenseTitle', 'String unit', '本月支出（$unit）', 'Spent this month ($unit)', '이번 달 지출 ($unit)', '今月の支出（$unit）'),
     ('monthIncome', '', '本月收入', 'Income this month', '이번 달 수입', '今月の収入'),
     ('budgetLeft', '', '預算餘額', 'Budget left', '남은 예산', '予算残り'),

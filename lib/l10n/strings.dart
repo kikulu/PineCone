@@ -58,8 +58,6 @@ abstract class S {
   String yearMonth(int y, int m);
   String monthOnly(int m);
   String yearOnly(int y);
-  String get weekShort;
-  String get yearShort;
   String lastDays(int n);
   String get navHome;
   String get navFlow;
@@ -147,7 +145,6 @@ abstract class S {
   String get allRecords;
   String get todayEmpty;
   String get allSectionsHidden;
-  String get editHomeSections;
   String monthExpenseTitle(String unit);
   String get monthIncome;
   String get budgetLeft;
@@ -741,10 +738,6 @@ class SZhTw extends S {
   @override
   String yearOnly(int y) => '$y年';
   @override
-  String get weekShort => '週';
-  @override
-  String get yearShort => '年';
-  @override
   String lastDays(int n) => '近 $n 天';
   @override
   String get navHome => '首頁';
@@ -918,8 +911,6 @@ class SZhTw extends S {
   String get todayEmpty => '今天還沒記帳。\n點下方 ＋ 或在上方打「牛肉麵150」，\n會同時記到金錢、熱量和蛋白質。';
   @override
   String get allSectionsHidden => '所有區塊都已隱藏';
-  @override
-  String get editHomeSections => '調整首頁區塊';
   @override
   String monthExpenseTitle(String unit) => '本月支出（$unit）';
   @override
@@ -1995,10 +1986,6 @@ class SEn extends S {
   @override
   String yearOnly(int y) => '$y';
   @override
-  String get weekShort => 'Wk';
-  @override
-  String get yearShort => 'Yr';
-  @override
   String lastDays(int n) => 'Last $n days';
   @override
   String get navHome => 'Home';
@@ -2172,8 +2159,6 @@ class SEn extends S {
   String get todayEmpty => 'Nothing recorded today.\nTap ＋ below or type "Ramen 150" above\nto log money, calories and protein at once.';
   @override
   String get allSectionsHidden => 'All sections are hidden';
-  @override
-  String get editHomeSections => 'Edit home sections';
   @override
   String monthExpenseTitle(String unit) => 'Spent this month ($unit)';
   @override
@@ -3249,10 +3234,6 @@ class SKo extends S {
   @override
   String yearOnly(int y) => '$y년';
   @override
-  String get weekShort => '주';
-  @override
-  String get yearShort => '년';
-  @override
   String lastDays(int n) => '최근 $n일';
   @override
   String get navHome => '홈';
@@ -3426,8 +3407,6 @@ class SKo extends S {
   String get todayEmpty => '오늘은 아직 기록이 없습니다.\n아래 ＋를 누르거나 위에 「라면 8000」을 입력하면\n돈·칼로리·단백질이 한 번에 기록됩니다.';
   @override
   String get allSectionsHidden => '모든 섹션이 숨겨져 있습니다';
-  @override
-  String get editHomeSections => '홈 섹션 편집';
   @override
   String monthExpenseTitle(String unit) => '이번 달 지출 ($unit)';
   @override
@@ -4503,10 +4482,6 @@ class SJa extends S {
   @override
   String yearOnly(int y) => '$y年';
   @override
-  String get weekShort => '週';
-  @override
-  String get yearShort => '年';
-  @override
   String lastDays(int n) => '直近 $n 日';
   @override
   String get navHome => 'ホーム';
@@ -4680,8 +4655,6 @@ class SJa extends S {
   String get todayEmpty => '今日はまだ記録がありません。\n下の ＋ を押すか、上に「ラーメン 900」と入力すると\nお金・カロリー・たんぱく質をまとめて記録します。';
   @override
   String get allSectionsHidden => 'すべてのセクションが非表示です';
-  @override
-  String get editHomeSections => 'ホームのセクションを編集';
   @override
   String monthExpenseTitle(String unit) => '今月の支出（$unit）';
   @override
